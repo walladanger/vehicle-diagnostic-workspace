@@ -25,7 +25,8 @@
         android:layout_marginTop="28dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:weightSum="4">
 
         <LinearLayout
             android:id="@+id/serviceCard"
@@ -105,6 +106,33 @@
                 android:layout_marginTop="8dp"
                 android:gravity="center"
                 android:text="@string/records_detail"
+                style="@style/Text.Body" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/vagDataCard"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="24dp"
+            android:layout_weight="1"
+            android:background="@drawable/panel_background"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/vag_data_pack"
+                style="@style/Text.Section" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="@string/vag_data_pack_detail"
                 style="@style/Text.Body" />
         </LinearLayout>
     </LinearLayout>

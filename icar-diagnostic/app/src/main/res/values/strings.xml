@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Open iCar Diagnostic</string>
+    <string name="app_name">Open Vehicle Diagnostic</string>
     <string name="home_title">Vehicle diagnostics workspace</string>
     <string name="home_subtitle">A clean replacement shell built from the recovered feature map.</string>
     <string name="service_catalog">Service catalog</string>
@@ -21,4 +21,8 @@
     <string name="no_records">Choose a folder containing ComboRecord bundles.</string>
     <string name="export_record">Export ComboRecord</string>
     <string name="record_saved">ComboRecord saved</string>
+    <string name="vag_data_pack">VAG data pack</string>
+    <string name="vag_data_pack_detail">Validate and use an external Volkswagen Group diagnostic data folder.</string>
+    <string name="choose_data_folder">Choose data folder</string>
+    <string name="no_vag_data_pack">Choose the VAG folder or a version folder such as V34.30.</string>
 </resources>

@@ -1,4 +1,4 @@
-# Open iCar Diagnostic
+# Open Vehicle Diagnostic
 
 Clean-room Android replacement project based on the licensed feature and architecture
 inventory in the parent workspace.
@@ -12,6 +12,7 @@ Current milestone:
 - Safe simulated procedure runtime
 - Legacy ComboRecord folder import and viewing
 - Legacy-compatible ComboRecord export for diagnostic grid pages
+- Read-only external VAG data-pack validation and version discovery
 
 No vehicle, adapter, JNI, native library, or network command is used in this
 milestone.

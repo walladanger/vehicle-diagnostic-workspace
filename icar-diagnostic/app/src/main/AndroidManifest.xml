@@ -6,6 +6,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ICarDiagnostic">
         <activity
+            android:name=".ui.VagDataPackActivity"
+            android:screenOrientation="landscape" />
+        <activity
             android:name=".ui.RecordViewerActivity"
             android:screenOrientation="landscape" />
         <activity

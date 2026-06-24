@@ -23,5 +23,8 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.recordsCard).setOnClickListener {
             startActivity(Intent(this, RecordsActivity::class.java))
         }
+        findViewById<View>(R.id.vagDataCard).setOnClickListener {
+            startActivity(Intent(this, VagDataPackActivity::class.java))
+        }
     }
 }
