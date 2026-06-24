@@ -9,6 +9,7 @@ import android.widget.TextView
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.vag.VagDataPack
 import com.openicar.diagnostic.vag.VagDataPackRepository
+import com.openicar.diagnostic.vag.VagNativeCapabilities
 import java.util.Locale
 
 class VagDataPackActivity : Activity() {
@@ -89,6 +90,10 @@ class VagDataPackActivity : Activity() {
             Read-only data-pack access is enabled. Vehicle communication remains disabled.
             These encoded tables still require a verified decoding engine, adapter transport,
             diagnostic session management, and bench-tested command safety controls.
+
+            Native protocols: ${VagNativeCapabilities.protocols.joinToString()}
+            Candidate adapter endpoints: ${VagNativeCapabilities.candidateEndpoints.joinToString()}
+            Safety gate: identification, DTC reads, data reads, and tester-present only
         """.trimIndent()
     }
 
