@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Open iCar Diagnostic</string>
+    <string name="home_title">Vehicle diagnostics workspace</string>
+    <string name="home_subtitle">A clean replacement shell built from the recovered feature map.</string>
+    <string name="service_catalog">Service catalog</string>
+    <string name="diagnostic_simulator">Diagnostic simulator</string>
+    <string name="coming_next">Coming next</string>
+    <string name="coming_next_detail">Vehicle profiles, reports, settings, and adapter setup will plug into this shell.</string>
+    <string name="search_hint">Search service options</string>
+    <string name="all_services">All services</string>
+    <string name="start_simulation">Start safe simulation</string>
+    <string name="simulator_title">Simulated diagnostic procedure</string>
+    <string name="simulator_notice">Simulation only. No command is sent to a vehicle.</string>
+    <string name="back">Back</string>
+    <string name="continue_label">Continue</string>
+    <string name="restart">Restart</string>
+    <string name="records">Combo records</string>
+    <string name="records_detail">Open and export legacy-compatible diagnostic grid records.</string>
+    <string name="choose_folder">Choose folder</string>
+    <string name="no_records">Choose a folder containing ComboRecord bundles.</string>
+    <string name="export_record">Export ComboRecord</string>
+    <string name="record_saved">ComboRecord saved</string>
+</resources>

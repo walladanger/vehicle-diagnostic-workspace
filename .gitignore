@@ -1,0 +1,10 @@
+.tools/
+.idea/
+analysis/
+*.apk
+*.aab
+*.jks
+*.keystore
+icar-diagnostic/.gradle/
+icar-diagnostic/local.properties
+icar-diagnostic/**/build/

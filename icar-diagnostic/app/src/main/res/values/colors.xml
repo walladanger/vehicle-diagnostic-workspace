@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#17212B</color>
+    <color name="muted">#66727D</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="canvas">#F3F5F6</color>
+    <color name="line">#D7DDE1</color>
+    <color name="brand">#147D73</color>
+    <color name="brand_dark">#0D5D56</color>
+    <color name="accent">#D98B28</color>
+    <color name="danger">#B43B3B</color>
+</resources>
