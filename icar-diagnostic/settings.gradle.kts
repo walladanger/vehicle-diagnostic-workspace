@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ICarDiagnostic"
+rootProject.name = "OpenVehicleDiagnostic"
 include(":app")

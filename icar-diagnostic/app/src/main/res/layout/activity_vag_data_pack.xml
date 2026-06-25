@@ -14,8 +14,7 @@
 
         <Button
             android:id="@+id/backButton"
-            android:layout_width="90dp"
-            android:layout_height="48dp"
+            style="@style/ActionButton.Outlined"
             android:text="@string/back" />
 
         <TextView
@@ -28,8 +27,7 @@
 
         <Button
             android:id="@+id/folderButton"
-            android:layout_width="160dp"
-            android:layout_height="48dp"
+            style="@style/ActionButton"
             android:text="@string/choose_data_folder" />
     </LinearLayout>
 
@@ -48,7 +46,6 @@
         android:layout_marginTop="16dp"
         android:layout_weight="1"
         android:background="@drawable/panel_background"
-        android:padding="20dp"
         android:textIsSelectable="true"
         style="@style/Text.Body" />
 </LinearLayout>

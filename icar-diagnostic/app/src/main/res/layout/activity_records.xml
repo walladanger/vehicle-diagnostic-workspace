@@ -14,7 +14,7 @@
 
         <Button
             android:id="@+id/backButton"
-            style="@style/ActionButton"
+            style="@style/ActionButton.Outlined"
             android:minWidth="90dp"
             android:text="@string/back" />
 

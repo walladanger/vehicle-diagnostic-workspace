@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/canvas"
@@ -99,15 +100,23 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1" />
 
-                <EditText
-                    android:id="@+id/searchInput"
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.ICarDiagnostic.TextInputLayout"
                     android:layout_width="300dp"
-                    android:layout_height="44dp"
-                    android:background="@drawable/panel_background"
+                    android:layout_height="wrap_content"
                     android:hint="@string/search_hint"
-                    android:inputType="text"
-                    android:paddingHorizontal="14dp"
-                    android:singleLine="true" />
+                    app:endIconMode="clear_text">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/searchInput"
+                        style="@style/Widget.ICarDiagnostic.TextInputEditText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:singleLine="true" />
+                </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
             <ListView

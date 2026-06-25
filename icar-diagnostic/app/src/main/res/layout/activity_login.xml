@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/canvas"
@@ -44,42 +45,80 @@
             android:background="@drawable/panel_background"
             android:orientation="vertical">
 
-            <EditText
-                android:id="@+id/displayNameInput"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.ICarDiagnostic.TextInputLayout"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:hint="Display name"
-                android:inputType="textPersonName"
-                android:singleLine="true" />
+                android:layout_height="wrap_content"
+                android:hint="Display name">
 
-            <EditText
-                android:id="@+id/usernameInput"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:hint="Username"
-                android:inputType="text"
-                android:singleLine="true" />
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/displayNameInput"
+                    style="@style/Widget.ICarDiagnostic.TextInputEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textPersonName"
+                    android:maxLines="1"
+                    android:singleLine="true" />
+            </com.google.android.material.textfield.TextInputLayout>
 
-            <EditText
-                android:id="@+id/pinInput"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.ICarDiagnostic.TextInputLayout"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:hint="PIN"
-                android:maxLength="12"
-                android:singleLine="true" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Username">
 
-            <EditText
-                android:id="@+id/confirmPinInput"
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/usernameInput"
+                    style="@style/Widget.ICarDiagnostic.TextInputEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:singleLine="true" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.ICarDiagnostic.TextInputLayout"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:hint="Confirm PIN"
-                android:maxLength="12"
-                android:singleLine="true" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="PIN">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/pinInput"
+                    style="@style/Widget.ICarDiagnostic.TextInputEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberPassword"
+                    android:maxLength="12"
+                    android:maxLines="1"
+                    android:singleLine="true" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.ICarDiagnostic.TextInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Confirm PIN">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/confirmPinInput"
+                    style="@style/Widget.ICarDiagnostic.TextInputEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberPassword"
+                    android:maxLength="12"
+                    android:maxLines="1"
+                    android:singleLine="true" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <CheckBox
                 android:id="@+id/staySignedInCheck"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
+                android:layout_marginTop="8dp"
                 android:checked="true"
                 android:text="Keep me signed in" />
 
