@@ -83,8 +83,8 @@
             <EditText android:id="@+id/confirmPinInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Confirm new PIN" android:inputType="numberPassword" android:maxLength="12" android:paddingHorizontal="14dp" />
             <Button android:id="@+id/updatePinButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Update PIN" />
 
-            <Button android:id="@+id/signOutButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="24dp" android:backgroundTint="@color/danger" android:text="Sign out" />
-            <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:text="App version 0.1.0 · Read-only diagnostic build" android:textSize="12sp" />
+            <Button android:id="@+id/signOutButton" style="@style/ActionButton.Destructive" android:layout_width="match_parent" android:layout_marginTop="24dp" android:text="Sign out" />
+            <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:text="App version 0.1.1 · Read-only diagnostic build" android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

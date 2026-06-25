@@ -8,7 +8,7 @@
 
     <Button
         android:id="@+id/backButton"
-        style="@style/ActionButton"
+        style="@style/ActionButton.Outlined"
         android:minWidth="90dp"
         android:text="@string/back" />
 
@@ -22,11 +22,9 @@
 
         <TextView
             android:id="@+id/codeText"
+            style="@style/Text.Eyebrow"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/brand"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:layout_height="wrap_content" />
 
         <TextView
             android:id="@+id/titleText"
@@ -62,6 +60,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
+            android:background="@drawable/alert_panel_background"
             android:textColor="@color/danger"
             android:textSize="14sp" />
 

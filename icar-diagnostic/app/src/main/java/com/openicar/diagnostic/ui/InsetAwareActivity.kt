@@ -1,11 +1,11 @@
 package com.openicar.diagnostic.ui
 
-import android.app.Activity
 import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
+import androidx.appcompat.app.AppCompatActivity
 
-abstract class InsetAwareActivity : Activity() {
+abstract class InsetAwareActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val content = findViewById<View>(android.R.id.content)

@@ -32,8 +32,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textColor="@color/brand"
-            android:textSize="13sp" />
+            style="@style/Text.Eyebrow" />
     </LinearLayout>
 
     <TextView

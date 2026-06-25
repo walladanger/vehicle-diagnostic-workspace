@@ -14,7 +14,7 @@
 
         <Button
             android:id="@+id/backButton"
-            style="@style/ActionButton"
+            style="@style/ActionButton.Outlined"
             android:minWidth="90dp"
             android:text="@string/back" />
 
@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                style="@style/Text.Body" />
+                style="@style/Text.Meta" />
         </LinearLayout>
     </LinearLayout>
 
@@ -45,6 +45,7 @@
         android:layout_height="0dp"
         android:layout_marginTop="18dp"
         android:layout_weight="1"
+        android:background="@drawable/panel_background"
         android:fillViewport="true">
 
         <LinearLayout
