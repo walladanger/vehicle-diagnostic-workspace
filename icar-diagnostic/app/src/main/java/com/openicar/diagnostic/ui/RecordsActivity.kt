@@ -1,6 +1,5 @@
 package com.openicar.diagnostic.ui
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -11,7 +10,7 @@ import com.openicar.diagnostic.R
 import com.openicar.diagnostic.records.ComboRecordException
 import com.openicar.diagnostic.records.ComboRecordRepository
 
-class RecordsActivity : Activity() {
+class RecordsActivity : InsetAwareActivity() {
     private lateinit var repository: ComboRecordRepository
     private lateinit var adapter: RecordListAdapter
     private lateinit var statusText: TextView

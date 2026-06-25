@@ -1,6 +1,5 @@
 package com.openicar.diagnostic.ui
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -12,7 +11,7 @@ import com.openicar.diagnostic.vag.VagDataPackRepository
 import com.openicar.diagnostic.vag.VagNativeCapabilities
 import java.util.Locale
 
-class VagDataPackActivity : Activity() {
+class VagDataPackActivity : InsetAwareActivity() {
     private lateinit var statusText: TextView
     private lateinit var detailText: TextView
 

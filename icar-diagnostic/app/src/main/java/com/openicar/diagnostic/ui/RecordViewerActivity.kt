@@ -1,6 +1,5 @@
 package com.openicar.diagnostic.ui
 
-import android.app.Activity
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -13,7 +12,7 @@ import com.openicar.diagnostic.records.ComboRecordDocument
 import com.openicar.diagnostic.records.ComboRecordException
 import com.openicar.diagnostic.records.ComboRecordRepository
 
-class RecordViewerActivity : Activity() {
+class RecordViewerActivity : InsetAwareActivity() {
     private lateinit var titleText: TextView
     private lateinit var metaText: TextView
     private lateinit var rowsContainer: LinearLayout

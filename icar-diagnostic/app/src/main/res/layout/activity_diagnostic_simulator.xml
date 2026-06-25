@@ -3,107 +3,77 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/canvas"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="64dp"
+        android:background="@color/chrome"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/backButton"
-            style="@style/ActionButton"
-            android:minWidth="90dp"
-            android:text="@string/back" />
-
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp">
+        <Button android:id="@+id/backButton" style="@style/ChromeButton" android:text="‹  Back" />
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
+            android:layout_marginStart="18dp"
             android:layout_weight="1"
             android:text="@string/simulator_title"
-            style="@style/Text.Title" />
-
+            android:textColor="@color/chrome_text"
+            android:textSize="19sp"
+            android:textStyle="bold" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/simulator_notice"
+            android:background="@drawable/status_warning_background"
+            android:text="SIMULATION / NO VEHICLE COMMANDS"
             android:textColor="@color/danger"
             android:textStyle="bold" />
     </LinearLayout>
 
+    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="18dp"
         android:layout_weight="1"
-        android:background="@drawable/panel_background"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/pathText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="@color/brand"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/titleText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            style="@style/Text.Title" />
-
-        <TextView
-            android:id="@+id/bodyText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:lineSpacingExtra="5dp"
-            android:textColor="@color/ink"
-            android:textSize="16sp" />
-
-        <ProgressBar
-            android:id="@+id/progressBar"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="14dp"
-            android:layout_marginTop="24dp"
-            android:max="100"
-            android:progress="0" />
-
-        <Space
-            android:layout_width="1dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+        android:orientation="horizontal">
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="end"
-            android:orientation="horizontal">
+            android:layout_width="230dp"
+            android:layout_height="match_parent"
+            android:background="@color/chrome_light"
+            android:orientation="vertical"
+            android:padding="18dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PROCEDURE" android:textColor="#AEB9C0" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="1  Preparation" android:textColor="@color/chrome_text" android:textSize="14sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="2  Vehicle check" android:textColor="@color/chrome_text" android:textSize="14sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="3  Simulated routine" android:textColor="@color/chrome_text" android:textSize="14sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="4  Results" android:textColor="@color/chrome_text" android:textSize="14sp" />
+            <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="This screen exercises navigation, progress, result grids, and export only." android:textColor="#C6CED3" android:textSize="11sp" />
+        </LinearLayout>
 
-            <Button
-                android:id="@+id/exportButton"
-                style="@style/ActionButton"
-                android:layout_marginEnd="12dp"
-                android:text="@string/export_record"
-                android:visibility="gone" />
-
-            <Button
-                android:id="@+id/restartButton"
-                style="@style/ActionButton"
-                android:layout_marginEnd="12dp"
-                android:backgroundTint="@color/muted"
-                android:text="@string/restart" />
-
-            <Button
-                android:id="@+id/continueButton"
-                style="@style/ActionButton"
-                android:text="@string/continue_label" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="24dp">
+            <TextView android:id="@+id/pathText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/brand" android:textSize="13sp" android:textStyle="bold" />
+            <TextView android:id="@+id/titleText" style="@style/Text.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" />
+            <TextView android:id="@+id/bodyText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:lineSpacingExtra="4dp" android:textColor="@color/ink" android:textSize="16sp" />
+            <ProgressBar android:id="@+id/progressBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="12dp" android:layout_marginTop="22dp" android:max="100" android:progress="0" />
+            <LinearLayout android:id="@+id/dataPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:background="@drawable/panel_background" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Simulated test data" android:textColor="@color/ink" android:textSize="16sp" android:textStyle="bold" />
+                <LinearLayout android:id="@+id/dataRowsContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" />
+            </LinearLayout>
+            <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:orientation="horizontal">
+                <Button android:id="@+id/exportButton" style="@style/ActionButton" android:layout_marginEnd="12dp" android:text="@string/export_record" android:visibility="gone" />
+                <Button android:id="@+id/restartButton" style="@style/ActionButton" android:layout_marginEnd="12dp" android:backgroundTint="@color/muted" android:text="@string/restart" android:visibility="gone" />
+                <Button android:id="@+id/continueButton" style="@style/ActionButton" android:text="@string/continue_label" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

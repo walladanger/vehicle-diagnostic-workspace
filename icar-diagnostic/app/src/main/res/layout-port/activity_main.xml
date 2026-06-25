@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@color/chrome"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp">
+        <TextView android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/symbol_background" android:gravity="center" android:text="OV" android:textColor="@color/surface" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_name" android:textColor="@color/chrome_text" android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:id="@+id/profileText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Diagnostic workspace" android:textColor="#B9C3CA" android:textSize="11sp" />
+        </LinearLayout>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/status_warning_background" android:text="Offline" android:textColor="@color/ink" android:textSize="12sp" android:textStyle="bold" />
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+            <TextView style="@style/Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Main menu" />
+            <TextView style="@style/Text.Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="Choose a diagnostic or saved-data workspace." />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="170dp" android:layout_marginTop="16dp" android:orientation="horizontal">
+                <LinearLayout android:id="@+id/diagnosticsCard" style="@style/HomeTile" android:layout_marginEnd="6dp" android:layout_weight="1">
+                    <TextView style="@style/TileSymbol" android:text="D" />
+                    <TextView style="@style/TileTitle" android:text="Diagnostics" />
+                    <TextView style="@style/TileDetail" android:maxLines="2" android:text="Select vehicle and begin diagnosis." />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/serviceCard" style="@style/HomeTile" android:layout_marginStart="6dp" android:layout_weight="1">
+                    <TextView style="@style/TileSymbol" android:text="S" />
+                    <TextView style="@style/TileTitle" android:text="Service functions" />
+                    <TextView style="@style/TileDetail" android:maxLines="2" android:text="Reset, calibration, and test routines." />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="170dp" android:layout_marginTop="12dp" android:orientation="horizontal">
+                <LinearLayout android:id="@+id/simulatorCard" style="@style/HomeTile" android:layout_marginEnd="6dp" android:layout_weight="1">
+                    <TextView style="@style/TileSymbol" android:text="SIM" android:textSize="13sp" />
+                    <TextView style="@style/TileTitle" android:text="Simulator" />
+                    <TextView style="@style/TileDetail" android:maxLines="2" android:text="Preview without vehicle commands." />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/recordsCard" style="@style/HomeTile" android:layout_marginStart="6dp" android:layout_weight="1">
+                    <TextView style="@style/TileSymbol" android:text="R" />
+                    <TextView style="@style/TileTitle" android:text="Vehicle records" />
+                    <TextView style="@style/TileDetail" android:maxLines="2" android:text="Open diagnostic grids and reports." />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="170dp" android:layout_marginTop="12dp" android:orientation="horizontal">
+                <LinearLayout android:id="@+id/vagDataCard" style="@style/HomeTile" android:layout_marginEnd="6dp" android:layout_weight="1">
+                    <TextView style="@style/TileSymbol" android:text="DP" android:textSize="14sp" />
+                    <TextView style="@style/TileTitle" android:text="Data pack" />
+                    <TextView style="@style/TileDetail" android:maxLines="2" android:text="Inspect external diagnostic data." />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/settingsCard" style="@style/HomeTile" android:layout_marginStart="6dp" android:layout_weight="1">
+                    <TextView style="@style/TileSymbol" android:text="i" />
+                    <TextView style="@style/TileTitle" android:text="Settings" />
+                    <TextView style="@style/TileDetail" android:maxLines="2" android:text="Account, security, and app preferences." />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

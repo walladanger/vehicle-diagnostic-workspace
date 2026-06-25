@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/canvas" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:background="@color/chrome" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="14dp">
+        <Button android:id="@+id/backButton" style="@style/ChromeButton" android:minWidth="72dp" android:text="‹ Back" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Procedure simulator" android:textColor="@color/chrome_text" android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="No vehicle commands" android:textColor="#F1C27D" android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="20dp">
+            <TextView android:id="@+id/pathText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/brand" android:textSize="13sp" android:textStyle="bold" />
+            <TextView android:id="@+id/titleText" style="@style/Text.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" />
+            <TextView android:id="@+id/bodyText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:lineSpacingExtra="4dp" android:textColor="@color/ink" android:textSize="16sp" />
+            <ProgressBar android:id="@+id/progressBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="14dp" android:layout_marginTop="24dp" android:max="100" android:progress="0" />
+            <LinearLayout
+                android:id="@+id/dataPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/panel_background"
+                android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Test data" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/status_warning_background" android:text="SIMULATED" android:textColor="@color/ink" android:textSize="10sp" android:textStyle="bold" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/dataRowsContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="vertical" />
+            </LinearLayout>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:background="@drawable/status_warning_background" android:text="Simulation only. Verify all prerequisites before any future hardware execution." android:textColor="@color/ink" android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="72dp" android:background="@color/surface" android:gravity="center_vertical|end" android:orientation="horizontal" android:paddingHorizontal="14dp">
+        <Button android:id="@+id/exportButton" style="@style/ActionButton" android:layout_marginEnd="8dp" android:minWidth="100dp" android:text="@string/export_record" android:visibility="gone" />
+        <Button android:id="@+id/restartButton" style="@style/ActionButton" android:layout_marginEnd="8dp" android:backgroundTint="@color/muted" android:minWidth="96dp" android:text="@string/restart" android:visibility="gone" />
+        <Button android:id="@+id/continueButton" style="@style/ActionButton" android:minWidth="100dp" android:text="@string/continue_label" />
+    </LinearLayout>
+</LinearLayout>
