@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@color/chrome"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp">
+
+        <Button
+            android:id="@+id/backButton"
+            style="@style/ChromeButton"
+            android:text="‹  Home" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="18dp"
+            android:layout_weight="1"
+            android:text="Diagnostics / Select manufacturer"
+            android:textColor="@color/chrome_text"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/status_warning_background"
+            android:text="Adapter offline"
+            android:textColor="@color/ink"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:background="@color/accent" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@color/surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="24dp">
+
+        <TextView
+            android:id="@+id/europeTab"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="20dp"
+            android:text="Europe"
+            android:textColor="@color/brand"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/asiaTab"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="20dp"
+            android:text="Asia"
+            android:textColor="@color/muted" />
+        <TextView
+            android:id="@+id/americaTab"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="20dp"
+            android:text="America"
+            android:textColor="@color/muted" />
+        <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+        <TextView
+            android:layout_width="260dp"
+            android:layout_height="36dp"
+            android:background="@drawable/panel_background"
+            android:gravity="center_vertical"
+            android:text="  Search manufacturer"
+            android:textColor="@color/muted" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:padding="22dp">
+
+        <TextView
+            android:id="@+id/regionTitle"
+            style="@style/Text.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="European vehicle coverage" />
+
+        <TextView
+            android:id="@+id/regionDetail"
+            style="@style/Text.Body"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:text="Select a manufacturer to browse supported diagnostic and service functions." />
+
+        <GridLayout
+            android:id="@+id/manufacturerGrid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="18dp"
+            android:layout_weight="1"
+            android:alignmentMode="alignMargins"
+            android:columnCount="4"
+            android:rowCount="2"
+            android:useDefaultMargins="true">
+
+            <Button android:id="@+id/volkswagenButton" style="@style/ActionButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_columnWeight="1" android:layout_rowWeight="1" android:backgroundTint="@color/surface" android:text="VW\nVolkswagen" android:textColor="@color/ink" />
+            <Button android:id="@+id/audiButton" style="@style/ActionButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_columnWeight="1" android:layout_rowWeight="1" android:backgroundTint="@color/surface" android:text="AU\nAudi" android:textColor="@color/ink" />
+            <Button android:id="@+id/skodaButton" style="@style/ActionButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_columnWeight="1" android:layout_rowWeight="1" android:backgroundTint="@color/surface" android:text="SK\nSkoda" android:textColor="@color/ink" />
+            <Button android:id="@+id/seatButton" style="@style/ActionButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_columnWeight="1" android:layout_rowWeight="1" android:backgroundTint="@color/surface" android:text="SE\nSEAT" android:textColor="@color/ink" />
+            <Button android:id="@+id/bentleyButton" style="@style/ActionButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_columnWeight="1" android:layout_rowWeight="1" android:backgroundTint="@color/surface" android:text="BE\nBentley" android:textColor="@color/ink" />
+            <Button android:id="@+id/lamborghiniButton" style="@style/ActionButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_columnWeight="1" android:layout_rowWeight="1" android:backgroundTint="@color/surface" android:text="LA\nLamborghini" android:textColor="@color/ink" />
+            <Button android:id="@+id/manButton" style="@style/ActionButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_columnWeight="1" android:layout_rowWeight="1" android:backgroundTint="@color/surface" android:text="MAN\nCommercial" android:textColor="@color/ink" />
+            <Button android:id="@+id/obdButton" style="@style/ActionButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_columnWeight="1" android:layout_rowWeight="1" android:backgroundTint="@color/surface" android:text="OBD\nGeneric OBD-II" android:textColor="@color/ink" />
+        </GridLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -9,4 +9,9 @@
     <color name="brand_dark">#0D5D56</color>
     <color name="accent">#D98B28</color>
     <color name="danger">#B43B3B</color>
+    <color name="chrome">#202A32</color>
+    <color name="chrome_light">#2D3942</color>
+    <color name="chrome_text">#F7F9FA</color>
+    <color name="selected">#E7F3F1</color>
+    <color name="warning_surface">#FFF4E4</color>
 </resources>

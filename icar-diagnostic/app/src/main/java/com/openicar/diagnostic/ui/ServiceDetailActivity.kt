@@ -1,6 +1,5 @@
 package com.openicar.diagnostic.ui
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
@@ -8,7 +7,7 @@ import android.widget.TextView
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.data.ServiceCatalog
 
-class ServiceDetailActivity : Activity() {
+class ServiceDetailActivity : InsetAwareActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_service_detail)

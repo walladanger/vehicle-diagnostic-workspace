@@ -1,0 +1,220 @@
+package com.openicar.diagnostic.telemetry
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import kotlin.math.sqrt
+
+data class TelemetrySample(
+    val elapsedMillis: Long,
+    val rpm: Double,
+    val speed: Double,
+    val coolant: Double,
+    val voltage: Double,
+    val throttle: Double,
+    val engineLoad: Double,
+    val maf: Double,
+    val fuelTrim: Double
+)
+
+data class TelemetrySession(
+    val title: String,
+    val recordedAt: String,
+    val source: String,
+    val samples: List<TelemetrySample>
+)
+
+data class MetricSummary(
+    val minimum: Double,
+    val maximum: Double,
+    val average: Double,
+    val standardDeviation: Double
+)
+
+data class TelemetryAnalytics(
+    val durationMillis: Long,
+    val sampleCount: Int,
+    val sampleRateHz: Double,
+    val rpm: MetricSummary,
+    val speed: MetricSummary,
+    val coolant: MetricSummary,
+    val voltage: MetricSummary,
+    val throttle: MetricSummary,
+    val engineLoad: MetricSummary,
+    val maf: MetricSummary,
+    val fuelTrim: MetricSummary,
+    val eventNotes: List<String>
+) {
+    fun verboseText(): String = buildString {
+        appendLine("SESSION OVERVIEW")
+        appendLine("Duration: ${formatDuration(durationMillis)}")
+        appendLine("Samples: $sampleCount")
+        appendLine("Average sample rate: ${"%.2f".format(sampleRateHz)} Hz")
+        appendLine()
+        appendMetric("Engine speed", rpm, "rpm")
+        appendMetric("Vehicle speed", speed, "km/h")
+        appendMetric("Coolant temperature", coolant, "°C")
+        appendMetric("Control-module voltage", voltage, "V")
+        appendMetric("Throttle position", throttle, "%")
+        appendMetric("Calculated engine load", engineLoad, "%")
+        appendMetric("Mass air flow", maf, "g/s")
+        appendMetric("Fuel trim", fuelTrim, "%")
+        appendLine()
+        appendLine("EVENT ANALYSIS")
+        eventNotes.forEach { appendLine("• $it") }
+    }
+
+    private fun StringBuilder.appendMetric(name: String, value: MetricSummary, unit: String) {
+        appendLine(name.uppercase())
+        appendLine(
+            "Min ${format(value.minimum)} $unit  ·  Avg ${format(value.average)} $unit  ·  " +
+                "Max ${format(value.maximum)} $unit"
+        )
+        appendLine("Variation (σ): ${format(value.standardDeviation)} $unit")
+        appendLine()
+    }
+
+    private fun format(value: Double): String = "%.2f".format(value)
+
+    private fun formatDuration(millis: Long): String {
+        val totalSeconds = millis / 1_000
+        return "${totalSeconds / 60}m ${totalSeconds % 60}s"
+    }
+}
+
+object TelemetrySessionCodec {
+    fun encode(session: TelemetrySession): ByteArray {
+        val root = JSONObject()
+            .put("format", "open-vehicle-telemetry")
+            .put("version", 1)
+            .put("title", session.title)
+            .put("recordedAt", session.recordedAt)
+            .put("source", session.source)
+        val samples = JSONArray()
+        session.samples.forEach { sample ->
+            samples.put(
+                JSONObject()
+                    .put("elapsedMillis", sample.elapsedMillis)
+                    .put("rpm", sample.rpm)
+                    .put("speed", sample.speed)
+                    .put("coolant", sample.coolant)
+                    .put("voltage", sample.voltage)
+                    .put("throttle", sample.throttle)
+                    .put("engineLoad", sample.engineLoad)
+                    .put("maf", sample.maf)
+                    .put("fuelTrim", sample.fuelTrim)
+            )
+        }
+        root.put("samples", samples)
+        return root.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    fun decode(bytes: ByteArray): TelemetrySession {
+        val root = JSONObject(bytes.toString(Charsets.UTF_8))
+        require(root.optString("format") == "open-vehicle-telemetry") {
+            "Unsupported telemetry file."
+        }
+        val samples = root.getJSONArray("samples")
+        return TelemetrySession(
+            title = root.optString("title", "Imported telemetry"),
+            recordedAt = root.optString("recordedAt", Instant.EPOCH.toString()),
+            source = root.optString("source", "import"),
+            samples = List(samples.length()) { index ->
+                val item = samples.getJSONObject(index)
+                TelemetrySample(
+                    item.getLong("elapsedMillis"),
+                    item.getDouble("rpm"),
+                    item.getDouble("speed"),
+                    item.getDouble("coolant"),
+                    item.getDouble("voltage"),
+                    item.getDouble("throttle"),
+                    item.getDouble("engineLoad"),
+                    item.getDouble("maf"),
+                    item.getDouble("fuelTrim")
+                )
+            }
+        )
+    }
+
+    fun encodeCsv(session: TelemetrySession): ByteArray = buildString {
+        appendLine(
+            "elapsed_ms,rpm,speed_kmh,coolant_c,voltage_v,throttle_pct," +
+                "engine_load_pct,maf_gps,fuel_trim_pct"
+        )
+        session.samples.forEach {
+            appendLine(
+                listOf(
+                    it.elapsedMillis, it.rpm, it.speed, it.coolant, it.voltage,
+                    it.throttle, it.engineLoad, it.maf, it.fuelTrim
+                ).joinToString(",")
+            )
+        }
+    }.toByteArray(Charsets.UTF_8)
+}
+
+object TelemetryAnalyzer {
+    fun analyze(session: TelemetrySession): TelemetryAnalytics {
+        require(session.samples.isNotEmpty()) { "Telemetry session contains no samples." }
+        val duration = session.samples.last().elapsedMillis - session.samples.first().elapsedMillis
+        val rate = if (duration > 0) {
+            (session.samples.size - 1) * 1_000.0 / duration
+        } else {
+            0.0
+        }
+        val analytics = TelemetryAnalytics(
+            durationMillis = duration.coerceAtLeast(0),
+            sampleCount = session.samples.size,
+            sampleRateHz = rate,
+            rpm = summary(session.samples.map(TelemetrySample::rpm)),
+            speed = summary(session.samples.map(TelemetrySample::speed)),
+            coolant = summary(session.samples.map(TelemetrySample::coolant)),
+            voltage = summary(session.samples.map(TelemetrySample::voltage)),
+            throttle = summary(session.samples.map(TelemetrySample::throttle)),
+            engineLoad = summary(session.samples.map(TelemetrySample::engineLoad)),
+            maf = summary(session.samples.map(TelemetrySample::maf)),
+            fuelTrim = summary(session.samples.map(TelemetrySample::fuelTrim)),
+            eventNotes = eventNotes(session.samples)
+        )
+        return analytics
+    }
+
+    private fun summary(values: List<Double>): MetricSummary {
+        val average = values.average()
+        val variance = values.sumOf { (it - average) * (it - average) } / values.size
+        return MetricSummary(
+            values.minOrNull() ?: 0.0,
+            values.maxOrNull() ?: 0.0,
+            average,
+            sqrt(variance)
+        )
+    }
+
+    private fun eventNotes(samples: List<TelemetrySample>): List<String> {
+        val notes = mutableListOf<String>()
+        val lowVoltage = samples.count { it.voltage < 12.0 }
+        val highCoolant = samples.count { it.coolant >= 105.0 }
+        val highLoad = samples.count { it.engineLoad >= 85.0 }
+        val trimExcursion = samples.count { kotlin.math.abs(it.fuelTrim) >= 10.0 }
+        notes += if (lowVoltage == 0) {
+            "Voltage remained above 12.0 V for the full session."
+        } else {
+            "$lowVoltage samples showed low system voltage below 12.0 V."
+        }
+        notes += if (highCoolant == 0) {
+            "No coolant-temperature samples exceeded 105 °C."
+        } else {
+            "$highCoolant samples reached the high-temperature threshold."
+        }
+        notes += if (highLoad == 0) {
+            "Engine load stayed below the 85% high-load threshold."
+        } else {
+            "$highLoad samples recorded high engine load."
+        }
+        notes += if (trimExcursion == 0) {
+            "Fuel trim stayed within ±10%, indicating a balanced simulated mixture."
+        } else {
+            "$trimExcursion samples exceeded the ±10% fuel-trim threshold."
+        }
+        return notes
+    }
+}

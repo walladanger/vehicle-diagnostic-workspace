@@ -1,36 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
     <application
         android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.ICarDiagnostic">
         <activity
-            android:name=".ui.VagDataPackActivity"
-            android:screenOrientation="landscape" />
+            android:name=".ui.SettingsActivity"
+            android:screenOrientation="portrait" />
         <activity
-            android:name=".ui.RecordViewerActivity"
-            android:screenOrientation="landscape" />
+            android:name=".ui.VehicleDetectionActivity"
+            android:screenOrientation="portrait" />
         <activity
-            android:name=".ui.RecordsActivity"
-            android:screenOrientation="landscape" />
+            android:name=".ui.VehicleDashboardActivity"
+            android:screenOrientation="portrait" />
         <activity
-            android:name=".ui.DiagnosticSimulatorActivity"
-            android:screenOrientation="landscape" />
-        <activity
-            android:name=".ui.ServiceDetailActivity"
-            android:screenOrientation="landscape" />
-        <activity
-            android:name=".ui.ServiceCatalogActivity"
-            android:screenOrientation="landscape" />
-        <activity
-            android:name=".ui.MainActivity"
+            android:name=".ui.LoginActivity"
             android:exported="true"
-            android:screenOrientation="landscape">
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ui.VagDataPackActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.RecordViewerActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.RecordsActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.DiagnosticSimulatorActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.ServiceDetailActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.ServiceCatalogActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.VehicleSelectionActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
     </application>
 </manifest>

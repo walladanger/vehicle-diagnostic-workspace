@@ -1,6 +1,5 @@
 package com.openicar.diagnostic.ui
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
@@ -12,7 +11,7 @@ import android.widget.TextView
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.data.ServiceCatalog
 
-class ServiceCatalogActivity : Activity() {
+class ServiceCatalogActivity : InsetAwareActivity() {
     private lateinit var adapter: ServiceListAdapter
     private lateinit var resultCount: TextView
 
@@ -21,6 +20,12 @@ class ServiceCatalogActivity : Activity() {
         setContentView(R.layout.activity_service_catalog)
 
         findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
+        val manufacturer = intent.getStringExtra(EXTRA_MANUFACTURER)
+        findViewById<TextView>(R.id.catalogTitle).text = if (manufacturer.isNullOrBlank()) {
+            getString(R.string.service_catalog)
+        } else {
+            "$manufacturer / Functions"
+        }
         resultCount = findViewById(R.id.resultCount)
         adapter = ServiceListAdapter(this, ServiceCatalog.all)
 
@@ -56,5 +61,9 @@ class ServiceCatalogActivity : Activity() {
         }
         adapter.submitList(filtered)
         resultCount.text = "${filtered.size} service options"
+    }
+
+    companion object {
+        const val EXTRA_MANUFACTURER = "manufacturer"
     }
 }

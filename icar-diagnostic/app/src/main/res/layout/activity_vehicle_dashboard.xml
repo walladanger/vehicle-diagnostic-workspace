@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas"
+    android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:background="@color/chrome" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="14dp">
+        <Button android:id="@+id/homeButton" style="@style/ChromeButton" android:minWidth="68dp" android:text="‹ Home" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Vehicle telemetry" android:textColor="@color/chrome_text" android:textSize="18sp" android:textStyle="bold" />
+            <TextView android:id="@+id/connectionText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Offline · Demo data" android:textColor="#F1C27D" android:textSize="11sp" />
+        </LinearLayout>
+        <Button android:id="@+id/reconnectButton" style="@style/ChromeButton" android:minWidth="82dp" android:text="Connect" />
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="52dp" android:background="@color/surface" android:scrollbars="none">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal">
+            <Button android:id="@+id/dashboardTab" android:layout_width="124dp" android:layout_height="match_parent" android:backgroundTint="@color/selected" android:text="Live data" android:textAllCaps="false" android:textColor="@color/brand" android:textStyle="bold" />
+            <Button android:id="@+id/scanTab" android:layout_width="112dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="ECU scan" android:textAllCaps="false" android:textColor="@color/ink" />
+            <Button android:id="@+id/reportsTab" android:layout_width="126dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Reports" android:textAllCaps="false" android:textColor="@color/ink" />
+            <Button android:id="@+id/garageTab" android:layout_width="108dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Garage" android:textAllCaps="false" android:textColor="@color/ink" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <ScrollView android:id="@+id/dashboardScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:id="@+id/contentTitle" style="@style/Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Live data" />
+                    <TextView android:id="@+id/contentDetail" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" />
+                </LinearLayout>
+                <TextView android:id="@+id/dataModeBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/status_warning_background" android:text="DEMO DATA" android:textColor="@color/ink" android:textSize="11sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/liveContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical">
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="56dp" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal">
+                        <Button android:id="@+id/recordButton" style="@style/ActionButton" android:minWidth="150dp" android:text="Record live data" />
+                        <Button android:id="@+id/uploadButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="110dp" android:text="Upload" />
+                        <Button android:id="@+id/downloadButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="120dp" android:text="Download" />
+                        <Button android:id="@+id/csvButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="110dp" android:text="CSV" />
+                        <Button android:id="@+id/analyticsButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="120dp" android:text="Analytics" />
+                        <Button android:id="@+id/viewButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/accent" android:minWidth="110dp" android:text="View" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/recordingStatusText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Ready to record live data"
+                        android:textColor="@color/muted"
+                        android:textSize="12sp" />
+                    <TextView
+                        android:id="@+id/viewLayoutText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="View: Full"
+                        android:textColor="@color/brand"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/playbackPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/panel_background"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:id="@+id/sessionTitleText" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Playback" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/playbackTimeText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0:00 / 0:00" android:textColor="@color/muted" android:textSize="12sp" />
+                    </LinearLayout>
+                    <SeekBar android:id="@+id/playbackSeek" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:max="0" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center" android:orientation="horizontal">
+                        <Button android:id="@+id/previousButton" android:layout_width="64dp" android:layout_height="44dp" android:backgroundTint="@color/chrome_light" android:text="‹" android:textColor="@color/surface" android:textSize="22sp" />
+                        <Button android:id="@+id/playButton" android:layout_width="100dp" android:layout_height="44dp" android:layout_marginHorizontal="8dp" android:backgroundTint="@color/brand" android:text="Play" android:textAllCaps="false" android:textColor="@color/surface" />
+                        <Button android:id="@+id/nextButton" android:layout_width="64dp" android:layout_height="44dp" android:backgroundTint="@color/chrome_light" android:text="›" android:textColor="@color/surface" android:textSize="22sp" />
+                        <Button android:id="@+id/speedButton" android:layout_width="82dp" android:layout_height="44dp" android:layout_marginStart="8dp" android:backgroundTint="@color/surface" android:text="1×" android:textAllCaps="false" android:textColor="@color/brand" />
+                    </LinearLayout>
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="6dp"
+                        android:scrollbars="none">
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+                            <Button android:id="@+id/lineModeButton" style="@style/PlaybackModeButton" android:text="Line" />
+                            <Button android:id="@+id/dialModeButton" style="@style/PlaybackModeButton" android:text="Dial" />
+                            <Button android:id="@+id/percentageModeButton" style="@style/PlaybackModeButton" android:text="Percent" />
+                            <Button android:id="@+id/heatModeButton" style="@style/PlaybackModeButton" android:text="Heat map" />
+                            <Button android:id="@+id/scatterModeButton" style="@style/PlaybackModeButton" android:text="Scatter" />
+                        </LinearLayout>
+                    </HorizontalScrollView>
+                    <com.openicar.diagnostic.ui.TelemetryPlaybackView
+                        android:id="@+id/playbackVisualization"
+                        android:layout_width="match_parent"
+                        android:layout_height="250dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@color/surface" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/analyticsText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/panel_background"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="3dp"
+                    android:textColor="@color/ink"
+                    android:textIsSelectable="true"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <LinearLayout android:id="@+id/primaryMetrics" android:layout_width="match_parent" android:layout_height="150dp" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/panel_background" android:gravity="center" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ENGINE SPEED" android:textColor="@color/muted" android:textSize="11sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/rpmValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="0" android:textColor="@color/ink" android:textSize="34sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="rpm" android:textColor="@color/muted" android:textSize="12sp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="6dp" android:layout_weight="1" android:background="@drawable/panel_background" android:gravity="center" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="VEHICLE SPEED" android:textColor="@color/muted" android:textSize="11sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/speedValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="0" android:textColor="@color/ink" android:textSize="34sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="km/h" android:textColor="@color/muted" android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/chartContent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/panel_background" android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Engine speed" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/rpmChartValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 rpm" android:textColor="@color/brand" android:textStyle="bold" />
+                    </LinearLayout>
+                    <com.openicar.diagnostic.ui.TelemetryChartView android:id="@+id/rpmChart" android:layout_width="match_parent" android:layout_height="130dp" android:layout_marginTop="8dp" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/panel_background" android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Speed and throttle" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/speedChartValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 km/h" android:textColor="@color/accent" android:textStyle="bold" />
+                    </LinearLayout>
+                    <com.openicar.diagnostic.ui.TelemetryChartView android:id="@+id/speedChart" android:layout_width="match_parent" android:layout_height="130dp" android:layout_marginTop="8dp" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/panel_background" android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Thermal state" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/tempChartValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="— °C" android:textColor="@color/danger" android:textStyle="bold" />
+                    </LinearLayout>
+                    <com.openicar.diagnostic.ui.TelemetryChartView android:id="@+id/tempChart" android:layout_width="match_parent" android:layout_height="130dp" android:layout_marginTop="8dp" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/panel_background" android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Electrical system" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/voltageChartValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="— V" android:textColor="@color/brand" android:textStyle="bold" />
+                    </LinearLayout>
+                    <com.openicar.diagnostic.ui.TelemetryChartView android:id="@+id/voltageChart" android:layout_width="match_parent" android:layout_height="130dp" android:layout_marginTop="8dp" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/panel_background" android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Airflow and engine load" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/loadChartValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="— %" android:textColor="@color/accent" android:textStyle="bold" />
+                    </LinearLayout>
+                    <com.openicar.diagnostic.ui.TelemetryChartView android:id="@+id/loadChart" android:layout_width="match_parent" android:layout_height="130dp" android:layout_marginTop="8dp" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/panel_background" android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Fuel trim" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/fuelTrimChartValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="— %" android:textColor="@color/brand" android:textStyle="bold" />
+                    </LinearLayout>
+                    <com.openicar.diagnostic.ui.TelemetryChartView android:id="@+id/fuelTrimChart" android:layout_width="match_parent" android:layout_height="130dp" android:layout_marginTop="8dp" />
+                </LinearLayout>
+                </LinearLayout>
+
+                <GridLayout android:id="@+id/secondaryMetrics" android:layout_width="match_parent" android:layout_height="260dp" android:layout_marginTop="12dp" android:columnCount="2" android:rowCount="2" android:useDefaultMargins="true">
+                    <TextView android:id="@+id/coolantValue" android:layout_width="0dp" android:layout_height="0dp" android:layout_columnWeight="1" android:layout_rowWeight="1" android:background="@drawable/panel_background" android:gravity="center" android:text="Coolant\n— °C" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/voltageValue" android:layout_width="0dp" android:layout_height="0dp" android:layout_columnWeight="1" android:layout_rowWeight="1" android:background="@drawable/panel_background" android:gravity="center" android:text="Voltage\n— V" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/throttleValue" android:layout_width="0dp" android:layout_height="0dp" android:layout_columnWeight="1" android:layout_rowWeight="1" android:background="@drawable/panel_background" android:gravity="center" android:text="Throttle\n— %" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/mafValue" android:layout_width="0dp" android:layout_height="0dp" android:layout_columnWeight="1" android:layout_rowWeight="1" android:background="@drawable/panel_background" android:gravity="center" android:text="Airflow\n— g/s" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                </GridLayout>
+            </LinearLayout>
+
+            <TextView android:id="@+id/textContent" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:lineSpacingExtra="5dp" android:visibility="gone" />
+
+            <LinearLayout android:id="@+id/garageContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical" android:visibility="gone">
+                <EditText android:id="@+id/vehicleNameInput" android:layout_width="match_parent" android:layout_height="52dp" android:background="@drawable/service_item_background" android:hint="Vehicle name" android:paddingHorizontal="14dp" />
+                <EditText android:id="@+id/vehicleNotesInput" android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginTop="10dp" android:background="@drawable/service_item_background" android:gravity="top" android:hint="Vehicle notes" android:padding="14dp" />
+                <Button android:id="@+id/saveVehicleButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Save vehicle" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
