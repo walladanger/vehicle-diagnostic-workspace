@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <com.openicar.diagnostic.ui.GarageLavaBackgroundView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#00000000"
-        android:fillViewport="true">
+    android:layout_height="match_parent"
+    android:background="@color/canvas"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -63,10 +55,10 @@
             android:clipChildren="false"
             android:clipToPadding="false">
 
-            <com.openicar.diagnostic.ui.SolidCcView
+            <com.openicar.diagnostic.ui.WireframeCcView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:alpha="0.96" />
+                android:alpha="0.92" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -348,6 +340,5 @@
                     android:text="Account, adapter defaults, data folders, and app preferences." />
             </LinearLayout>
         </LinearLayout>
-        </LinearLayout>
-    </ScrollView>
-</FrameLayout>
+    </LinearLayout>
+</ScrollView>
