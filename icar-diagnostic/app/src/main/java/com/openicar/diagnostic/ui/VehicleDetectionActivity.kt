@@ -24,6 +24,7 @@ import com.openicar.diagnostic.obd.BleElmSelector
 import com.openicar.diagnostic.obd.BluetoothLeElmTransport
 import com.openicar.diagnostic.obd.ElmTransport
 import com.openicar.diagnostic.obd.ObdConnectionMode
+import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.obd.ObdConnectionPreferences
 import com.openicar.diagnostic.obd.ObdSession
 import com.openicar.diagnostic.obd.VehicleIdentity
@@ -194,6 +195,15 @@ class VehicleDetectionActivity : InsetAwareActivity() {
 
     private fun showConnected(result: ConnectionResult) {
         runOnUiThread {
+            activeSession?.let {
+                ObdConnectionManager.attach(
+                    it,
+                    result.endpoint,
+                    result.adapterIdentity,
+                    result.identity
+                )
+                activeSession = null
+            }
             attempting = false
             findViewById<ProgressBar>(R.id.progressBar).visibility = View.GONE
             val identity = result.identity

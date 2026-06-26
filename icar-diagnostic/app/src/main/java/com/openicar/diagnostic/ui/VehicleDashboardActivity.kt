@@ -15,6 +15,8 @@ import android.widget.TextView
 import android.widget.Toast
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.EcuReferenceTables
+import com.openicar.diagnostic.obd.LiveObdData
+import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.telemetry.TelemetryAnalyzer
 import com.openicar.diagnostic.telemetry.TelemetrySample
 import com.openicar.diagnostic.telemetry.TelemetrySession
@@ -38,11 +40,15 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private var playbackVisualization = PlaybackVisualization.LINE
     private var dashboardLayout = DashboardLayout.FULL
     private var pendingExport = ExportType.JSON
+    private var liveObdData = LiveObdData()
+    private var streamEnabled = true
+    private var pollIntervalMillis = 500L
+    @Volatile private var pollInFlight = false
 
     private val demoTicker = object : Runnable {
         override fun run() {
-            if (liveSectionVisible && !playbackPlaying) updateDemoTelemetry()
-            handler.postDelayed(this, SAMPLE_INTERVAL_MS)
+            if (liveSectionVisible && !playbackPlaying && streamEnabled) updateTelemetry()
+            handler.postDelayed(this, pollIntervalMillis)
         }
     }
 
@@ -74,8 +80,25 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.reportsTab).setOnClickListener { showReports() }
         findViewById<Button>(R.id.garageTab).setOnClickListener { showGarage() }
         findViewById<Button>(R.id.saveVehicleButton).setOnClickListener { saveGarage() }
+        findViewById<Button>(R.id.customDashboardButton).setOnClickListener {
+            startActivity(Intent(this, CustomDashboardActivity::class.java))
+        }
+        findViewById<Button>(R.id.liveStreamButton).setOnClickListener { toggleLiveStream() }
+        mapOf(
+            R.id.poll200Button to 200L,
+            R.id.poll500Button to 500L,
+            R.id.poll1000Button to 1000L
+        ).forEach { (id, interval) ->
+            findViewById<Button>(id).setOnClickListener {
+                pollIntervalMillis = interval
+                updatePollButtons()
+            }
+        }
+        updatePollButtons()
+        updateConnectionHeader()
         loadGarage()
         showDashboard()
+        if (intent.getBooleanExtra(EXTRA_OPEN_GARAGE, false)) showGarage()
         if (intent.getBooleanExtra(EXTRA_CONNECTION_FAILED, false)) showConnectionOptions()
     }
 
@@ -160,6 +183,24 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         val sample = TelemetrySample(
             elapsed, rpm, speed, coolant, voltage, throttle, engineLoad, maf, fuelTrim
         )
+        liveObdData = LiveObdData(
+            rpm = rpm,
+            speed = speed,
+            coolantTemp = coolant,
+            throttlePosition = throttle,
+            fuelTrimShortTerm = fuelTrim,
+            fuelTrimLongTerm = fuelTrim * 0.6,
+            intakeManifoldPressure = 82 + sin(phase * 0.5) * 25,
+            airflowRate = maf,
+            engineLoad = engineLoad,
+            batteryVoltage = voltage,
+            oxygenSensor = 0.45 + sin(phase) * 0.25,
+            timingAdvance = 12 + sin(phase * 0.3) * 8,
+            intakeAirTemp = 28 + sin(phase * 0.1) * 3,
+            oilTemp = 95 + sin(phase * 0.07) * 4
+        )
+        findViewById<ReplitGaugeDashboardView>(R.id.replitGaugeDashboard)
+            .setData(liveObdData, false)
         recentSamples.addLast(sample)
         while (recentSamples.size > RECENT_SAMPLE_LIMIT) recentSamples.removeFirst()
         if (recording) recordingSamples += sample
@@ -171,6 +212,115 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         }
         renderSample(sample, appendToCharts = true)
         sampleIndex += 1
+    }
+
+    private fun updateTelemetry() {
+        if (!ObdConnectionManager.isConnected) {
+            updateDemoTelemetry()
+            return
+        }
+        if (pollInFlight) return
+        pollInFlight = true
+        Thread {
+            val next = runCatching { ObdConnectionManager.poll(liveObdData) }
+                .getOrDefault(liveObdData)
+            runOnUiThread {
+                pollInFlight = false
+                liveObdData = next
+                val elapsed = if (recording) {
+                    System.currentTimeMillis() - recordingStartedAt
+                } else {
+                    sampleIndex * pollIntervalMillis
+                }
+                val sample = TelemetrySample(
+                    elapsed,
+                    next.rpm,
+                    next.speed,
+                    next.coolantTemp,
+                    next.batteryVoltage,
+                    next.throttlePosition,
+                    next.engineLoad,
+                    next.airflowRate,
+                    next.fuelTrimShortTerm
+                )
+                recentSamples.addLast(sample)
+                while (recentSamples.size > RECENT_SAMPLE_LIMIT) recentSamples.removeFirst()
+                if (recording) recordingSamples += sample
+                renderSample(sample, appendToCharts = true)
+                findViewById<ReplitGaugeDashboardView>(R.id.replitGaugeDashboard)
+                    .setData(next, true)
+                sampleIndex += 1
+            }
+        }.start()
+    }
+
+    private fun toggleLiveStream() {
+        streamEnabled = !streamEnabled
+        updateStreamButton()
+    }
+
+    private fun updateStreamButton() {
+        findViewById<Button>(R.id.liveStreamButton).apply {
+            text = when {
+                streamEnabled && ObdConnectionManager.isConnected -> "Live Adapter — Tap to Pause"
+                streamEnabled -> "Live — Tap to Pause"
+                else -> "Start Live Data"
+            }
+            background = getDrawable(
+                if (streamEnabled) R.drawable.dashboard_primary_background
+                else R.drawable.dashboard_secondary_background
+            )
+            setTextColor(
+                getColor(
+                    if (streamEnabled) R.color.dashboard_primary_foreground
+                    else R.color.dashboard_foreground
+                )
+            )
+        }
+    }
+
+    private fun updateConnectionHeader() {
+        val connected = ObdConnectionManager.isConnected
+        findViewById<TextView>(R.id.replitConnectionBadge).apply {
+            text = if (connected) {
+                "●  ${ObdConnectionManager.adapterName ?: "Connected"}"
+            } else {
+                "●  Demo Data"
+            }
+            setTextColor(
+                getColor(
+                    if (connected) R.color.dashboard_success
+                    else R.color.dashboard_secondary_foreground
+                )
+            )
+        }
+        ObdConnectionManager.vehicleIdentity?.let {
+            setText(R.id.replitVehicleTitle, it.manufacturer)
+            setText(R.id.replitVehicleSubtitle, "VIN ${it.vin}")
+        }
+        updateStreamButton()
+    }
+
+    private fun updatePollButtons() {
+        mapOf(
+            R.id.poll200Button to 200L,
+            R.id.poll500Button to 500L,
+            R.id.poll1000Button to 1000L
+        ).forEach { (id, interval) ->
+            findViewById<Button>(id).apply {
+                val selected = pollIntervalMillis == interval
+                background = getDrawable(
+                    if (selected) R.drawable.dashboard_primary_background
+                    else R.drawable.dashboard_secondary_background
+                )
+                setTextColor(
+                    getColor(
+                        if (selected) R.color.dashboard_primary_foreground
+                        else R.color.dashboard_foreground
+                    )
+                )
+            }
+        }
     }
 
     private fun renderSample(sample: TelemetrySample, appendToCharts: Boolean) {
@@ -273,17 +423,16 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private fun applyDashboardLayout() {
         val hasSession = !activeSession?.samples.isNullOrEmpty()
         findViewById<View>(R.id.primaryMetrics).visibility =
-            if (dashboardLayout == DashboardLayout.FULL ||
-                dashboardLayout == DashboardLayout.COMPACT
+            if (dashboardLayout == DashboardLayout.COMPACT
             ) View.VISIBLE else View.GONE
         findViewById<View>(R.id.secondaryMetrics).visibility =
-            if (dashboardLayout == DashboardLayout.FULL ||
-                dashboardLayout == DashboardLayout.COMPACT
+            if (dashboardLayout == DashboardLayout.COMPACT
             ) View.VISIBLE else View.GONE
         findViewById<View>(R.id.chartContent).visibility =
-            if (dashboardLayout == DashboardLayout.FULL ||
-                dashboardLayout == DashboardLayout.GRAPHS
+            if (dashboardLayout == DashboardLayout.GRAPHS
             ) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.replitDashboardSection).visibility =
+            if (dashboardLayout == DashboardLayout.FULL) View.VISIBLE else View.GONE
         findViewById<View>(R.id.playbackPanel).visibility =
             if (dashboardLayout == DashboardLayout.PLAYBACK ||
                 (dashboardLayout == DashboardLayout.FULL && hasSession)
@@ -576,6 +725,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     companion object {
         const val EXTRA_CONNECTION_FAILED = "connectionFailed"
+        const val EXTRA_OPEN_GARAGE = "openGarage"
         private const val SAMPLE_INTERVAL_MS = 650L
         private const val RECENT_SAMPLE_LIMIT = 600
         private const val REQUEST_IMPORT = 901

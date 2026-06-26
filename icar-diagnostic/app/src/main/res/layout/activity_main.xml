@@ -1,281 +1,353 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/canvas"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
+
+    <com.openicar.diagnostic.ui.GarageLavaBackgroundView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#00000000"
+        android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:background="@color/chrome"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp">
-
-        <TextView
-            android:layout_width="42dp"
-            android:layout_height="36dp"
-            android:background="@drawable/symbol_background"
-            android:gravity="center"
-            android:text="OV"
-            android:textColor="@color/surface"
-            android:textStyle="bold" />
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/profileText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/app_name"
-                android:textColor="@color/chrome_text"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Diagnostic workspace"
-                android:textColor="#B9C3CA"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/status_warning_background"
-            android:text="Adapter offline"
-            android:textColor="@color/ink"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:text="READ-ONLY BUILD"
-            android:textColor="@color/chrome_text"
-            android:textSize="10sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="4dp"
-        android:background="@color/accent" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:layout_width="150dp"
-            android:layout_height="match_parent"
-            android:background="@color/chrome_light"
-            android:orientation="vertical"
-            android:padding="12dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="WORKSPACE"
-                android:textColor="#AEB9C0"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginTop="6dp"
-                android:gravity="center_vertical"
-                android:text="  Home"
-                android:textColor="@color/chrome_text"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#46545E" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Vehicle"
-                android:textColor="#AEB9C0"
-                android:textSize="12sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="Not identified"
-                android:textColor="@color/chrome_text"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Data pack"
-                android:textColor="#AEB9C0"
-                android:textSize="12sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="Select external folder"
-                android:textColor="@color/chrome_text"
-                android:textSize="12sp" />
-
-            <Space
-                android:layout_width="1dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Hardware commands remain disabled until a verified transport is configured."
-                android:textColor="#C6CED3"
-                android:maxLines="3"
-                android:textSize="9sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:padding="12dp">
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/app_name"
+                android:src="@mipmap/ic_launcher" />
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/Text.Title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Main menu" />
-
-                    <TextView
-                        style="@style/Text.Body"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:text="Select a diagnostic task or saved-data workspace." />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="V0.1.1"
-                    android:textColor="@color/muted"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_marginTop="8dp"
+                android:layout_marginStart="14dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
-                <LinearLayout
+                <TextView
                     android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:orientation="horizontal">
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name"
+                    android:textColor="@color/ink"
+                    android:textSize="23sp"
+                    android:textStyle="bold" />
 
-                    <LinearLayout
-                        android:id="@+id/diagnosticsCard"
-                        style="@style/HomeTile"
-                        android:layout_marginEnd="4dp"
-                        android:layout_weight="1">
-                        <TextView style="@style/TileSymbol" android:text="D" />
-                        <TextView style="@style/TileTitle" android:text="Diagnostics" />
-                        <TextView style="@style/TileDetail" android:text="Choose vehicle make and begin system diagnosis." />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/serviceCard"
-                        style="@style/HomeTile"
-                        android:layout_marginHorizontal="4dp"
-                        android:layout_weight="1">
-                        <TextView style="@style/TileSymbol" android:text="S" />
-                        <TextView style="@style/TileTitle" android:text="Service functions" />
-                        <TextView style="@style/TileDetail" android:text="Maintenance, reset, calibration, and test routines." />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/simulatorCard"
-                        style="@style/HomeTile"
-                        android:layout_marginStart="4dp"
-                        android:layout_weight="1">
-                        <TextView style="@style/TileSymbol" android:text="SIM" android:textSize="14sp" />
-                        <TextView style="@style/TileTitle" android:text="Simulator" />
-                        <TextView style="@style/TileDetail" android:text="Preview procedure flow without vehicle commands." />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
+                <TextView
+                    android:id="@+id/profileText"
                     android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_weight="1"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:id="@+id/recordsCard"
-                        style="@style/HomeTile"
-                        android:layout_marginEnd="4dp"
-                        android:layout_weight="1">
-                        <TextView style="@style/TileSymbol" android:text="R" />
-                        <TextView style="@style/TileTitle" android:text="Vehicle records" />
-                        <TextView style="@style/TileDetail" android:text="Open saved diagnostic grids and reports." />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/vagDataCard"
-                        style="@style/HomeTile"
-                        android:layout_marginHorizontal="4dp"
-                        android:layout_weight="1">
-                        <TextView style="@style/TileSymbol" android:text="DP" android:textSize="15sp" />
-                        <TextView style="@style/TileTitle" android:text="Data pack" />
-                        <TextView style="@style/TileDetail" android:text="Inspect the external Volkswagen Group package." />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/settingsCard"
-                        style="@style/HomeTile"
-                        android:layout_marginStart="4dp"
-                        android:layout_weight="1">
-                        <TextView style="@style/TileSymbol" android:text="i" />
-                        <TextView style="@style/TileTitle" android:text="Settings" />
-                        <TextView style="@style/TileDetail" android:text="Account, security, and app preferences." />
-                    </LinearLayout>
-                </LinearLayout>
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/muted"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
-</LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="272dp"
+            android:layout_marginTop="28dp"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <com.openicar.diagnostic.ui.SolidCcView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0.96" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:padding="22dp">
+
+                <TextView
+                    style="@style/Text.Eyebrow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:shadowColor="@color/canvas"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="5"
+                    android:text="GARAGE WORKSPACE" />
+
+                <TextView
+                    style="@style/Text.Title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:shadowColor="@color/canvas"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="6"
+                    android:text="Choose what you want to work on." />
+
+                <TextView
+                    style="@style/Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:shadowColor="@color/canvas"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="5"
+                    android:text="Start from a saved project, create a new vehicle workspace, or connect to an OBD adapter." />
+            </LinearLayout>
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/previousProjectCard"
+            style="@style/HomeTile"
+            android:layout_width="match_parent"
+            android:layout_height="116dp"
+            android:layout_marginTop="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/TileSymbol"
+                android:text="P" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TileTitle"
+                    android:layout_marginTop="0dp"
+                    android:text="Previous project car" />
+
+                <TextView
+                    style="@style/TileDetail"
+                    android:gravity="start"
+                    android:maxLines="3"
+                    android:text="Open the last saved vehicle workspace and continue from the dashboard." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/newProjectCard"
+            style="@style/HomeTile"
+            android:layout_width="match_parent"
+            android:layout_height="116dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/TileSymbol"
+                android:text="+" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TileTitle"
+                    android:layout_marginTop="0dp"
+                    android:text="Create new project" />
+
+                <TextView
+                    style="@style/TileDetail"
+                    android:gravity="start"
+                    android:maxLines="3"
+                    android:text="Create a fresh garage entry, then attach scans, notes, and live data." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/scanObdCard"
+            style="@style/HomeTile"
+            android:layout_width="match_parent"
+            android:layout_height="116dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/TileSymbol"
+                android:text="OBD"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TileTitle"
+                    android:layout_marginTop="0dp"
+                    android:text="Scan OBD" />
+
+                <TextView
+                    style="@style/TileDetail"
+                    android:gravity="start"
+                    android:maxLines="3"
+                    android:text="Connect by Bluetooth or Wi-Fi, read supported live data, and scan codes." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/liveDashboardCard"
+            style="@style/HomeTile"
+            android:layout_width="match_parent"
+            android:layout_height="116dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/TileSymbol"
+                android:text="LD"
+                android:textSize="14sp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TileTitle"
+                    android:layout_marginTop="0dp"
+                    android:text="Visual Dashboard" />
+
+                <TextView
+                    style="@style/TileDetail"
+                    android:gravity="start"
+                    android:maxLines="3"
+                    android:text="View gauges, graphs, playback, recording, and exported live-data files." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/serviceTestsCard"
+            style="@style/HomeTile"
+            android:layout_width="match_parent"
+            android:layout_height="116dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/TileSymbol"
+                android:text="T" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TileTitle"
+                    android:layout_marginTop="0dp"
+                    android:text="Maintenance and Service" />
+
+                <TextView
+                    style="@style/TileDetail"
+                    android:gravity="start"
+                    android:maxLines="3"
+                    android:text="Open maintenance resets, calibrations, and supported test routines." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/recordsCard"
+            style="@style/HomeTile"
+            android:layout_width="match_parent"
+            android:layout_height="116dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/TileSymbol"
+                android:text="R" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TileTitle"
+                    android:layout_marginTop="0dp"
+                    android:text="Saved records" />
+
+                <TextView
+                    style="@style/TileDetail"
+                    android:gravity="start"
+                    android:maxLines="3"
+                    android:text="Open saved diagnostic grids and imported record folders." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/settingsCard"
+            style="@style/HomeTile"
+            android:layout_width="match_parent"
+            android:layout_height="116dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/TileSymbol"
+                android:text="i" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TileTitle"
+                    android:layout_marginTop="0dp"
+                    android:text="Settings" />
+
+                <TextView
+                    style="@style/TileDetail"
+                    android:gravity="start"
+                    android:maxLines="3"
+                    android:text="Account, adapter defaults, data folders, and app preferences." />
+            </LinearLayout>
+        </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>
