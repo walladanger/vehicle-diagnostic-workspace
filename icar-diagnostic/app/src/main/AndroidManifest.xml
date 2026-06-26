@@ -25,7 +25,10 @@
             android:name=".ui.VehicleDashboardActivity"
             android:screenOrientation="portrait" />
         <activity
-            android:name=".ui.LoginActivity"
+            android:name=".ui.CustomDashboardActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.SplashActivity"
             android:exported="true"
             android:screenOrientation="portrait">
             <intent-filter>
@@ -33,6 +36,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ui.LoginActivity"
+            android:screenOrientation="portrait" />
         <activity
             android:name=".ui.VagDataPackActivity"
             android:screenOrientation="portrait" />

@@ -35,6 +35,89 @@
             </LinearLayout>
 
             <LinearLayout android:id="@+id/liveContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical">
+                <LinearLayout
+                    android:id="@+id/replitDashboardSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@color/dashboard_background"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:id="@+id/replitVehicleTitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Dashboard"
+                                android:textColor="@color/dashboard_foreground"
+                                android:textSize="22sp"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/replitVehicleSubtitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Live OBD-II telemetry"
+                                android:textColor="@color/dashboard_muted"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+                        <TextView
+                            android:id="@+id/replitConnectionBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/dashboard_secondary_background"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="7dp"
+                            android:text="●  No Adapter"
+                            android:textColor="@color/dashboard_secondary_foreground"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/liveStreamButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/dashboard_primary_background"
+                        android:text="Live — Tap to Pause"
+                        android:textAllCaps="false"
+                        android:textColor="@color/dashboard_primary_foreground"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="POLL INTERVAL"
+                            android:textColor="@color/dashboard_muted"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+                        <Button android:id="@+id/poll200Button" style="@style/PlaybackModeButton" android:layout_width="74dp" android:text="200ms" />
+                        <Button android:id="@+id/poll500Button" style="@style/PlaybackModeButton" android:layout_width="74dp" android:text="500ms" />
+                        <Button android:id="@+id/poll1000Button" style="@style/PlaybackModeButton" android:layout_width="74dp" android:text="1s" />
+                    </LinearLayout>
+
+                    <com.openicar.diagnostic.ui.ReplitGaugeDashboardView
+                        android:id="@+id/replitGaugeDashboard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" />
+                </LinearLayout>
+
                 <HorizontalScrollView android:layout_width="match_parent" android:layout_height="56dp" android:scrollbars="none">
                     <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal">
                         <Button android:id="@+id/recordButton" style="@style/ActionButton" android:minWidth="150dp" android:text="Record live data" />
@@ -43,6 +126,7 @@
                         <Button android:id="@+id/csvButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="110dp" android:text="CSV" />
                         <Button android:id="@+id/analyticsButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="120dp" android:text="Analytics" />
                         <Button android:id="@+id/viewButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/accent" android:minWidth="110dp" android:text="View" />
+                        <Button android:id="@+id/customDashboardButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/brand" android:minWidth="150dp" android:text="Custom dashboard" />
                     </LinearLayout>
                 </HorizontalScrollView>
 

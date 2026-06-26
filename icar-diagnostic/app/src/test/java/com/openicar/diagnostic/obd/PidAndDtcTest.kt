@@ -12,6 +12,7 @@ class PidAndDtcTest {
     @Test fun decodesEngineLoad() = assertMeasurement("41 04 80", 50.19607843137255, "%")
     @Test fun decodesThrottle() = assertMeasurement("41 11 FF", 100.0, "%")
     @Test fun decodesMassAirFlow() = assertMeasurement("41 10 01 F4", 5.0, "g/s")
+    @Test fun decodesOxygenSensorVoltage() = assertMeasurement("41 14 64 80", 0.5, "V")
     @Test fun decodesControlModuleVoltage() = assertMeasurement("41 42 30 D4", 12.5, "V")
     @Test fun decodesFuelLevel() = assertMeasurement("41 2F 80", 50.19607843137255, "%")
     @Test fun decodesOilTemperature() = assertMeasurement("41 5C 64", 60.0, "°C")
@@ -45,7 +46,7 @@ class PidAndDtcTest {
 
     @Test
     fun definitionsContainCoreLiveData() {
-        assertTrue(listOf(0x05, 0x0C, 0x0D, 0x10, 0x11, 0x42).all(ObdPids.definitions::containsKey))
+        assertTrue(listOf(0x05, 0x0C, 0x0D, 0x10, 0x11, 0x14, 0x42).all(ObdPids.definitions::containsKey))
     }
 
     private fun assertMeasurement(hex: String, expected: Double, unit: String) {

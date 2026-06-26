@@ -2,6 +2,7 @@ package com.openicar.diagnostic.ui
 
 import android.content.Context
 import android.util.Base64
+import java.net.URLDecoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 
@@ -58,8 +59,11 @@ object AccountPreferences {
     fun username(context: Context): String =
         preferences(context).getString(KEY_USERNAME, "").orEmpty()
 
-    fun displayName(context: Context): String =
-        preferences(context).getString(KEY_DISPLAY_NAME, "").orEmpty()
+    fun displayName(context: Context): String {
+        val stored = preferences(context).getString(KEY_DISPLAY_NAME, "").orEmpty().trim()
+        if (stored.isEmpty()) return "Garage Driver"
+        return runCatching { URLDecoder.decode(stored, Charsets.UTF_8.name()) }.getOrDefault(stored)
+    }
 
     fun isSignedIn(context: Context): Boolean =
         preferences(context).getBoolean(KEY_SIGNED_IN, false)

@@ -1,0 +1,142 @@
+package com.openicar.diagnostic.obd
+
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+
+data class LiveObdData(
+    val rpm: Double = 0.0,
+    val speed: Double = 0.0,
+    val coolantTemp: Double = 0.0,
+    val throttlePosition: Double = 0.0,
+    val fuelTrimShortTerm: Double = 0.0,
+    val fuelTrimLongTerm: Double = 0.0,
+    val intakeManifoldPressure: Double = 0.0,
+    val airflowRate: Double = 0.0,
+    val engineLoad: Double = 0.0,
+    val batteryVoltage: Double = 0.0,
+    val oxygenSensor: Double = 0.0,
+    val timingAdvance: Double = 0.0,
+    val intakeAirTemp: Double = 0.0,
+    val oilTemp: Double = 0.0
+) {
+    fun value(metric: LiveMetric): Double = when (metric) {
+        LiveMetric.RPM -> rpm
+        LiveMetric.SPEED -> speed
+        LiveMetric.COOLANT -> coolantTemp
+        LiveMetric.THROTTLE -> throttlePosition
+        LiveMetric.SHORT_TRIM -> fuelTrimShortTerm
+        LiveMetric.LONG_TRIM -> fuelTrimLongTerm
+        LiveMetric.MANIFOLD_PRESSURE -> intakeManifoldPressure
+        LiveMetric.AIRFLOW -> airflowRate
+        LiveMetric.ENGINE_LOAD -> engineLoad
+        LiveMetric.BATTERY -> batteryVoltage
+        LiveMetric.OXYGEN_SENSOR -> oxygenSensor
+        LiveMetric.TIMING_ADVANCE -> timingAdvance
+        LiveMetric.INTAKE_AIR_TEMP -> intakeAirTemp
+        LiveMetric.OIL_TEMP -> oilTemp
+    }
+}
+
+enum class LiveMetric(
+    val label: String,
+    val unit: String,
+    val minimum: Double,
+    val maximum: Double,
+    val warning: Double? = null,
+    val critical: Double? = null,
+    val decimals: Int = 0
+) {
+    RPM("Engine RPM", "RPM", 0.0, 7000.0, 5500.0, 6500.0),
+    SPEED("Vehicle Speed", "km/h", 0.0, 250.0, 200.0),
+    ENGINE_LOAD("Engine Load", "%", 0.0, 100.0, 80.0, 95.0),
+    SHORT_TRIM("Short Fuel Trim", "%", -25.0, 25.0, 15.0, 20.0, 1),
+    LONG_TRIM("Long Fuel Trim", "%", -25.0, 25.0, 15.0, 20.0, 1),
+    TIMING_ADVANCE("Timing Advance", "deg", -15.0, 45.0, decimals = 1),
+    COOLANT("Coolant Temperature", "C", 0.0, 120.0, 100.0, 110.0),
+    THROTTLE("Throttle Position", "%", 0.0, 100.0),
+    BATTERY("Battery Voltage", "V", 10.0, 16.0, 14.5, decimals = 1),
+    OXYGEN_SENSOR("Oxygen Sensor B1 S1", "V", 0.0, 1.0, decimals = 2),
+    MANIFOLD_PRESSURE("Manifold Pressure", "kPa", 0.0, 255.0),
+    AIRFLOW("Air Flow Rate", "g/s", 0.0, 50.0, decimals = 1),
+    INTAKE_AIR_TEMP("Intake Air Temperature", "C", -20.0, 80.0, 60.0),
+    OIL_TEMP("Engine Oil Temperature", "C", 50.0, 160.0, 140.0, 155.0)
+}
+
+object ObdConnectionManager {
+    private val lock = ReentrantLock(true)
+    private var session: ObdSession? = null
+    var endpoint: String? = null
+        private set
+    var adapterName: String? = null
+        private set
+    var vehicleIdentity: VehicleIdentity? = null
+        private set
+
+    val isConnected: Boolean get() = session != null
+
+    fun attach(
+        activeSession: ObdSession,
+        activeEndpoint: String,
+        activeAdapterName: String,
+        identity: VehicleIdentity?
+    ) = lock.withLock {
+        session?.takeUnless { it === activeSession }?.close()
+        session = activeSession
+        endpoint = activeEndpoint
+        adapterName = activeAdapterName
+        vehicleIdentity = identity
+    }
+
+    fun poll(previous: LiveObdData = LiveObdData()): LiveObdData = lock.withLock {
+        val active = session ?: return previous
+        var next = previous
+        POLL_METRICS.forEach { (pid, metric) ->
+            runCatching { active.readPid(pid).firstOrNull() }.getOrNull()?.let { measurement ->
+                next = next.withValue(metric, measurement.value)
+            }
+        }
+        next
+    }
+
+    fun disconnect() = lock.withLock {
+        session?.close()
+        session = null
+        endpoint = null
+        adapterName = null
+        vehicleIdentity = null
+    }
+
+    private fun LiveObdData.withValue(metric: LiveMetric, value: Double): LiveObdData = when (metric) {
+        LiveMetric.RPM -> copy(rpm = value)
+        LiveMetric.SPEED -> copy(speed = value)
+        LiveMetric.COOLANT -> copy(coolantTemp = value)
+        LiveMetric.THROTTLE -> copy(throttlePosition = value)
+        LiveMetric.SHORT_TRIM -> copy(fuelTrimShortTerm = value)
+        LiveMetric.LONG_TRIM -> copy(fuelTrimLongTerm = value)
+        LiveMetric.MANIFOLD_PRESSURE -> copy(intakeManifoldPressure = value)
+        LiveMetric.AIRFLOW -> copy(airflowRate = value)
+        LiveMetric.ENGINE_LOAD -> copy(engineLoad = value)
+        LiveMetric.BATTERY -> copy(batteryVoltage = value)
+        LiveMetric.OXYGEN_SENSOR -> copy(oxygenSensor = value)
+        LiveMetric.TIMING_ADVANCE -> copy(timingAdvance = value)
+        LiveMetric.INTAKE_AIR_TEMP -> copy(intakeAirTemp = value)
+        LiveMetric.OIL_TEMP -> copy(oilTemp = value)
+    }
+
+    private val POLL_METRICS = listOf(
+        0x0C to LiveMetric.RPM,
+        0x0D to LiveMetric.SPEED,
+        0x05 to LiveMetric.COOLANT,
+        0x11 to LiveMetric.THROTTLE,
+        0x04 to LiveMetric.ENGINE_LOAD,
+        0x06 to LiveMetric.SHORT_TRIM,
+        0x07 to LiveMetric.LONG_TRIM,
+        0x0B to LiveMetric.MANIFOLD_PRESSURE,
+        0x10 to LiveMetric.AIRFLOW,
+        0x0E to LiveMetric.TIMING_ADVANCE,
+        0x0F to LiveMetric.INTAKE_AIR_TEMP,
+        0x14 to LiveMetric.OXYGEN_SENSOR,
+        0x42 to LiveMetric.BATTERY,
+        0x5C to LiveMetric.OIL_TEMP
+    )
+}

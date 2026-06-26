@@ -29,6 +29,7 @@ object ObdPids {
         pid(0x0F, "Intake air temperature", "°C", 1) { a -> a[0].u() - 40.0 },
         pid(0x10, "Mass air flow", "g/s", 2) { a -> word(a) / 100.0 },
         pid(0x11, "Throttle position", "%", 1) { a -> a[0].u() * 100.0 / 255.0 },
+        pid(0x14, "Oxygen sensor bank 1 sensor 1", "V", 2) { a -> a[0].u() * 0.005 },
         pid(0x1F, "Engine run time", "s", 2) { a -> word(a).toDouble() },
         pid(0x2F, "Fuel level", "%", 1) { a -> a[0].u() * 100.0 / 255.0 },
         pid(0x33, "Barometric pressure", "kPa", 1) { a -> a[0].u().toDouble() },
