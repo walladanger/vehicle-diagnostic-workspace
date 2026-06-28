@@ -91,6 +91,7 @@ class ElmHandshake(
 
     private fun confirmPositiveResponse(command: String) {
         var lastResponse: ElmResponse? = null
+        var lastFailure: Throwable? = null
         if (settings.tryOtherProtocols && settings.initializationMode == EcuInitializationMode.DEFAULT) {
             val protocols = if (settings.ecuProtocol == 0) {
                 listOf(0)
@@ -98,30 +99,60 @@ class ElmHandshake(
                 listOf(settings.ecuProtocol) + (0..9).filter { it != settings.ecuProtocol }
             }
             protocols.forEach { protocol ->
-                val protocolResponse = queue.execute("ATSP$protocol")
+                val protocolResponse = runCatching { queue.execute("ATSP$protocol") }
+                    .onFailure { lastFailure = it }
+                    .getOrNull() ?: return@forEach
                 if (protocolResponse.error != null && protocolResponse.error != ElmError.UNKNOWN_COMMAND) {
                     lastResponse = protocolResponse
                     return@forEach
                 }
-                val response = queue.execute(command, CHECK_TIMEOUT_MS)
-                lastResponse = response
-                if (response.isPositiveDataResponse()) return
+                if (probeWithRetry(command) { response ->
+                        lastResponse = response
+                    }
+                ) return
             }
         } else {
-            val response = queue.execute(command, CHECK_TIMEOUT_MS)
-            lastResponse = response
-            if (response.isPositiveDataResponse()) return
+            if (probeWithRetry(command) { response ->
+                    lastResponse = response
+                }
+            ) return
         }
+        val cause = lastResponse?.error?.name
+            ?: lastFailure?.message
+            ?: "no positive response"
         throw ElmTransportException(
-            "Connection check failed for $command: " +
-                (lastResponse?.error?.name ?: "no positive response")
+            "Connection check failed for $command: $cause. " +
+                "Make sure the ignition is on and the adapter is plugged into the OBD-II port.",
+            lastFailure
         )
+    }
+
+    private inline fun probeWithRetry(
+        command: String,
+        observe: (ElmResponse) -> Unit
+    ): Boolean {
+        for (attempt in 0 until CHECK_ATTEMPTS) {
+            val response = runCatching { queue.execute(command, CHECK_TIMEOUT_MS) }.getOrNull()
+            if (response != null) {
+                observe(response)
+                if (response.isPositiveDataResponse()) return true
+                // A definitive ELM error (UNABLE TO CONNECT, CAN ERROR, etc.) means the
+                // protocol is wrong - stop retrying so the caller can try the next protocol.
+                if (response.error != null && response.error != ElmError.NO_DATA) return false
+            }
+            if (attempt < CHECK_ATTEMPTS - 1) {
+                Thread.sleep(CHECK_RETRY_SETTLE_MS)
+            }
+        }
+        return false
     }
 
     companion object {
         private const val DEFAULTS_TIMEOUT_MS = 1_500L
         private const val RESET_TIMEOUT_MS = 8_000L
-        private const val CHECK_TIMEOUT_MS = 5_000L
+        private const val CHECK_TIMEOUT_MS = 15_000L
+        private const val CHECK_ATTEMPTS = 2
+        private const val CHECK_RETRY_SETTLE_MS = 600L
         private const val WAKE_DRAIN_MS = 50L
         private const val RESET_RETRY_SETTLE_MS = 400L
         val SETUP_COMMANDS = listOf(

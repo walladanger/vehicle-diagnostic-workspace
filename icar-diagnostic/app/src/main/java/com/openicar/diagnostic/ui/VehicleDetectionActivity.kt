@@ -31,6 +31,7 @@ import com.openicar.diagnostic.obd.BluetoothClassicElmTransport
 import com.openicar.diagnostic.obd.BluetoothLeElmTransport
 import com.openicar.diagnostic.obd.ConnectionStatusNotifier
 import com.openicar.diagnostic.obd.ElmTransport
+import com.openicar.diagnostic.obd.ObdConnectionConfig
 import com.openicar.diagnostic.obd.ObdConnectionMode
 import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.obd.ObdConnectionPreferences
@@ -111,51 +112,78 @@ class VehicleDetectionActivity : InsetAwareActivity() {
         if (attempting) return
         findViewById<View>(R.id.vehiclePanel).visibility = View.GONE
         val config = ObdConnectionPreferences.load(this)
+        applyModeChrome(config)
         AppLogger.info("connection", "Detection started mode=${config.mode}")
         when (config.mode) {
             ObdConnectionMode.WIFI -> connect(
                 WifiElmTransport(config.wifiHost, config.wifiPort),
-                "Connecting to Wi-Fi adapter"
+                "Connecting via Wi-Fi",
+                "Reaching ${config.wifiHost}:${config.wifiPort}."
             )
-            ObdConnectionMode.BLUETOOTH -> connectClassicBluetooth()
+            ObdConnectionMode.BLUETOOTH -> connectClassicBluetooth(config)
             ObdConnectionMode.BLUETOOTH_LE -> startBleScan()
             ObdConnectionMode.USB -> connectUsb()
-            ObdConnectionMode.AUTOMATIC -> {
-                setStatus(
-                    "Searching for OBD adapter",
-                    "Checking ${config.wifiHost}:${config.wifiPort}, USB, paired Bluetooth, then Bluetooth LE."
-                )
-                attempting = true
-                Thread {
-                    val wifi = WifiElmTransport(config.wifiHost, config.wifiPort, 2_000)
-                    val connected = runCatching { connectBlocking(wifi) }.getOrNull()
-                    if (connected != null) {
-                        showConnected(connected)
-                    } else {
-                        val usb = connectUsbBlocking(config.usbDeviceName, config.usbBaudRate)
-                        if (usb != null) {
-                            showConnected(usb)
-                            return@Thread
-                        }
-                        val classic = connectClassicBlocking(config.classicBluetoothAddress)
-                        if (classic != null) {
-                            showConnected(classic)
-                            return@Thread
-                        }
-                        runOnUiThread {
-                            attempting = false
-                            startBleScan()
-                        }
-                    }
-                }.start()
-            }
+            ObdConnectionMode.AUTOMATIC -> runAutomaticSearch(config)
         }
     }
 
-    private fun connect(transport: ElmTransport, title: String) {
+    private fun runAutomaticSearch(config: ObdConnectionConfig) {
+        val pairedClassic =
+            hasBluetoothPermissions() &&
+                config.classicBluetoothAddress.isNotBlank() &&
+                bluetoothAdapter?.isEnabled == true
+        val plan = buildList {
+            if (pairedClassic) add("paired Bluetooth (${config.classicBluetoothName.ifBlank { "saved" }})")
+            add("USB")
+            if (hasBluetoothPermissions() && bluetoothAdapter?.isEnabled == true) add("Bluetooth LE scan")
+            add("Wi-Fi at ${config.wifiHost}:${config.wifiPort}")
+        }
+        setStatus(
+            "Searching for OBD adapter",
+            "Trying ${plan.joinToString(", ")}."
+        )
+        attempting = true
+        Thread {
+            if (pairedClassic) {
+                val classic = connectClassicBlocking(config.classicBluetoothAddress)
+                if (classic != null) {
+                    showConnected(classic)
+                    return@Thread
+                }
+            }
+            val usb = connectUsbBlocking(config.usbDeviceName, config.usbBaudRate)
+            if (usb != null) {
+                showConnected(usb)
+                return@Thread
+            }
+            val wifi = runCatching {
+                connectBlocking(WifiElmTransport(config.wifiHost, config.wifiPort, 2_000))
+            }.getOrNull()
+            if (wifi != null) {
+                showConnected(wifi)
+                return@Thread
+            }
+            runOnUiThread {
+                attempting = false
+                if (hasBluetoothPermissions() && bluetoothAdapter?.isEnabled == true) {
+                    startBleScan()
+                } else {
+                    setStatus(
+                        "No adapter responded",
+                        "Wi-Fi, USB and paired Bluetooth all failed. Enable Bluetooth or use manual selection."
+                    )
+                }
+            }
+        }.start()
+    }
+
+    private fun connect(transport: ElmTransport, title: String, detail: String? = null) {
         if (attempting) return
         attempting = true
-        setStatus(title, "Initializing ELM327 and requesting vehicle identity.")
+        setStatus(
+            title,
+            detail ?: "Initializing ELM327 over ${transport.transportLabel} and reading vehicle identity."
+        )
         AppLogger.info("connection", "Connecting transport=${transport::class.simpleName} endpoint=${transport.endpoint}")
         Thread {
             runCatching { connectBlocking(transport) }
@@ -165,18 +193,15 @@ class VehicleDetectionActivity : InsetAwareActivity() {
                     transport.close()
                     runOnUiThread {
                         attempting = false
+                        val friendly = friendlyFailureDetail(transport, error)
                         maybeNotify("Adapter connection failed", error.message ?: transport.endpoint)
-                        setStatus(
-                            "Adapter connection failed",
-                            error.message ?: "The adapter did not complete the ELM327 handshake."
-                        )
+                        setStatus("Adapter connection failed", friendly)
                     }
                 }
         }.start()
     }
 
-    private fun connectClassicBluetooth() {
-        val config = ObdConnectionPreferences.load(this)
+    private fun connectClassicBluetooth(config: ObdConnectionConfig) {
         if (!hasBluetoothPermissions()) {
             AppLogger.warn("permission", "Bluetooth permission missing for Classic connection")
             requestBluetoothPermissions()
@@ -194,13 +219,42 @@ class VehicleDetectionActivity : InsetAwareActivity() {
         val adapter = bluetoothAdapter
         if (adapter == null || !adapter.isEnabled) {
             attempting = false
-            setStatus("Bluetooth is off", "Enable Bluetooth or choose Wi-Fi/manual selection.")
+            setStatus(
+                "Bluetooth is off",
+                "Enable Bluetooth in Android settings, or switch the adapter mode in ECU connection settings."
+            )
             return
         }
+        val name = config.classicBluetoothName.ifBlank { "Bluetooth adapter" }
         connect(
             BluetoothClassicElmTransport(adapter, config.classicBluetoothAddress),
-            "Connecting to ${config.classicBluetoothName.ifBlank { "Bluetooth adapter" }}"
+            "Connecting to $name",
+            "Bluetooth Classic to ${config.classicBluetoothAddress}. Make sure the ignition is on."
         )
+    }
+
+    private fun applyModeChrome(config: ObdConnectionConfig) {
+        val (title, chip) = when (config.mode) {
+            ObdConnectionMode.WIFI -> "Wi-Fi adapter" to "Wi-Fi · ${config.wifiHost}:${config.wifiPort}"
+            ObdConnectionMode.BLUETOOTH -> "Bluetooth adapter" to "Bluetooth · ${config.classicBluetoothName.ifBlank { "select paired device" }}"
+            ObdConnectionMode.BLUETOOTH_LE -> "Bluetooth LE adapter" to "Bluetooth LE scan"
+            ObdConnectionMode.USB -> "USB adapter" to "USB · ${config.usbDeviceLabel.ifBlank { "wired serial" }}"
+            ObdConnectionMode.AUTOMATIC -> "Adapter detection" to "Automatic"
+        }
+        findViewById<TextView>(R.id.screenTitle).text = title
+        findViewById<TextView>(R.id.modeChip).text = chip
+    }
+
+    private fun friendlyFailureDetail(transport: ElmTransport, error: Throwable): String {
+        val base = error.message ?: "The adapter did not complete the ELM327 handshake."
+        val hint = when (transport.transportLabel) {
+            "Bluetooth" -> "Confirm the adapter is paired (PIN 1234 or 0000), the ignition is on, and the OBD-II plug is fully seated."
+            "Bluetooth LE" -> "BLE adapters are timing-sensitive. Toggle Bluetooth off/on and try Check again."
+            "Wi-Fi" -> "Confirm the phone is joined to the adapter's hotspot and the IP/port match adapter settings."
+            "USB" -> "Re-seat the USB-OTG cable and re-grant USB permission from the prompt."
+            else -> "Open adapter settings to switch transport mode, or try manual vehicle selection."
+        }
+        return "$base\n\n$hint"
     }
 
     private fun connectUsb() {

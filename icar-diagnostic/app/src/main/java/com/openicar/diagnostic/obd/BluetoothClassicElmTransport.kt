@@ -20,6 +20,7 @@ class BluetoothClassicElmTransport(
 
     override val endpoint: String get() = deviceAddress
     override val isOpen: Boolean get() = socket?.isConnected == true
+    override val transportLabel: String get() = "Bluetooth"
 
     override fun open() {
         if (isOpen) return
@@ -30,6 +31,7 @@ class BluetoothClassicElmTransport(
                 input = BufferedInputStream(active.inputStream)
                 output = BufferedOutputStream(active.outputStream)
             }
+            drainStaleBytes()
         } catch (error: Exception) {
             close()
             throw ElmTransportException("Unable to connect to Bluetooth ELM327 at $endpoint.", error)
@@ -39,14 +41,26 @@ class BluetoothClassicElmTransport(
     override fun exchange(command: String, timeoutMillis: Long): String {
         if (!isOpen) open()
         try {
+            drainStaleBytes()
             output!!.apply {
                 write(command.trim().toByteArray(Charsets.US_ASCII))
                 write('\r'.code)
                 flush()
             }
             return readUntilPrompt(input!!, timeoutMillis)
+        } catch (error: ElmTransportException) {
+            throw error
         } catch (error: Exception) {
             throw ElmTransportException("Bluetooth ELM327 command failed: $command", error)
+        }
+    }
+
+    override fun drainStaleBytes() {
+        val stream = input ?: return
+        runCatching {
+            while (stream.available() > 0) {
+                if (stream.read() < 0) break
+            }
         }
     }
 
@@ -81,7 +95,10 @@ class BluetoothClassicElmTransport(
             if (value < 0 || value.toChar() == '>') return response.toString()
             response.append(value.toChar())
         }
-        throw ElmTransportException("Bluetooth ELM327 timed out waiting for prompt.")
+        throw ElmTransportException(
+            "Bluetooth ELM327 timed out waiting for prompt after ${timeoutMillis} ms" +
+                if (response.isNotBlank()) " (partial: ${response.toString().trim().take(80)})" else "."
+        )
     }
 
     companion object {

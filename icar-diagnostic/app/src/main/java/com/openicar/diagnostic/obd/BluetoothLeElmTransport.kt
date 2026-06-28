@@ -35,6 +35,7 @@ class BluetoothLeElmTransport(
 
     override val endpoint: String get() = device.address
     override val isOpen: Boolean get() = writeCharacteristic != null && notifyCharacteristic != null
+    override val transportLabel: String get() = "Bluetooth LE"
 
     override fun open() {
         if (isOpen) return

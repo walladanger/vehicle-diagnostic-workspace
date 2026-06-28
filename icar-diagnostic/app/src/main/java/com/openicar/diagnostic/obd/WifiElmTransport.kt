@@ -16,6 +16,7 @@ class WifiElmTransport(
 
     override val endpoint: String get() = "$host:$port"
     override val isOpen: Boolean get() = socket?.isConnected == true && socket?.isClosed == false
+    override val transportLabel: String get() = "Wi-Fi"
 
     override fun open() {
         if (isOpen) return
@@ -26,6 +27,7 @@ class WifiElmTransport(
             }
             input = BufferedInputStream(socket!!.getInputStream())
             output = BufferedOutputStream(socket!!.getOutputStream())
+            drainStaleBytes()
         } catch (error: Exception) {
             close()
             throw ElmTransportException("Unable to connect to Wi-Fi ELM327 at $endpoint.", error)
@@ -37,14 +39,26 @@ class WifiElmTransport(
         val activeSocket = socket ?: throw ElmTransportException("Wi-Fi socket is unavailable.")
         activeSocket.soTimeout = timeoutMillis.toInt()
         try {
+            drainStaleBytes()
             output!!.apply {
                 write(command.trim().toByteArray(Charsets.US_ASCII))
                 write('\r'.code)
                 flush()
             }
             return readUntilPrompt(input!!)
+        } catch (error: ElmTransportException) {
+            throw error
         } catch (error: Exception) {
             throw ElmTransportException("Wi-Fi ELM327 command failed: $command", error)
+        }
+    }
+
+    override fun drainStaleBytes() {
+        val stream = input ?: return
+        runCatching {
+            while (stream.available() > 0) {
+                if (stream.read() < 0) break
+            }
         }
     }
 

@@ -17,6 +17,7 @@ class UsbElmTransport(
 
     override val endpoint: String get() = deviceName.ifBlank { "USB serial" }
     override val isOpen: Boolean get() = port != null
+    override val transportLabel: String get() = "USB"
 
     override fun open() {
         if (isOpen) return

@@ -22,6 +22,18 @@ object ElmAdapterLog {
     }
 
     @Synchronized
+    fun recordFailure(command: String, error: Throwable) {
+        val message = error.message ?: error::class.simpleName.orEmpty()
+        entries += ElmLogEntry(
+            System.currentTimeMillis(),
+            command,
+            "TRANSPORT FAILURE: $message",
+            ElmError.TRANSPORT_TIMEOUT
+        )
+        while (entries.size > MAX_ENTRIES) entries.removeFirst()
+    }
+
+    @Synchronized
     fun recent(): List<ElmLogEntry> = entries.toList()
 
     @Synchronized

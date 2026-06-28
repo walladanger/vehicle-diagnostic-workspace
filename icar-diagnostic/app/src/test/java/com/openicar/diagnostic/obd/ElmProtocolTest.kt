@@ -86,6 +86,41 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun connectionCheckRetriesAfterTransientNoData() {
+        val transport = SequencedTransport(
+            mapOf(
+                "ATZ" to ArrayDeque(listOf("ELM327 v1.5\r>")),
+                "0100" to ArrayDeque(listOf("NO DATA\r>", "41 00 BE 1F A8 13\r>")),
+                "ATDP" to ArrayDeque(listOf("AUTO\r>")),
+                "ATRV" to ArrayDeque(listOf("12.4V\r>"))
+            )
+        )
+        ElmHandshake(
+            ElmCommandQueue(transport),
+            EcuConnectionSettings(decodePositiveResponse = true, tryOtherProtocols = false)
+        ).initialize()
+        assertEquals(2, transport.commands.count { it == "0100" })
+    }
+
+    @Test
+    fun connectionCheckSurfacesIgnitionHint() {
+        val transport = FakeElmTransport(
+            defaultResponse = "OK\r>",
+            responses = mutableMapOf(
+                "ATZ" to "ELM327 v1.5\r>",
+                "0100" to "NO DATA\r>"
+            )
+        )
+        val failure = runCatching {
+            ElmHandshake(
+                ElmCommandQueue(transport),
+                EcuConnectionSettings(decodePositiveResponse = true, tryOtherProtocols = false)
+            ).initialize()
+        }.exceptionOrNull() as ElmTransportException
+        assertTrue(failure.message!!.contains("ignition"))
+    }
+
+    @Test
     fun configuredHandshakeRunsCustomInitialization() {
         val transport = FakeElmTransport(
             defaultResponse = "OK\r>",

@@ -8,18 +8,28 @@ class ElmCommandQueue(private val transport: ElmTransport) : AutoCloseable {
 
     fun execute(command: String, timeoutMillis: Long = 5_000): ElmResponse =
         lock.withLock {
-            val raw = transport.exchange(command, timeoutMillis)
-            ElmResponse.parse(command, raw).also {
-                ElmAdapterLog.record(command, raw, it.error)
+            try {
+                val raw = transport.exchange(command, timeoutMillis)
+                ElmResponse.parse(command, raw).also {
+                    ElmAdapterLog.record(command, raw, it.error)
+                }
+            } catch (error: Throwable) {
+                ElmAdapterLog.recordFailure(command, error)
+                throw error
             }
         }
 
     fun executeAll(commands: Iterable<String>): List<ElmResponse> =
         lock.withLock {
             commands.map { command ->
-                val raw = transport.exchange(command)
-                ElmResponse.parse(command, raw).also {
-                    ElmAdapterLog.record(command, raw, it.error)
+                try {
+                    val raw = transport.exchange(command)
+                    ElmResponse.parse(command, raw).also {
+                        ElmAdapterLog.record(command, raw, it.error)
+                    }
+                } catch (error: Throwable) {
+                    ElmAdapterLog.recordFailure(command, error)
+                    throw error
                 }
             }
         }
@@ -70,7 +80,8 @@ enum class ElmError {
     STOPPED,
     BUS_INIT_ERROR,
     CAN_ERROR,
-    UNKNOWN_COMMAND;
+    UNKNOWN_COMMAND,
+    TRANSPORT_TIMEOUT;
 
     companion object {
         fun fromLine(line: String): ElmError? {
