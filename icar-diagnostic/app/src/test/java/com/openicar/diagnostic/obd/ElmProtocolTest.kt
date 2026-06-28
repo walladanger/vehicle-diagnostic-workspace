@@ -53,6 +53,60 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun configuredHandshakeConfirmsPositiveResponse() {
+        val transport = FakeElmTransport(
+            defaultResponse = "OK\r>",
+            responses = mutableMapOf(
+                "ATZ" to "ELM327 v1.5\r>",
+                "0100" to "41 00 BE 1F A8 13\r>",
+                "ATDP" to "AUTO\r>",
+                "ATRV" to "12.4V\r>"
+            )
+        )
+        ElmHandshake(
+            ElmCommandQueue(transport),
+            EcuConnectionSettings(decodePositiveResponse = true, tryOtherProtocols = false)
+        ).initialize()
+        assertTrue(transport.commands.contains("0100"))
+    }
+
+    @Test(expected = ElmTransportException::class)
+    fun configuredHandshakeRejectsMissingPositiveResponse() {
+        val transport = FakeElmTransport(
+            defaultResponse = "OK\r>",
+            responses = mutableMapOf(
+                "ATZ" to "ELM327 v1.5\r>",
+                "0100" to "NO DATA\r>"
+            )
+        )
+        ElmHandshake(
+            ElmCommandQueue(transport),
+            EcuConnectionSettings(decodePositiveResponse = true, tryOtherProtocols = false)
+        ).initialize()
+    }
+
+    @Test
+    fun configuredHandshakeRunsCustomInitialization() {
+        val transport = FakeElmTransport(
+            defaultResponse = "OK\r>",
+            responses = mutableMapOf(
+                "ATZ" to "ELM327 v1.5\r>",
+                "ATDP" to "AUTO\r>",
+                "ATRV" to "12.4V\r>"
+            )
+        )
+        ElmHandshake(
+            ElmCommandQueue(transport),
+            EcuConnectionSettings(
+                initializationMode = EcuInitializationMode.CUSTOM,
+                decodePositiveResponse = false,
+                customInitializationString = "ATE0\nATH1\nATSP0"
+            )
+        ).initialize()
+        assertTrue(transport.commands.containsAll(listOf("ATE0", "ATH1", "ATSP0")))
+    }
+
+    @Test
     fun handshakeRetriesAnEmptyReset() {
         val transport = SequencedTransport(
             mapOf("ATZ" to ArrayDeque(listOf("\r>", "ELM327 v2.2\r>")))

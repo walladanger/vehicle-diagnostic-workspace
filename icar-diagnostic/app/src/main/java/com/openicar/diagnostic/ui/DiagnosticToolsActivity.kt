@@ -1,0 +1,211 @@
+package com.openicar.diagnostic.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+import com.openicar.diagnostic.AppLogger
+import com.openicar.diagnostic.R
+import com.openicar.diagnostic.obd.CustomPidDefinition
+import com.openicar.diagnostic.obd.CustomPidRepository
+import com.openicar.diagnostic.obd.ObdConnectionManager
+
+class DiagnosticToolsActivity : InsetAwareActivity() {
+    private val terminalLog = StringBuilder()
+    private val monitorLog = StringBuilder()
+    private var pendingExportText = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_diagnostic_tools)
+        AppLogger.info("screen", "Diagnostic tools opened")
+
+        findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
+        findViewById<Button>(R.id.terminalTab).setOnClickListener { showPanel(R.id.terminalPanel) }
+        findViewById<Button>(R.id.protocolTab).setOnClickListener { showPanel(R.id.protocolPanel) }
+        findViewById<Button>(R.id.monitorTab).setOnClickListener { showPanel(R.id.monitorPanel) }
+        findViewById<Button>(R.id.pidTab).setOnClickListener { showPanel(R.id.pidPanel) }
+        findViewById<Button>(R.id.sendCommandButton).setOnClickListener { sendTerminalCommand() }
+        findViewById<Button>(R.id.exportTerminalButton).setOnClickListener {
+            exportText("terminal-log.txt", terminalLog.toString())
+        }
+        findViewById<Button>(R.id.applyHeaderButton).setOnClickListener { applyHeader() }
+        findViewById<Button>(R.id.readVinDidButton).setOnClickListener { runProtocolCommand("22F190") }
+        findViewById<Button>(R.id.startMonitorButton).setOnClickListener { startMonitor() }
+        findViewById<Button>(R.id.stopMonitorButton).setOnClickListener { sendMonitorStop() }
+        findViewById<Button>(R.id.savePidButton).setOnClickListener { saveCustomPid() }
+        findViewById<EditText>(R.id.p2Input).setText("50")
+        findViewById<EditText>(R.id.p2StarInput).setText("5000")
+        findViewById<EditText>(R.id.headerInput).setText("7E0")
+        findViewById<EditText>(R.id.pidModeInput).setText("01")
+        findViewById<EditText>(R.id.pidUnitInput).setText("unit")
+        findViewById<EditText>(R.id.pidFormulaInput).setText("A")
+        findViewById<EditText>(R.id.pidMinInput).setText("0")
+        findViewById<EditText>(R.id.pidMaxInput).setText("100")
+        findViewById<EditText>(R.id.pidBytesInput).setText("1")
+        findViewById<Switch>(R.id.udsSwitch).isChecked = true
+        refreshPidList()
+        appendTerminal("INFO", "Diagnostic tools ready. Connected=${ObdConnectionManager.isConnected}")
+    }
+
+    private fun showPanel(panelId: Int) {
+        listOf(R.id.terminalPanel, R.id.protocolPanel, R.id.monitorPanel, R.id.pidPanel).forEach {
+            findViewById<View>(it).visibility = if (it == panelId) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun sendTerminalCommand() {
+        val command = findViewById<EditText>(R.id.commandInput).text.toString().trim().uppercase()
+        if (command.isBlank()) {
+            toast("Enter a command.")
+            return
+        }
+        findViewById<EditText>(R.id.commandInput).text.clear()
+        runCommand(command) { response ->
+            appendTerminal("TX", command)
+            val tag = if (response.error == null) "RX" else "ERR"
+            appendTerminal(tag, response.lines.joinToString("\n").ifBlank { response.error?.name ?: "(empty)" })
+        }
+    }
+
+    private fun applyHeader() {
+        val header = findViewById<EditText>(R.id.headerInput).text.toString().trim().uppercase()
+        if (header.isBlank()) {
+            toast("Enter a header.")
+            return
+        }
+        runProtocolCommand("ATSH$header")
+    }
+
+    private fun runProtocolCommand(command: String) {
+        runCommand(command) { response ->
+            appendTerminal("TX", command)
+            appendTerminal(if (response.error == null) "RX" else "ERR", response.lines.joinToString("\n").ifBlank { response.error?.name ?: "(empty)" })
+            showPanel(R.id.terminalPanel)
+        }
+    }
+
+    private fun startMonitor() {
+        monitorLog.clear()
+        appendMonitor("Starting AT MA capture. This may block some adapters until stopped.")
+        runCommand("AT MA", timeoutMillis = 8_000) { response ->
+            val lines = response.lines.joinToString("\n").ifBlank { response.error?.name ?: "(empty)" }
+            appendMonitor(lines)
+        }
+    }
+
+    private fun sendMonitorStop() {
+        runCommand("AT", timeoutMillis = 2_000) { response ->
+            appendMonitor("Stop requested: ${response.lines.joinToString(" ").ifBlank { response.error?.name ?: "OK" }}")
+        }
+    }
+
+    private fun runCommand(
+        command: String,
+        timeoutMillis: Long = 5_000,
+        onResult: (com.openicar.diagnostic.obd.ElmResponse) -> Unit
+    ) {
+        AppLogger.info("tools", "Raw command requested command=$command")
+        Thread {
+            runCatching { ObdConnectionManager.executeRaw(command, timeoutMillis) }
+                .onSuccess { response -> runOnUiThread { onResult(response) } }
+                .onFailure { error ->
+                    AppLogger.error("tools", "Raw command failed command=$command", error)
+                    runOnUiThread {
+                        appendTerminal("ERR", error.message ?: "Command failed.")
+                        toast(error.message ?: "Command failed.")
+                    }
+                }
+        }.start()
+    }
+
+    private fun saveCustomPid() {
+        val definition = CustomPidDefinition(
+            name = rawText(R.id.pidNameInput),
+            mode = text(R.id.pidModeInput),
+            pid = text(R.id.pidCodeInput),
+            unit = rawText(R.id.pidUnitInput),
+            minimum = text(R.id.pidMinInput).toDoubleOrNull() ?: 0.0,
+            maximum = text(R.id.pidMaxInput).toDoubleOrNull() ?: 100.0,
+            byteCount = text(R.id.pidBytesInput).toIntOrNull() ?: 1,
+            formula = rawText(R.id.pidFormulaInput)
+        )
+        val error = CustomPidRepository.validate(definition)
+        if (error != null) {
+            toast(error)
+            return
+        }
+        val next = CustomPidRepository.load(this)
+            .filterNot { it.command.equals(definition.command, ignoreCase = true) } + definition
+        CustomPidRepository.save(this, next)
+        AppLogger.info("tools", "Custom PID saved command=${definition.command}")
+        refreshPidList()
+        toast("Custom PID saved.")
+    }
+
+    private fun refreshPidList() {
+        val items = CustomPidRepository.load(this)
+        findViewById<TextView>(R.id.customPidListText).text =
+            if (items.isEmpty()) {
+                "No custom PIDs saved."
+            } else {
+                items.joinToString("\n") {
+                    "${it.command}  ${it.name}  ${it.formula} ${it.unit}"
+                }
+            }
+    }
+
+    private fun exportText(fileName: String, text: String) {
+        pendingExportText = text.ifBlank { "(empty)\n" }
+        startActivityForResult(
+            Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TITLE, fileName),
+            REQUEST_EXPORT_TEXT
+        )
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_EXPORT_TEXT && resultCode == Activity.RESULT_OK) {
+            data?.data?.let(::writeExport)
+        }
+    }
+
+    private fun writeExport(uri: Uri) {
+        runCatching {
+            contentResolver.openOutputStream(uri)?.use {
+                it.write(pendingExportText.toByteArray(Charsets.UTF_8))
+            } ?: error("Unable to create export file.")
+        }.onSuccess {
+            toast("Export saved.")
+        }.onFailure {
+            toast(it.message ?: "Export failed.")
+        }
+    }
+
+    private fun appendTerminal(tag: String, value: String) {
+        terminalLog.appendLine("[$tag] $value")
+        findViewById<TextView>(R.id.terminalOutput).text = terminalLog.toString()
+    }
+
+    private fun appendMonitor(value: String) {
+        monitorLog.appendLine(value)
+        findViewById<TextView>(R.id.monitorOutput).text = monitorLog.toString()
+    }
+
+    private fun text(id: Int): String = findViewById<EditText>(id).text.toString().trim().uppercase()
+    private fun rawText(id: Int): String = findViewById<EditText>(id).text.toString().trim()
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+
+    companion object {
+        private const val REQUEST_EXPORT_TEXT = 791
+    }
+}

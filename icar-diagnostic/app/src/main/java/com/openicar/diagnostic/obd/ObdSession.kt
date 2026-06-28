@@ -1,18 +1,28 @@
 package com.openicar.diagnostic.obd
 
-class ObdSession(private val transport: ElmTransport) : AutoCloseable {
+class ObdSession(
+    private val transport: ElmTransport,
+    private val config: ObdConnectionConfig = ObdConnectionConfig.default()
+) : AutoCloseable {
     private val queue = ElmCommandQueue(transport)
     private var initialized = false
+    private var lastKeepAliveAt = 0L
 
     fun connect(): ElmAdapterInfo {
         transport.open()
-        return ElmHandshake(queue).initialize().also { initialized = true }
+        return ElmHandshake(queue, config.ecu).initialize().also {
+            initialized = true
+            runKeepAlive(force = true)
+        }
     }
 
-    fun readPid(pid: Int): List<ObdMeasurement> {
+    fun readPid(pid: Int, timeoutMillis: Long = 5_000): List<ObdMeasurement> {
         require(pid in ObdPids.definitions) { "Unsupported PID 0x${pid.toString(16)}." }
         ensureInitialized()
-        return ObdPids.decode(queue.execute("01${pid.toString(16).padStart(2, '0')}"))
+        if (!config.ecu.useObd2Pids) return emptyList()
+        return ObdPids.decode(
+            queue.execute("${config.ecu.obdMode01Prefix}${pid.toString(16).padStart(2, '0')}", timeoutMillis)
+        )
     }
 
     fun readStoredDtcs(): List<DiagnosticTroubleCode> {
@@ -25,16 +35,44 @@ class ObdSession(private val transport: ElmTransport) : AutoCloseable {
         return ObdDtcDecoder.decode(queue.execute("07"), DtcStatus.PENDING)
     }
 
+    fun clearTroubleCodes(): ElmResponse {
+        ensureInitialized()
+        return queue.execute("04", 10_000)
+    }
+
+    fun executeRaw(command: String, timeoutMillis: Long = 5_000): ElmResponse {
+        ensureInitialized()
+        val normalized = command.trim().uppercase()
+        require(normalized.isNotBlank()) { "Command is required." }
+        return queue.execute(normalized, timeoutMillis)
+    }
+
     fun identifyVehicle(): VehicleIdentity? {
         ensureInitialized()
+        if (!config.ecu.requestEcuInformation) return null
         val standard = VehicleIdentityDecoder.decodeMode09Vin(queue.execute("0902", 10_000))
         if (standard != null) return standard
         return runCatching { VagUdsProtocol(queue).readVin() }.getOrNull()
+    }
+
+    fun runKeepAlive(force: Boolean = false) {
+        ensureInitialized()
+        val now = System.currentTimeMillis()
+        if (!force && now - lastKeepAliveAt < KEEP_ALIVE_INTERVAL_MS) return
+        val command = config.ecu.keepAliveCommand.trim().uppercase()
+        if (command.isNotBlank()) {
+            runCatching { queue.execute(command, 2_000) }
+            lastKeepAliveAt = now
+        }
     }
 
     override fun close() = queue.close()
 
     private fun ensureInitialized() {
         check(initialized) { "OBD session is not initialized." }
+    }
+
+    companion object {
+        private const val KEEP_ALIVE_INTERVAL_MS = 10_000L
     }
 }

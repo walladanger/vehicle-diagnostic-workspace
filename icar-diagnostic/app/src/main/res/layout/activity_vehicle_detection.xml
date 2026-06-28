@@ -27,5 +27,11 @@
             android:text="Manual vehicle selection"
             android:textAllCaps="false"
             android:textColor="@color/surface" />
+        <Button
+            android:id="@+id/ecuSettingsButton"
+            style="@style/ActionButton.Secondary"
+            android:layout_width="match_parent"
+            android:layout_marginTop="12dp"
+            android:text="ECU connection settings" />
     </LinearLayout>
 </LinearLayout>

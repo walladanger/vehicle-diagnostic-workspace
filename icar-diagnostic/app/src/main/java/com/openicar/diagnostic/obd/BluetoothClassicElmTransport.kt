@@ -1,0 +1,91 @@
+package com.openicar.diagnostic.obd
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothSocket
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.util.UUID
+
+@SuppressLint("MissingPermission")
+class BluetoothClassicElmTransport(
+    private val adapter: BluetoothAdapter,
+    private val deviceAddress: String
+) : ElmTransport {
+    private var socket: BluetoothSocket? = null
+    private var input: BufferedInputStream? = null
+    private var output: BufferedOutputStream? = null
+    private val device: BluetoothDevice get() = adapter.getRemoteDevice(deviceAddress)
+
+    override val endpoint: String get() = deviceAddress
+    override val isOpen: Boolean get() = socket?.isConnected == true
+
+    override fun open() {
+        if (isOpen) return
+        try {
+            adapter.cancelDiscovery()
+            socket = device.createRfcommSocketToServiceRecord(SPP_UUID).also { active ->
+                active.connect()
+                input = BufferedInputStream(active.inputStream)
+                output = BufferedOutputStream(active.outputStream)
+            }
+        } catch (error: Exception) {
+            close()
+            throw ElmTransportException("Unable to connect to Bluetooth ELM327 at $endpoint.", error)
+        }
+    }
+
+    override fun exchange(command: String, timeoutMillis: Long): String {
+        if (!isOpen) open()
+        try {
+            output!!.apply {
+                write(command.trim().toByteArray(Charsets.US_ASCII))
+                write('\r'.code)
+                flush()
+            }
+            return readUntilPrompt(input!!, timeoutMillis)
+        } catch (error: Exception) {
+            throw ElmTransportException("Bluetooth ELM327 command failed: $command", error)
+        }
+    }
+
+    override fun wake() {
+        if (!isOpen) open()
+        runCatching {
+            output?.apply {
+                write('\r'.code)
+                flush()
+            }
+        }
+    }
+
+    override fun close() {
+        runCatching { input?.close() }
+        runCatching { output?.close() }
+        runCatching { socket?.close() }
+        input = null
+        output = null
+        socket = null
+    }
+
+    private fun readUntilPrompt(stream: BufferedInputStream, timeoutMillis: Long): String {
+        val deadline = System.currentTimeMillis() + timeoutMillis
+        val response = StringBuilder()
+        while (System.currentTimeMillis() < deadline) {
+            if (stream.available() <= 0) {
+                Thread.sleep(15)
+                continue
+            }
+            val value = stream.read()
+            if (value < 0 || value.toChar() == '>') return response.toString()
+            response.append(value.toChar())
+        }
+        throw ElmTransportException("Bluetooth ELM327 timed out waiting for prompt.")
+    }
+
+    companion object {
+        private val SPP_UUID: UUID =
+            UUID.fromString("00001101-0000-1000-8000-00805f9b34fb")
+    }
+}
