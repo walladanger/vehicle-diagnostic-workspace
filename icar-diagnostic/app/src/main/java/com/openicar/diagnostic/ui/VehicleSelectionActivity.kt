@@ -48,7 +48,7 @@ class VehicleSelectionActivity : InsetAwareActivity() {
         regionDetail.text = content.detail
         tabs.forEach { (tabRegion, tab) ->
             val selected = tabRegion == region
-            tab.setTextColor(getColor(if (selected) R.color.brand else R.color.muted))
+            tab.setTextColor(getColor(if (selected) R.color.chrome_text else R.color.muted_dim))
             tab.setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         }
         manufacturerButtons.zip(content.manufacturers).forEach { (button, manufacturer) ->

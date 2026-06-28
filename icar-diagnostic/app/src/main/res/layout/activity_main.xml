@@ -1,10 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/canvas"
-    android:fillViewport="true">
+    android:layout_height="match_parent">
+
+    <com.openicar.diagnostic.ui.GarageLavaBackgroundView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#00000000"
+        android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -55,10 +63,10 @@
             android:clipChildren="false"
             android:clipToPadding="false">
 
-            <com.openicar.diagnostic.ui.WireframeCcView
+            <com.openicar.diagnostic.ui.SolidCcView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:alpha="0.92" />
+                android:alpha="0.96" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -105,15 +113,16 @@
             android:id="@+id/previousProjectCard"
             style="@style/HomeTile"
             android:layout_width="match_parent"
-            android:layout_height="116dp"
+            android:layout_height="190dp"
             android:layout_marginTop="18dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="18dp">
 
-            <TextView
-                style="@style/TileSymbol"
-                android:text="P" />
+            <com.openicar.diagnostic.ui.SolidCcView
+                android:layout_width="122dp"
+                android:layout_height="match_parent"
+                android:alpha="0.95" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -125,47 +134,21 @@
                 <TextView
                     style="@style/TileTitle"
                     android:layout_marginTop="0dp"
-                    android:text="Previous project car" />
+                    android:text="Project car" />
 
                 <TextView
                     style="@style/TileDetail"
                     android:gravity="start"
                     android:maxLines="3"
-                    android:text="Open the last saved vehicle workspace and continue from the dashboard." />
-            </LinearLayout>
-        </LinearLayout>
+                    android:text="Open the current vehicle workspace, review saved details, or start a new project." />
 
-        <LinearLayout
-            android:id="@+id/newProjectCard"
-            style="@style/HomeTile"
-            android:layout_width="match_parent"
-            android:layout_height="116dp"
-            android:layout_marginTop="10dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="18dp">
-
-            <TextView
-                style="@style/TileSymbol"
-                android:text="+" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    style="@style/TileTitle"
-                    android:layout_marginTop="0dp"
-                    android:text="Create new project" />
-
-                <TextView
-                    style="@style/TileDetail"
-                    android:gravity="start"
-                    android:maxLines="3"
-                    android:text="Create a fresh garage entry, then attach scans, notes, and live data." />
+                <Button
+                    android:id="@+id/newProjectButton"
+                    style="@style/ActionButton"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="14dp"
+                    android:minWidth="0dp"
+                    android:text="Start new project" />
             </LinearLayout>
         </LinearLayout>
 
@@ -308,6 +291,40 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/toolsCard"
+            style="@style/HomeTile"
+            android:layout_width="match_parent"
+            android:layout_height="116dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/TileSymbol"
+                android:text="T+" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TileTitle"
+                    android:layout_marginTop="0dp"
+                    android:text="Diagnostic tools" />
+
+                <TextView
+                    style="@style/TileDetail"
+                    android:gravity="start"
+                    android:maxLines="3"
+                    android:text="Terminal, protocol tools, message monitor, and custom PID builder." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/settingsCard"
             style="@style/HomeTile"
             android:layout_width="match_parent"
@@ -340,5 +357,6 @@
                     android:text="Account, adapter defaults, data folders, and app preferences." />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

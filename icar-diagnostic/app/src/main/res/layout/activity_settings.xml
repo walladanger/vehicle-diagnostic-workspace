@@ -71,12 +71,49 @@
                 android:layout_width="match_parent"
                 android:layout_marginTop="10dp"
                 android:text="Save adapter settings" />
+            <Button
+                android:id="@+id/adapterSettingsButton"
+                style="@style/ActionButton.Secondary"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="Advanced adapter settings" />
+            <Button
+                android:id="@+id/loadConfigButton"
+                style="@style/ActionButton.Secondary"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="Load config" />
+            <Button
+                android:id="@+id/saveConfigButton"
+                style="@style/ActionButton.Secondary"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="Save config file" />
             <Spinner
                 android:id="@+id/regionSpinner"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/service_item_background" />
+
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Troubleshooting" />
+            <Switch
+                android:id="@+id/verboseLoggingSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="Verbose troubleshooting logs" />
+            <Button
+                android:id="@+id/exportAppLogButton"
+                style="@style/ActionButton.Secondary"
+                android:layout_width="match_parent"
+                android:layout_marginTop="8dp"
+                android:text="Export app log" />
+            <Button
+                android:id="@+id/clearAppLogButton"
+                style="@style/ActionButton.Secondary"
+                android:layout_width="match_parent"
+                android:layout_marginTop="8dp"
+                android:text="Clear app log" />
 
             <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Change PIN" />
             <EditText android:id="@+id/newPinInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="New PIN" android:inputType="numberPassword" android:maxLength="12" android:paddingHorizontal="14dp" />

@@ -1,5 +1,7 @@
 package com.openicar.diagnostic.obd
 
+import android.content.Context
+import android.os.PowerManager
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -65,6 +67,9 @@ enum class LiveMetric(
 object ObdConnectionManager {
     private val lock = ReentrantLock(true)
     private var session: ObdSession? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+    private val pidFailures = mutableMapOf<Int, Int>()
+    private val pidSkipUntil = mutableMapOf<Int, Long>()
     var endpoint: String? = null
         private set
     var adapterName: String? = null
@@ -78,32 +83,92 @@ object ObdConnectionManager {
         activeSession: ObdSession,
         activeEndpoint: String,
         activeAdapterName: String,
-        identity: VehicleIdentity?
+        identity: VehicleIdentity?,
+        context: Context? = null,
+        config: ObdConnectionConfig = ObdConnectionConfig.default()
     ) = lock.withLock {
         session?.takeUnless { it === activeSession }?.close()
+        releaseWakeLock()
         session = activeSession
         endpoint = activeEndpoint
         adapterName = activeAdapterName
         vehicleIdentity = identity
+        if (config.requestSleepLock && context != null) {
+            val powerManager = context.applicationContext
+                .getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = powerManager.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "OpenVehicleDiagnostic:ObdConnection"
+            ).apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        }
+        pidFailures.clear()
+        pidSkipUntil.clear()
     }
 
     fun poll(previous: LiveObdData = LiveObdData()): LiveObdData = lock.withLock {
         val active = session ?: return previous
         var next = previous
+        val now = System.currentTimeMillis()
         POLL_METRICS.forEach { (pid, metric) ->
-            runCatching { active.readPid(pid).firstOrNull() }.getOrNull()?.let { measurement ->
-                next = next.withValue(metric, measurement.value)
+            if ((pidSkipUntil[pid] ?: 0L) > now) return@forEach
+            runCatching { active.readPid(pid, LIVE_PID_TIMEOUT_MS).firstOrNull() }
+                .onSuccess { measurement ->
+                    if (measurement == null) {
+                        markPidFailure(pid, now)
+                    } else {
+                        pidFailures.remove(pid)
+                        pidSkipUntil.remove(pid)
+                        next = next.withValue(metric, measurement.value)
+                    }
+                }
+                .onFailure {
+                    markPidFailure(pid, now)
             }
         }
+        runCatching { active.runKeepAlive() }
         next
+    }
+
+    fun executeRaw(command: String, timeoutMillis: Long = 5_000): ElmResponse = lock.withLock {
+        val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
+        active.executeRaw(command, timeoutMillis)
+    }
+
+    fun readTroubleCodes(): List<DiagnosticTroubleCode> = lock.withLock {
+        val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
+        active.readStoredDtcs() + active.readPendingDtcs()
+    }
+
+    fun clearTroubleCodes(): ElmResponse = lock.withLock {
+        val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
+        active.clearTroubleCodes()
     }
 
     fun disconnect() = lock.withLock {
         session?.close()
+        releaseWakeLock()
         session = null
         endpoint = null
         adapterName = null
         vehicleIdentity = null
+        pidFailures.clear()
+        pidSkipUntil.clear()
+    }
+
+    private fun releaseWakeLock() {
+        wakeLock?.takeIf { it.isHeld }?.release()
+        wakeLock = null
+    }
+
+    private fun markPidFailure(pid: Int, now: Long) {
+        val failures = (pidFailures[pid] ?: 0) + 1
+        pidFailures[pid] = failures
+        if (failures >= PID_FAILURES_BEFORE_SKIP) {
+            pidSkipUntil[pid] = now + PID_SKIP_MILLIS
+        }
     }
 
     private fun LiveObdData.withValue(metric: LiveMetric, value: Double): LiveObdData = when (metric) {
@@ -139,4 +204,8 @@ object ObdConnectionManager {
         0x42 to LiveMetric.BATTERY,
         0x5C to LiveMetric.OIL_TEMP
     )
+
+    private const val LIVE_PID_TIMEOUT_MS = 1_200L
+    private const val PID_FAILURES_BEFORE_SKIP = 2
+    private const val PID_SKIP_MILLIS = 30_000L
 }

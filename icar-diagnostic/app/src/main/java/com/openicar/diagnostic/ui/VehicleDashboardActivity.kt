@@ -1,18 +1,30 @@
 package com.openicar.diagnostic.ui
 
+import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.method.LinkMovementMethod
+import android.text.style.URLSpan
 import android.view.View
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import com.openicar.diagnostic.AppLogger
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.LiveObdData
@@ -40,10 +52,19 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private var playbackVisualization = PlaybackVisualization.LINE
     private var dashboardLayout = DashboardLayout.FULL
     private var pendingExport = ExportType.JSON
+
     private var liveObdData = LiveObdData()
     private var streamEnabled = true
+    private var demoEnabled = false
     private var pollIntervalMillis = 500L
+    private var latestLocation: Location? = null
+    private var locationManager: LocationManager? = null
+    @Volatile private var destroyed = false
     @Volatile private var pollInFlight = false
+
+    private val locationListener = LocationListener { location ->
+        latestLocation = location
+    }
 
     private val demoTicker = object : Runnable {
         override fun run() {
@@ -70,13 +91,14 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_vehicle_dashboard)
+        locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
         configureCharts()
         configureSessionControls()
         dashboardLayout = loadDashboardLayout()
         findViewById<Button>(R.id.homeButton).setOnClickListener { finish() }
         findViewById<Button>(R.id.reconnectButton).setOnClickListener(::openReconnect)
+        findViewById<Button>(R.id.demoButton).setOnClickListener { toggleDemoData() }
         findViewById<Button>(R.id.dashboardTab).setOnClickListener { showDashboard() }
-        findViewById<Button>(R.id.scanTab).setOnClickListener { showScan() }
         findViewById<Button>(R.id.reportsTab).setOnClickListener { showReports() }
         findViewById<Button>(R.id.garageTab).setOnClickListener { showGarage() }
         findViewById<Button>(R.id.saveVehicleButton).setOnClickListener { saveGarage() }
@@ -96,8 +118,10 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         }
         updatePollButtons()
         updateConnectionHeader()
+        if (intent.getBooleanExtra(EXTRA_NEW_PROJECT, false)) clearGarage()
         loadGarage()
-        showDashboard()
+        if (intent.getBooleanExtra(EXTRA_OPEN_SCAN, false)) showScan() else showDashboard()
+        if (intent.getBooleanExtra(EXTRA_START_CONNECTING, false)) showInlineConnecting()
         if (intent.getBooleanExtra(EXTRA_OPEN_GARAGE, false)) showGarage()
         if (intent.getBooleanExtra(EXTRA_CONNECTION_FAILED, false)) showConnectionOptions()
     }
@@ -113,6 +137,12 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         super.onPause()
     }
 
+    override fun onDestroy() {
+        destroyed = true
+        stopLocationTracking()
+        super.onDestroy()
+    }
+
     private fun configureCharts() {
         chart(R.id.rpmChart).configure(0f, 7_000f, getColor(R.color.brand))
         chart(R.id.speedChart).configure(0f, 180f, getColor(R.color.accent))
@@ -124,16 +154,9 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     private fun configureSessionControls() {
         findViewById<Button>(R.id.recordButton).setOnClickListener { toggleRecording() }
-        findViewById<Button>(R.id.uploadButton).setOnClickListener { openTelemetryFile() }
-        findViewById<Button>(R.id.downloadButton).setOnClickListener {
-            pendingExport = ExportType.JSON
-            createExportFile("telemetry-session.json", "application/json")
-        }
-        findViewById<Button>(R.id.csvButton).setOnClickListener {
-            pendingExport = ExportType.CSV
-            createExportFile("telemetry-session.csv", "text/csv")
-        }
+        findViewById<Button>(R.id.scanCodesButton).setOnClickListener { showScan() }
         findViewById<Button>(R.id.analyticsButton).setOnClickListener { toggleAnalytics() }
+        findViewById<Button>(R.id.clearCodesButton).setOnClickListener { confirmClearTroubleCodes() }
         findViewById<Button>(R.id.viewButton).setOnClickListener { showViewOptions() }
         findViewById<Button>(R.id.previousButton).setOnClickListener { stepPlayback(-1) }
         findViewById<Button>(R.id.nextButton).setOnClickListener { stepPlayback(1) }
@@ -180,9 +203,9 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         } else {
             sampleIndex * SAMPLE_INTERVAL_MS
         }
-        val sample = TelemetrySample(
+        val sample = withLatestLocation(TelemetrySample(
             elapsed, rpm, speed, coolant, voltage, throttle, engineLoad, maf, fuelTrim
-        )
+        ))
         liveObdData = LiveObdData(
             rpm = rpm,
             speed = speed,
@@ -207,16 +230,18 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         if (recording) {
             setText(
                 R.id.recordingStatusText,
-                "Recording  •  ${formatTime(elapsed)}  •  ${recordingSamples.size} samples"
+                "Recording  •  ${formatTime(elapsed)} / ${formatTime(MAX_RECORDING_MILLIS)}  •  ${recordingSamples.size} samples"
             )
         }
         renderSample(sample, appendToCharts = true)
+        refreshAnalyticsIfVisible()
+        stopRecordingIfLimitReached(elapsed)
         sampleIndex += 1
     }
 
     private fun updateTelemetry() {
         if (!ObdConnectionManager.isConnected) {
-            updateDemoTelemetry()
+            if (demoEnabled) updateDemoTelemetry()
             return
         }
         if (pollInFlight) return
@@ -232,7 +257,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                 } else {
                     sampleIndex * pollIntervalMillis
                 }
-                val sample = TelemetrySample(
+                val sample = withLatestLocation(TelemetrySample(
                     elapsed,
                     next.rpm,
                     next.speed,
@@ -242,11 +267,19 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                     next.engineLoad,
                     next.airflowRate,
                     next.fuelTrimShortTerm
-                )
+                ))
                 recentSamples.addLast(sample)
                 while (recentSamples.size > RECENT_SAMPLE_LIMIT) recentSamples.removeFirst()
                 if (recording) recordingSamples += sample
                 renderSample(sample, appendToCharts = true)
+                if (recording) {
+                    setText(
+                        R.id.recordingStatusText,
+                        "Recording  •  ${formatTime(elapsed)} / ${formatTime(MAX_RECORDING_MILLIS)}  •  ${recordingSamples.size} samples"
+                    )
+                }
+                refreshAnalyticsIfVisible()
+                stopRecordingIfLimitReached(elapsed)
                 findViewById<ReplitGaugeDashboardView>(R.id.replitGaugeDashboard)
                     .setData(next, true)
                 sampleIndex += 1
@@ -259,11 +292,26 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         updateStreamButton()
     }
 
+    private fun toggleDemoData() {
+        demoEnabled = !demoEnabled
+        sampleIndex = 0
+        if (!demoEnabled) {
+            liveObdData = LiveObdData()
+            recentSamples.clear()
+            clearCharts()
+            renderSample(TelemetrySample(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0), appendToCharts = false)
+            findViewById<ReplitGaugeDashboardView>(R.id.replitGaugeDashboard)
+                .setData(liveObdData, false)
+        }
+        updateConnectionHeader()
+    }
+
     private fun updateStreamButton() {
         findViewById<Button>(R.id.liveStreamButton).apply {
             text = when {
                 streamEnabled && ObdConnectionManager.isConnected -> "Live Adapter — Tap to Pause"
-                streamEnabled -> "Live — Tap to Pause"
+                streamEnabled && demoEnabled -> "Demo Live — Tap to Pause"
+                streamEnabled -> "Waiting for Adapter"
                 else -> "Start Live Data"
             }
             background = getDrawable(
@@ -281,11 +329,14 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     private fun updateConnectionHeader() {
         val connected = ObdConnectionManager.isConnected
+        findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.GONE
         findViewById<TextView>(R.id.replitConnectionBadge).apply {
             text = if (connected) {
                 "●  ${ObdConnectionManager.adapterName ?: "Connected"}"
-            } else {
+            } else if (demoEnabled) {
                 "●  Demo Data"
+            } else {
+                "●  Zeroed"
             }
             setTextColor(
                 getColor(
@@ -298,7 +349,39 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             setText(R.id.replitVehicleTitle, it.manufacturer)
             setText(R.id.replitVehicleSubtitle, "VIN ${it.vin}")
         }
+        findViewById<TextView>(R.id.connectionText).text = when {
+            connected -> "Connected · Live adapter"
+            demoEnabled -> "Offline · Demo data"
+            else -> "Offline · Dials zeroed"
+        }
+        findViewById<Button>(R.id.demoButton).text = if (demoEnabled) "Stop demo" else "Demo"
+        updateProjectVehiclePanel()
         updateStreamButton()
+    }
+
+    private fun showInlineConnecting() {
+        if (ObdConnectionManager.isConnected) {
+            updateConnectionHeader()
+            return
+        }
+        findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.VISIBLE
+        findViewById<TextView>(R.id.connectionText).text = "Trying to connect · Demo data visible"
+        findViewById<Button>(R.id.reconnectButton).text = "Options"
+        findViewById<TextView>(R.id.replitConnectionBadge).apply {
+            text = "◌  Connecting"
+            setTextColor(getColor(R.color.dashboard_warning))
+        }
+        handler.postDelayed({
+            if (!ObdConnectionManager.isConnected && !isFinishing) {
+                findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.GONE
+                findViewById<TextView>(R.id.connectionText).text = "Offline · Demo data"
+                findViewById<TextView>(R.id.replitConnectionBadge).apply {
+                    text = "●  Demo Data"
+                    setTextColor(getColor(R.color.dashboard_secondary_foreground))
+                }
+                showConnectionOptions()
+            }
+        }, 30_000L)
     }
 
     private fun updatePollButtons() {
@@ -348,35 +431,69 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     private fun toggleRecording() {
         if (!recording) {
+            if (!hasLocationPermission()) {
+                requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                    REQUEST_LOCATION
+                )
+            }
             recording = true
             recordingStartedAt = System.currentTimeMillis()
             recordingSamples.clear()
             activeSession = null
+            startLocationTracking()
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            AppLogger.info("telemetry", "Recording started connected=${ObdConnectionManager.isConnected}")
             findViewById<Button>(R.id.recordButton).apply {
                 text = "Stop recording"
                 backgroundTintList = getColorStateList(R.color.danger)
             }
             setText(R.id.recordingStatusText, "Recording  •  0:00  •  0 samples")
-            toast("Telemetry recording started.")
+            toast("Telemetry recording started. GPS is recorded when permission is available.")
         } else {
-            recording = false
-            activeSession = TelemetrySession(
-                title = "Vehicle telemetry",
-                recordedAt = Instant.now().toString(),
-                source = "demo",
-                samples = recordingSamples.toList()
-            )
-            findViewById<Button>(R.id.recordButton).apply {
-                text = "Record live data"
-                backgroundTintList = getColorStateList(R.color.brand)
-            }
-            setText(
-                R.id.recordingStatusText,
-                "Recorded ${recordingSamples.size} samples  •  Ready for playback or download"
-            )
-            activeSession?.let(::preparePlayback)
-            toast("Recording stopped: ${recordingSamples.size} samples.")
+            finishRecording("Recording stopped")
         }
+    }
+
+    private fun hasLocationPermission(): Boolean =
+        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun startLocationTracking() {
+        if (!hasLocationPermission()) {
+            setText(R.id.recordingStatusText, "Recording  •  GPS permission needed")
+            return
+        }
+        val manager = locationManager ?: return
+        runCatching {
+            latestLocation = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+                .maxByOrNull { it.time }
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).forEach { provider ->
+                if (manager.isProviderEnabled(provider)) {
+                    manager.requestLocationUpdates(provider, 1_000L, 2f, locationListener)
+                }
+            }
+        }.onFailure {
+            AppLogger.warn("telemetry", "GPS tracking unavailable: ${it.message}")
+        }
+    }
+
+    private fun stopLocationTracking() {
+        runCatching { locationManager?.removeUpdates(locationListener) }
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun withLatestLocation(sample: TelemetrySample): TelemetrySample {
+        val location = latestLocation ?: return sample
+        return sample.copy(
+            latitude = location.latitude,
+            longitude = location.longitude,
+            gpsSpeedMetersPerSecond = if (location.hasSpeed()) location.speed.toDouble() else null,
+            bearingDegrees = if (location.hasBearing()) location.bearing.toDouble() else null,
+            altitudeMeters = if (location.hasAltitude()) location.altitude else null,
+            gpsAccuracyMeters = if (location.hasAccuracy()) location.accuracy.toDouble() else null
+        )
     }
 
     private fun currentExportSession(): TelemetrySession? =
@@ -487,7 +604,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         ).forEach { (buttonId, mode) ->
             findViewById<Button>(buttonId).apply {
                 val selected = playbackVisualization == mode
-                backgroundTintList = getColorStateList(if (selected) R.color.brand else R.color.surface)
+                backgroundTintList = getColorStateList(if (selected) R.color.accent else R.color.surface)
                 setTextColor(getColor(if (selected) R.color.surface else R.color.ink))
             }
         }
@@ -528,7 +645,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             view.visibility = View.GONE
             return
         }
-        val session = currentExportSession()
+        val session = currentAnalyticsSession()
         if (session == null || session.samples.isEmpty()) {
             toast("No telemetry is available for analysis.")
             return
@@ -537,7 +654,72 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         view.visibility = View.VISIBLE
     }
 
+    private fun refreshAnalyticsIfVisible() {
+        val view = findViewById<TextView>(R.id.analyticsText)
+        if (view.visibility != View.VISIBLE) return
+        val session = currentAnalyticsSession() ?: return
+        if (session.samples.isEmpty()) return
+        view.text = TelemetryAnalyzer.analyze(session).verboseText()
+    }
+
+    private fun currentAnalyticsSession(): TelemetrySession? {
+        val samples = when {
+            recordingSamples.isNotEmpty() -> recordingSamples.toList()
+            !activeSession?.samples.isNullOrEmpty() -> activeSession?.samples
+            recentSamples.isNotEmpty() -> recentSamples.toList()
+            else -> null
+        } ?: return null
+        return TelemetrySession(
+            title = if (recording) "Live drive recording" else "Live telemetry",
+            recordedAt = Instant.now().toString(),
+            source = if (ObdConnectionManager.isConnected) "adapter" else "demo",
+            samples = samples
+        )
+    }
+
+    private fun stopRecordingIfLimitReached(elapsedMillis: Long) {
+        if (recording && elapsedMillis >= MAX_RECORDING_MILLIS) {
+            finishRecording("30-minute recording complete")
+        }
+    }
+
+    private fun finishRecording(message: String) {
+        recording = false
+        stopLocationTracking()
+        activeSession = TelemetrySession(
+            title = "Vehicle telemetry",
+            recordedAt = Instant.now().toString(),
+            source = if (ObdConnectionManager.isConnected) "adapter" else "demo",
+            samples = recordingSamples.toList()
+        )
+        AppLogger.info("telemetry", "Recording stopped samples=${recordingSamples.size}")
+        findViewById<Button>(R.id.recordButton).apply {
+            text = "Record live data"
+            backgroundTintList = getColorStateList(R.color.brand)
+        }
+        setText(
+            R.id.recordingStatusText,
+            "Recorded ${recordingSamples.size} samples  •  Ready for playback and analytics"
+        )
+        activeSession?.let(::preparePlayback)
+        refreshAnalyticsIfVisible()
+        toast("$message: ${recordingSamples.size} samples.")
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_LOCATION && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+            startLocationTracking()
+            toast("GPS recording enabled.")
+        }
+    }
+
     private fun openTelemetryFile() {
+        AppLogger.info("telemetry", "Telemetry import picker opened")
         startActivityForResult(
             Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 type = "application/json"
@@ -560,6 +742,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             },
             REQUEST_EXPORT
         )
+        AppLogger.info("telemetry", "Telemetry export picker opened type=$pendingExport")
     }
 
     @Deprecated("Deprecated in Android API")
@@ -583,8 +766,12 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                 text = TelemetryAnalyzer.analyze(it).verboseText()
                 visibility = View.VISIBLE
             }
+            AppLogger.info("telemetry", "Telemetry session imported samples=${it.samples.size}")
             toast("Telemetry session uploaded.")
-        }.onFailure { toast(it.message ?: "Telemetry upload failed.") }
+        }.onFailure {
+            AppLogger.error("telemetry", "Telemetry import failed", it)
+            toast(it.message ?: "Telemetry upload failed.")
+        }
     }
 
     private fun exportSession(uri: Uri) {
@@ -597,31 +784,155 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             contentResolver.openOutputStream(uri, "w")?.use { it.write(bytes) }
                 ?: error("Unable to create telemetry file.")
         }.onSuccess {
+            AppLogger.info("telemetry", "Telemetry exported type=$pendingExport samples=${session.samples.size}")
             toast(if (pendingExport == ExportType.JSON) "Telemetry downloaded." else "CSV exported.")
-        }.onFailure { toast(it.message ?: "Telemetry download failed.") }
+        }.onFailure {
+            AppLogger.error("telemetry", "Telemetry export failed", it)
+            toast(it.message ?: "Telemetry download failed.")
+        }
     }
 
     private fun showDashboard() {
         selectTab(R.id.dashboardTab)
         showSection(
             "Live data",
-            "Record, upload, replay, export, and analyze telemetry. Demo data is clearly labeled."
+            "Record, replay, and analyze telemetry. Dials stay at zero until an adapter connects or demo data is started."
         )
         liveSectionVisible = true
         findViewById<View>(R.id.liveContent).visibility = View.VISIBLE
         findViewById<View>(R.id.dataModeBadge).visibility = View.VISIBLE
+        findViewById<View>(R.id.clearCodesButton).visibility = View.GONE
         applyDashboardLayout()
     }
 
     private fun showScan() {
-        selectTab(R.id.scanTab)
-        showSection("ECU system scan", "Read-only controller discovery and health state.")
+        selectTab(0)
+        showSection("Scan OBD codes", "Read stored and pending trouble codes. Live data remains available while the adapter connects.")
+        findViewById<View>(R.id.clearCodesButton).visibility =
+            if (ObdConnectionManager.isConnected) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.textContent).apply {
             visibility = View.VISIBLE
-            text = EcuReferenceTables.vag.joinToString("\n\n") {
-                "${it.name}\nWaiting for adapter  ·  Request 0x${it.requestId.toString(16).uppercase()}"
+            clearTextLinks()
+            if (ObdConnectionManager.isConnected) {
+                text = "Reading stored and pending codes...\n\nThis is read-only. The app will not clear codes."
+                readTroubleCodesInto(this)
+            } else {
+                findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.VISIBLE
+                text = "Trying to connect to the adapter...\n\n" +
+                    "You can stay on this page while the app attempts connection. " +
+                    "If it cannot connect within 30 seconds, use Options to change Bluetooth, Wi-Fi, USB, or ECU settings."
             }
         }
+    }
+
+    private fun readTroubleCodesInto(target: TextView) {
+        findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.VISIBLE
+        Thread {
+            val result = runCatching { ObdConnectionManager.readTroubleCodes() }
+            runOnUiThread {
+                if (destroyed || isFinishing) return@runOnUiThread
+                findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.GONE
+                val content: CharSequence = result.fold(
+                    onSuccess = { codes ->
+                        if (codes.isEmpty()) {
+                            "No stored or pending OBD-II trouble codes were returned.\n\nRead-only scan complete."
+                        } else {
+                            SpannableStringBuilder().apply {
+                                appendLine("Read-only trouble-code scan complete.")
+                                appendLine("Use Clear OBD codes only after recording or saving what you need.")
+                                appendLine()
+                                codes.groupBy { it.status }.forEach { (status, statusCodes) ->
+                                    appendLine(status.name)
+                                    statusCodes.forEach { code ->
+                                        val description = code.description ?: "No local description"
+                                        appendLine("• ${code.code}  $description")
+                                        append("  Cause search: ")
+                                        appendLinkedText(
+                                            "Google ${code.code}",
+                                            googleTroubleCodeSearchUrl(code.code, code.description)
+                                        )
+                                        appendLine()
+                                    }
+                                    appendLine()
+                                }
+                            }
+                        }
+                    },
+                    onFailure = { error ->
+                        "Unable to read trouble codes.\n\n${error.message ?: "The adapter did not return a valid response."}"
+                    }
+                )
+                target.text = content
+                if (content is Spanned) {
+                    target.movementMethod = LinkMovementMethod.getInstance()
+                    target.linksClickable = true
+                } else {
+                    target.clearTextLinks()
+                }
+            }
+        }.start()
+    }
+
+    private fun TextView.clearTextLinks() {
+        movementMethod = null
+        linksClickable = false
+    }
+
+    private fun SpannableStringBuilder.appendLinkedText(label: String, url: String) {
+        val start = length
+        append(label)
+        setSpan(URLSpan(url), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+
+    private fun googleTroubleCodeSearchUrl(code: String, description: String?): String {
+        val query = buildString {
+            append(code)
+            append(" OBD cause")
+            if (!description.isNullOrBlank()) append(" ").append(description)
+        }
+        return "https://www.google.com/search?q=${Uri.encode(query)}"
+    }
+
+    private fun confirmClearTroubleCodes() {
+        if (!ObdConnectionManager.isConnected) {
+            toast("Connect to the adapter before clearing codes.")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Clear OBD codes?")
+            .setMessage(
+                "This sends Mode 04 to clear stored emission-related trouble codes. " +
+                    "It can erase freeze-frame data and reset readiness monitors. Continue?"
+            )
+            .setPositiveButton("Clear codes") { _, _ -> clearTroubleCodes() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun clearTroubleCodes() {
+        val target = findViewById<TextView>(R.id.textContent)
+        findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.VISIBLE
+        target.visibility = View.VISIBLE
+        target.clearTextLinks()
+        target.text = "Clearing OBD codes...\n\nDo not disconnect the adapter."
+        Thread {
+            val result = runCatching { ObdConnectionManager.clearTroubleCodes() }
+            runOnUiThread {
+                if (destroyed || isFinishing) return@runOnUiThread
+                findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.GONE
+                target.clearTextLinks()
+                target.text = result.fold(
+                    onSuccess = {
+                        AppLogger.info("dtc", "Clear trouble codes command sent")
+                        "Clear command sent successfully.\n\nRun Scan OBD codes again to verify which codes return."
+                    },
+                    onFailure = { error ->
+                        AppLogger.error("dtc", "Clear trouble codes failed", error)
+                        "Unable to clear codes.\n\n${error.message ?: "The adapter did not return a valid response."}"
+                    }
+                )
+            }
+        }.start()
     }
 
     private fun showReports() {
@@ -647,15 +958,16 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         findViewById<View>(R.id.liveContent).visibility = View.GONE
         findViewById<View>(R.id.dataModeBadge).visibility = View.GONE
         findViewById<View>(R.id.textContent).visibility = View.GONE
+        findViewById<View>(R.id.clearCodesButton).visibility = View.GONE
         findViewById<View>(R.id.garageContent).visibility = View.GONE
         findViewById<View>(R.id.dashboardScroll).scrollTo(0, 0)
     }
 
     private fun selectTab(selectedId: Int) {
-        listOf(R.id.dashboardTab, R.id.scanTab, R.id.reportsTab, R.id.garageTab).forEach { id ->
+        listOf(R.id.dashboardTab, R.id.reportsTab, R.id.garageTab).forEach { id ->
             findViewById<Button>(id).apply {
                 val selected = id == selectedId
-                setTextColor(getColor(if (selected) R.color.brand else R.color.ink))
+                setTextColor(getColor(if (selected) R.color.accent else R.color.ink))
                 setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
                 backgroundTintList =
                     getColorStateList(if (selected) R.color.selected else R.color.surface)
@@ -673,7 +985,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             .setMessage("Graphs use demo data until an adapter connects.")
             .setPositiveButton("Reconnect") { _, _ -> openReconnect() }
             .setNeutralButton("Connection settings") { _, _ ->
-                startActivity(Intent(this, SettingsActivity::class.java))
+                startActivity(Intent(this, AdapterSettingsActivity::class.java))
             }
             .setNegativeButton("Manual vehicle") { _, _ ->
                 startActivity(Intent(this, VehicleSelectionActivity::class.java))
@@ -686,6 +998,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             .putString("name", findViewById<EditText>(R.id.vehicleNameInput).text.toString())
             .putString("notes", findViewById<EditText>(R.id.vehicleNotesInput).text.toString())
             .apply()
+        updateProjectVehiclePanel()
         toast("Vehicle saved.")
     }
 
@@ -693,6 +1006,36 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         val preferences = getSharedPreferences("garage", MODE_PRIVATE)
         findViewById<EditText>(R.id.vehicleNameInput).setText(preferences.getString("name", ""))
         findViewById<EditText>(R.id.vehicleNotesInput).setText(preferences.getString("notes", ""))
+        updateProjectVehiclePanel()
+    }
+
+    private fun clearGarage() {
+        getSharedPreferences("garage", MODE_PRIVATE).edit().clear().apply()
+    }
+
+    private fun updateProjectVehiclePanel() {
+        val preferences = getSharedPreferences("garage", MODE_PRIVATE)
+        val savedName = preferences.getString("name", "").orEmpty().trim()
+        val savedNotes = preferences.getString("notes", "").orEmpty().trim()
+        val identity = ObdConnectionManager.vehicleIdentity
+        val connected = ObdConnectionManager.isConnected
+        val vehicleName = when {
+            savedName.isNotBlank() -> savedName
+            identity != null -> identity.manufacturer
+            else -> "Project vehicle"
+        }
+        val status = when {
+            connected -> "Connected · ${ObdConnectionManager.adapterName ?: "OBD adapter"}"
+            else -> "Offline · Demo data"
+        }
+        val details = buildList {
+            identity?.vin?.takeIf { it.isNotBlank() }?.let { add("VIN $it") }
+            if (savedNotes.isNotBlank()) add(savedNotes)
+            if (isEmpty()) add("Open Garage to add the car name, notes, and vehicle details.")
+        }.joinToString("\n")
+        setText(R.id.projectVehicleName, vehicleName)
+        setText(R.id.projectVehicleStatus, status)
+        setText(R.id.projectVehicleDetails, details)
     }
 
     private fun clearCharts() {
@@ -726,10 +1069,15 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     companion object {
         const val EXTRA_CONNECTION_FAILED = "connectionFailed"
         const val EXTRA_OPEN_GARAGE = "openGarage"
+        const val EXTRA_OPEN_SCAN = "openScan"
+        const val EXTRA_START_CONNECTING = "startConnecting"
+        const val EXTRA_NEW_PROJECT = "newProject"
         private const val SAMPLE_INTERVAL_MS = 650L
+        private const val MAX_RECORDING_MILLIS = 30 * 60 * 1_000L
         private const val RECENT_SAMPLE_LIMIT = 600
         private const val REQUEST_IMPORT = 901
         private const val REQUEST_EXPORT = 902
+        private const val REQUEST_LOCATION = 903
         private const val VIEW_PREFERENCES = "live_data_view"
         private const val VIEW_LAYOUT_KEY = "dashboard_layout"
     }

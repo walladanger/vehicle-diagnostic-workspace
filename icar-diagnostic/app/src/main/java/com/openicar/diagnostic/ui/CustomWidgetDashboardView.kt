@@ -13,6 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 data class DashboardWidget(
     val id: Int,
@@ -39,13 +40,34 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
     private var startWidth = 0f
     private var startHeight = 0f
 
+    private val gridSize = GRID_SIZE_DP * density
+    private val minWidgetWidth = MIN_WIDTH_DP * density
+    private val minWidgetHeight = MIN_HEIGHT_DP * density
+
     private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getColor(R.color.dashboard_card)
+    }
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x22000000
     }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getColor(R.color.dashboard_border)
         style = Paint.Style.STROKE
         strokeWidth = density
+    }
+    private val activeBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = context.getColor(R.color.dashboard_success)
+        style = Paint.Style.STROKE
+        strokeWidth = 2f * density
+    }
+    private val activeFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = context.getColor(R.color.accent_container)
+        alpha = 70
+    }
+    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = context.getColor(R.color.dashboard_border)
+        strokeWidth = 0.7f * density
+        alpha = 65
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getColor(R.color.dashboard_muted)
@@ -64,8 +86,13 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
         color = context.getColor(R.color.dashboard_secondary)
     }
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.dashboard_primary)
-        strokeWidth = 2f * density
+        color = context.getColor(R.color.dashboard_success)
+        strokeWidth = 1.8f * density
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val handleHitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = context.getColor(R.color.accent_container)
+        alpha = 170
     }
 
     init {
@@ -108,6 +135,7 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
+        drawSnapGrid(canvas)
         widgets.forEach { drawWidget(canvas, it) }
     }
 
@@ -139,11 +167,11 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
                 val dx = event.x - downX
                 val dy = event.y - downY
                 if (mode == TouchMode.MOVE) {
-                    widget.x = (startX + dx).coerceIn(0f, max(0f, width - widget.width))
-                    widget.y = (startY + dy).coerceIn(0f, max(0f, height - widget.height))
+                    widget.x = snap(startX + dx).coerceIn(0f, max(0f, width - widget.width))
+                    widget.y = snap(startY + dy).coerceIn(0f, max(0f, height - widget.height))
                 } else {
-                    widget.width = (startWidth + dx).coerceIn(130f * density, width - widget.x)
-                    widget.height = (startHeight + dy).coerceIn(100f * density, height - widget.y)
+                    widget.width = snap(startWidth + dx).coerceIn(minWidgetWidth, width - widget.x)
+                    widget.height = snap(startHeight + dy).coerceIn(minWidgetHeight, height - widget.y)
                 }
                 invalidate()
                 return true
@@ -151,6 +179,7 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
             MotionEvent.ACTION_UP -> {
                 val widget = active ?: return false
                 val wasTap = abs(event.x - downX) < 8f * density && abs(event.y - downY) < 8f * density
+                snapWidget(widget)
                 saveLayout()
                 if (wasTap && mode == TouchMode.MOVE) onAssignMetric?.invoke(widget.id, widget.metric)
                 active = null
@@ -168,11 +197,37 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
         return true
     }
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        widgets.forEach(::snapWidget)
+    }
+
+    private fun drawSnapGrid(canvas: Canvas) {
+        var x = gridSize
+        while (x < width) {
+            canvas.drawLine(x, 0f, x, height.toFloat(), gridPaint)
+            x += gridSize
+        }
+        var y = gridSize
+        while (y < height) {
+            canvas.drawLine(0f, y, width.toFloat(), y, gridPaint)
+            y += gridSize
+        }
+    }
+
     private fun drawWidget(canvas: Canvas, widget: DashboardWidget) {
         val bounds = RectF(widget.x, widget.y, widget.x + widget.width, widget.y + widget.height)
         val radius = 12f * density
+        val shadow = RectF(bounds).apply { offset(0f, 3f * density) }
+        canvas.drawRoundRect(shadow, radius, radius, shadowPaint)
         canvas.drawRoundRect(bounds, radius, radius, cardPaint)
+        if (widget === active) {
+            canvas.drawRoundRect(bounds, radius, radius, activeFillPaint)
+        }
         canvas.drawRoundRect(bounds, radius, radius, borderPaint)
+        if (widget === active) {
+            canvas.drawRoundRect(bounds, radius, radius, activeBorderPaint)
+        }
         val inset = 14f * density
         canvas.drawText(widget.metric.label.uppercase(), bounds.left + inset, bounds.top + 26f * density, labelPaint)
         val value = data.value(widget.metric)
@@ -208,14 +263,36 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
             2f * density,
             valuePaint
         )
-        if (widget === active) {
-            canvas.drawLine(bounds.right - 18f * density, bounds.bottom, bounds.right, bounds.bottom - 18f * density, handlePaint)
-            canvas.drawLine(bounds.right - 10f * density, bounds.bottom, bounds.right, bounds.bottom - 10f * density, handlePaint)
-        }
+        drawResizeHandle(canvas, bounds, widget === active)
         if (live) {
             val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.dashboard_success) }
             canvas.drawCircle(bounds.right - inset, bounds.top + inset, 3f * density, dot)
         }
+    }
+
+    private fun drawResizeHandle(canvas: Canvas, bounds: RectF, selected: Boolean) {
+        val size = HANDLE_ICON_SIZE_DP * density
+        val pad = 9f * density
+        val left = bounds.right - size - pad
+        val top = bounds.bottom - size - pad
+        val iconBounds = RectF(left - 3f * density, top - 3f * density, bounds.right - pad + 3f * density, bounds.bottom - pad + 3f * density)
+        if (selected) {
+            canvas.drawRoundRect(iconBounds, 7f * density, 7f * density, handleHitPaint)
+        }
+        canvas.drawLine(bounds.right - pad - 18f * density, bounds.bottom - pad, bounds.right - pad, bounds.bottom - pad - 18f * density, handlePaint)
+        canvas.drawLine(bounds.right - pad - 11f * density, bounds.bottom - pad, bounds.right - pad, bounds.bottom - pad - 11f * density, handlePaint)
+        canvas.drawLine(bounds.right - pad - 4f * density, bounds.bottom - pad, bounds.right - pad, bounds.bottom - pad - 4f * density, handlePaint)
+    }
+
+    private fun snap(value: Float): Float =
+        (value / gridSize).roundToInt() * gridSize
+
+    private fun snapWidget(widget: DashboardWidget) {
+        if (width <= 0 || height <= 0) return
+        widget.width = snap(widget.width).coerceIn(minWidgetWidth, max(minWidgetWidth, width.toFloat()))
+        widget.height = snap(widget.height).coerceIn(minWidgetHeight, max(minWidgetHeight, height.toFloat()))
+        widget.x = snap(widget.x).coerceIn(0f, max(0f, width - widget.width))
+        widget.y = snap(widget.y).coerceIn(0f, max(0f, height - widget.height))
     }
 
     private fun loadLayout() {
@@ -282,5 +359,9 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
         private const val PREFERENCES = "custom_dashboard"
         private const val LAYOUT_KEY = "widgets"
         private const val HANDLE_SIZE_DP = 32f
+        private const val HANDLE_ICON_SIZE_DP = 22f
+        private const val GRID_SIZE_DP = 8f
+        private const val MIN_WIDTH_DP = 136f
+        private const val MIN_HEIGHT_DP = 104f
     }
 }

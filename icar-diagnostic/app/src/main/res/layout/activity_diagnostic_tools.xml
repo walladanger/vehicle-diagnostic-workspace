@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas"
+    android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:background="@color/chrome" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="14dp">
+        <Button android:id="@+id/backButton" style="@style/ChromeButton" android:minWidth="72dp" android:text="‹ Back" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Diagnostic tools" android:textColor="@color/chrome_text" android:textSize="18sp" android:textStyle="bold" />
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="52dp" android:background="@color/surface" android:scrollbars="none">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal">
+            <Button android:id="@+id/terminalTab" android:layout_width="112dp" android:layout_height="match_parent" android:text="Terminal" android:textAllCaps="false" />
+            <Button android:id="@+id/protocolTab" android:layout_width="112dp" android:layout_height="match_parent" android:text="Protocol" android:textAllCaps="false" />
+            <Button android:id="@+id/monitorTab" android:layout_width="112dp" android:layout_height="match_parent" android:text="Monitor" android:textAllCaps="false" />
+            <Button android:id="@+id/pidTab" android:layout_width="120dp" android:layout_height="match_parent" android:text="PID builder" android:textAllCaps="false" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+            <LinearLayout android:id="@+id/terminalPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Live terminal" />
+                <TextView android:id="@+id/terminalOutput" android:layout_width="match_parent" android:layout_height="320dp" android:layout_marginTop="8dp" android:background="@drawable/panel_background" android:fontFamily="monospace" android:gravity="bottom|start" android:padding="12dp" android:text="Connect an adapter, then send AT or OBD commands.\n" android:textColor="@color/ink" android:textIsSelectable="true" android:textSize="12sp" />
+                <EditText android:id="@+id/commandInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Command, e.g. 0100 or AT DP" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+                    <Button android:id="@+id/sendCommandButton" style="@style/ActionButton" android:layout_width="0dp" android:layout_weight="1" android:text="Send" />
+                    <Button android:id="@+id/exportTerminalButton" style="@style/ActionButton.Secondary" android:layout_width="0dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="Export" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/protocolPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Protocol control" />
+                <Switch android:id="@+id/udsSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="UDS (ISO 14229) tools enabled" />
+                <Switch android:id="@+id/kwpSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="KWP2000 (ISO 14230) tools enabled" />
+                <EditText android:id="@+id/p2Input" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Timing P2 ms" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <EditText android:id="@+id/p2StarInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Timing P2* ms" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <EditText android:id="@+id/headerInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Header, e.g. 7E0" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <Button android:id="@+id/applyHeaderButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Apply header" />
+                <Button android:id="@+id/readVinDidButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Read UDS VIN DID F190" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/monitorPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Message monitor" />
+                <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Uses AT MA on ELM327 adapters. Stop monitoring before returning to normal polling." />
+                <Button android:id="@+id/startMonitorButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Start AT MA capture" />
+                <Button android:id="@+id/stopMonitorButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Stop capture" />
+                <TextView android:id="@+id/monitorOutput" android:layout_width="match_parent" android:layout_height="360dp" android:layout_marginTop="8dp" android:background="@drawable/panel_background" android:fontFamily="monospace" android:padding="12dp" android:text="No frames captured.\n" android:textColor="@color/ink" android:textIsSelectable="true" android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/pidPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Custom PID builder" />
+                <EditText android:id="@+id/pidNameInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Name" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <EditText android:id="@+id/pidModeInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Mode, e.g. 01 or 22" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <EditText android:id="@+id/pidCodeInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="PID / DID, e.g. 0C or F190" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <EditText android:id="@+id/pidUnitInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Unit" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <EditText android:id="@+id/pidFormulaInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Formula, e.g. (A * 256 + B) / 4" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+                    <EditText android:id="@+id/pidMinInput" android:layout_width="0dp" android:layout_height="52dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/service_item_background" android:hint="Min" android:inputType="numberDecimal|numberSigned" android:paddingHorizontal="14dp" android:singleLine="true" />
+                    <EditText android:id="@+id/pidMaxInput" android:layout_width="0dp" android:layout_height="52dp" android:layout_marginHorizontal="4dp" android:layout_weight="1" android:background="@drawable/service_item_background" android:hint="Max" android:inputType="numberDecimal|numberSigned" android:paddingHorizontal="14dp" android:singleLine="true" />
+                    <EditText android:id="@+id/pidBytesInput" android:layout_width="0dp" android:layout_height="52dp" android:layout_marginStart="4dp" android:layout_weight="1" android:background="@drawable/service_item_background" android:hint="Bytes" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+                </LinearLayout>
+                <Button android:id="@+id/savePidButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Save custom PID" />
+                <TextView android:id="@+id/customPidListText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/panel_background" android:fontFamily="monospace" android:padding="12dp" android:textColor="@color/ink" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -8,12 +8,20 @@ class ElmCommandQueue(private val transport: ElmTransport) : AutoCloseable {
 
     fun execute(command: String, timeoutMillis: Long = 5_000): ElmResponse =
         lock.withLock {
-            ElmResponse.parse(command, transport.exchange(command, timeoutMillis))
+            val raw = transport.exchange(command, timeoutMillis)
+            ElmResponse.parse(command, raw).also {
+                ElmAdapterLog.record(command, raw, it.error)
+            }
         }
 
     fun executeAll(commands: Iterable<String>): List<ElmResponse> =
         lock.withLock {
-            commands.map { ElmResponse.parse(it, transport.exchange(it)) }
+            commands.map { command ->
+                val raw = transport.exchange(command)
+                ElmResponse.parse(command, raw).also {
+                    ElmAdapterLog.record(command, raw, it.error)
+                }
+            }
         }
 
     fun wake() = lock.withLock { transport.wake() }

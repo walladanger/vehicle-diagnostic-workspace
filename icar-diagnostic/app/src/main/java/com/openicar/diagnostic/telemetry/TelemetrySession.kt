@@ -14,7 +14,13 @@ data class TelemetrySample(
     val throttle: Double,
     val engineLoad: Double,
     val maf: Double,
-    val fuelTrim: Double
+    val fuelTrim: Double,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val gpsSpeedMetersPerSecond: Double? = null,
+    val bearingDegrees: Double? = null,
+    val altitudeMeters: Double? = null,
+    val gpsAccuracyMeters: Double? = null
 )
 
 data class TelemetrySession(
@@ -103,6 +109,12 @@ object TelemetrySessionCodec {
                     .put("engineLoad", sample.engineLoad)
                     .put("maf", sample.maf)
                     .put("fuelTrim", sample.fuelTrim)
+                    .putOptional("latitude", sample.latitude)
+                    .putOptional("longitude", sample.longitude)
+                    .putOptional("gpsSpeedMetersPerSecond", sample.gpsSpeedMetersPerSecond)
+                    .putOptional("bearingDegrees", sample.bearingDegrees)
+                    .putOptional("altitudeMeters", sample.altitudeMeters)
+                    .putOptional("gpsAccuracyMeters", sample.gpsAccuracyMeters)
             )
         }
         root.put("samples", samples)
@@ -130,7 +142,13 @@ object TelemetrySessionCodec {
                     item.getDouble("throttle"),
                     item.getDouble("engineLoad"),
                     item.getDouble("maf"),
-                    item.getDouble("fuelTrim")
+                    item.getDouble("fuelTrim"),
+                    item.optNullableDouble("latitude"),
+                    item.optNullableDouble("longitude"),
+                    item.optNullableDouble("gpsSpeedMetersPerSecond"),
+                    item.optNullableDouble("bearingDegrees"),
+                    item.optNullableDouble("altitudeMeters"),
+                    item.optNullableDouble("gpsAccuracyMeters")
                 )
             }
         )
@@ -139,17 +157,29 @@ object TelemetrySessionCodec {
     fun encodeCsv(session: TelemetrySession): ByteArray = buildString {
         appendLine(
             "elapsed_ms,rpm,speed_kmh,coolant_c,voltage_v,throttle_pct," +
-                "engine_load_pct,maf_gps,fuel_trim_pct"
+                "engine_load_pct,maf_gps,fuel_trim_pct,latitude,longitude,gps_speed_mps," +
+                "bearing_deg,altitude_m,gps_accuracy_m"
         )
         session.samples.forEach {
             appendLine(
                 listOf(
                     it.elapsedMillis, it.rpm, it.speed, it.coolant, it.voltage,
-                    it.throttle, it.engineLoad, it.maf, it.fuelTrim
+                    it.throttle, it.engineLoad, it.maf, it.fuelTrim,
+                    it.latitude.orEmptyCsv(), it.longitude.orEmptyCsv(),
+                    it.gpsSpeedMetersPerSecond.orEmptyCsv(), it.bearingDegrees.orEmptyCsv(),
+                    it.altitudeMeters.orEmptyCsv(), it.gpsAccuracyMeters.orEmptyCsv()
                 ).joinToString(",")
             )
         }
     }.toByteArray(Charsets.UTF_8)
+
+    private fun JSONObject.putOptional(name: String, value: Double?): JSONObject =
+        if (value == null) this else put(name, value)
+
+    private fun JSONObject.optNullableDouble(name: String): Double? =
+        if (has(name) && !isNull(name)) optDouble(name) else null
+
+    private fun Double?.orEmptyCsv(): String = this?.toString().orEmpty()
 }
 
 object TelemetryAnalyzer {
