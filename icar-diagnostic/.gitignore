@@ -5,6 +5,7 @@
 *.apk
 *.aab
 *.zip
+!app/src/main/assets/vag/VAG.zip
 *.log
 
 qa-output/
