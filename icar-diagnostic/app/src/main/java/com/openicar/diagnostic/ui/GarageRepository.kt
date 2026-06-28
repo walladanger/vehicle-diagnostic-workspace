@@ -2,18 +2,26 @@ package com.openicar.diagnostic.ui
 
 import android.content.Context
 import com.openicar.diagnostic.obd.ObdConnectionManager
+import com.openicar.diagnostic.obd.VehicleIdentity
 import org.json.JSONArray
 import org.json.JSONObject
 
 data class GarageVehicle(
     val vin: String,
     val name: String,
+    val manufacturer: String = "",
+    val modelHint: String = "",
     val year: String = "",
     val notes: String = "",
     val lastSeenMillis: Long = System.currentTimeMillis()
 ) {
     val displayName: String
-        get() = name.ifBlank { "Unidentified vehicle" }
+        get() = name.ifBlank { manufacturer.ifBlank { "Unidentified vehicle" } }
+
+    /** Identity fields scanned from the car are locked once written so the user
+     *  cannot accidentally rewrite the VIN or manufacturer through the edit UI. */
+    val identityLocked: Boolean
+        get() = vin.isNotBlank() && vin != GarageRepository.UNKNOWN_VIN
 }
 
 class GarageRepository(private val context: Context) {
@@ -31,8 +39,45 @@ class GarageRepository(private val context: Context) {
         if (existing != null) return existing
         return GarageVehicle(
             vin = vin,
-            name = identity?.manufacturer?.takeIf { it.isNotBlank() } ?: "Unidentified vehicle"
+            name = identity?.manufacturer?.takeIf { it.isNotBlank() } ?: "Unidentified vehicle",
+            manufacturer = identity?.manufacturer.orEmpty(),
+            modelHint = identity?.modelHint.orEmpty()
         )
+    }
+
+    /**
+     * Save a vehicle straight from a freshly-scanned VehicleIdentity. VIN/manufacturer
+     * are written from the scan and become read-only (identityLocked = true). The user's
+     * existing custom name is preserved if they already saved this VIN.
+     */
+    fun autoSaveFromIdentity(identity: VehicleIdentity): GarageVehicle {
+        val vin = identity.vin.takeIf { it.isNotBlank() } ?: UNKNOWN_VIN
+        val existing = list().firstOrNull { it.vin == vin }
+        val merged = GarageVehicle(
+            vin = vin,
+            name = existing?.name?.ifBlank { null } ?: identity.manufacturer,
+            manufacturer = identity.manufacturer,
+            modelHint = identity.modelHint.orEmpty(),
+            year = existing?.year.orEmpty(),
+            notes = existing?.notes.orEmpty()
+        )
+        save(merged)
+        return merged
+    }
+
+    /**
+     * Rename a saved vehicle without touching the locked identity fields.
+     * Returns the updated vehicle, or null if the VIN isn't in the garage.
+     */
+    fun rename(vin: String, newName: String, notes: String? = null, year: String? = null): GarageVehicle? {
+        val current = list().firstOrNull { it.vin == vin } ?: return null
+        val updated = current.copy(
+            name = newName,
+            year = year ?: current.year,
+            notes = notes ?: current.notes
+        )
+        save(updated)
+        return updated
     }
 
     fun save(vehicle: GarageVehicle) {
@@ -62,6 +107,8 @@ class GarageRepository(private val context: Context) {
                 GarageVehicle(
                     vin = item.optString("vin", UNKNOWN_VIN),
                     name = item.optString("name", ""),
+                    manufacturer = item.optString("manufacturer", ""),
+                    modelHint = item.optString("modelHint", ""),
                     year = item.optString("year", ""),
                     notes = item.optString("notes", ""),
                     lastSeenMillis = item.optLong("lastSeenMillis", 0L)
@@ -83,6 +130,8 @@ class GarageRepository(private val context: Context) {
                 JSONObject()
                     .put("vin", vehicle.vin)
                     .put("name", vehicle.name)
+                    .put("manufacturer", vehicle.manufacturer)
+                    .put("modelHint", vehicle.modelHint)
                     .put("year", vehicle.year)
                     .put("notes", vehicle.notes)
                     .put("lastSeenMillis", vehicle.lastSeenMillis)

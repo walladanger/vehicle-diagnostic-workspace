@@ -18,14 +18,18 @@ data class AppLogEntry(
 )
 
 object AppLogger {
-    private const val FILE_NAME = "app-troubleshooting.log"
     private const val MAX_MEMORY_ENTRIES = 1_000
     private const val MAX_FILE_BYTES = 512 * 1024
+    private const val MAX_ROTATED_FILES = 10
+    private const val LOG_DIR = "app-logs"
+    private const val LOG_PREFIX = "app-log-"
+    private const val LOG_SUFFIX = ".txt"
     private const val PREFS = "app_logger"
     private const val KEY_VERBOSE = "verbose"
     private val entries = ArrayDeque<AppLogEntry>()
     private var appContext: Context? = null
     private var previousHandler: Thread.UncaughtExceptionHandler? = null
+    private var sessionFile: File? = null
 
     val verboseEnabled: Boolean
         get() = appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -33,6 +37,8 @@ object AppLogger {
 
     fun initialize(context: Context) {
         appContext = context.applicationContext
+        sessionFile = startNewLogFile()
+        pruneOldLogs()
         installCrashHandler()
         val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
         info(
@@ -41,6 +47,31 @@ object AppLogger {
                 "device=${Build.MANUFACTURER} ${Build.MODEL} sdk=${Build.VERSION.SDK_INT}"
         )
     }
+
+    /** All rotated log files, newest first. Used by the export UI. */
+    @Synchronized
+    fun rotatedLogFiles(): List<File> {
+        val dir = logDir() ?: return emptyList()
+        return dir.listFiles { _, name -> name.startsWith(LOG_PREFIX) && name.endsWith(LOG_SUFFIX) }
+            ?.sortedByDescending { it.lastModified() }
+            .orEmpty()
+    }
+
+    private fun startNewLogFile(): File? {
+        val dir = logDir() ?: return null
+        if (!dir.exists()) dir.mkdirs()
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        return File(dir, "$LOG_PREFIX$stamp$LOG_SUFFIX")
+    }
+
+    @Synchronized
+    private fun pruneOldLogs() {
+        val files = rotatedLogFiles()
+        if (files.size <= MAX_ROTATED_FILES) return
+        files.drop(MAX_ROTATED_FILES).forEach { runCatching { it.delete() } }
+    }
+
+    private fun logDir(): File? = appContext?.let { File(it.filesDir, LOG_DIR) }
 
     fun setVerboseEnabled(enabled: Boolean) {
         val context = appContext ?: return
@@ -67,31 +98,36 @@ object AppLogger {
         val memory = recent().joinToString("\n") { entry ->
             formatEntry(formatter, entry, includeSensitive)
         }
-        val persisted = logFile()?.takeIf { it.exists() }?.readText().orEmpty()
         val context = appContext
         val version = context?.packageManager?.getPackageInfo(context.packageName, 0)?.versionName
             ?: "unknown"
         val versionCode = context?.packageManager?.getPackageInfo(context.packageName, 0)
             ?.longVersionCode ?: 0L
+        val rotated = rotatedLogFiles()
         return buildString {
             appendLine("Open Vehicle Diagnostic app log")
             appendLine("Generated ${formatter.format(Date())}")
             appendLine("Version $version ($versionCode)")
             appendLine("Device ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.SDK_INT}")
             appendLine("Verbose logging: $verboseEnabled")
+            appendLine("Rolling log files retained: ${rotated.size}")
             appendLine()
-            appendLine("Recent events")
+            appendLine("This session (in-memory)")
             appendLine(memory.ifBlank { "(none)" })
-            appendLine()
-            appendLine("Persisted rolling log")
-            appendLine(if (includeSensitive) persisted else redact(persisted))
+            rotated.forEachIndexed { index, file ->
+                appendLine()
+                appendLine("Persisted log #${index + 1}: ${file.name}")
+                val text = runCatching { file.readText() }.getOrDefault("(unreadable)")
+                appendLine(if (includeSensitive) text else redact(text))
+            }
         }
     }
 
     @Synchronized
     fun clear() {
         entries.clear()
-        logFile()?.delete()
+        rotatedLogFiles().forEach { runCatching { it.delete() } }
+        sessionFile = startNewLogFile()
         info("settings", "App troubleshooting log cleared")
     }
 
@@ -115,7 +151,7 @@ object AppLogger {
     }
 
     private fun appendToFile(entry: AppLogEntry) {
-        val file = logFile() ?: return
+        val file = sessionFile ?: return
         runCatching {
             if (file.exists() && file.length() > MAX_FILE_BYTES) {
                 val text = file.readText()
@@ -138,8 +174,6 @@ object AppLogger {
         return "${formatter.format(Date(entry.timestampMillis))} ${entry.level} " +
             "[${entry.area}] $message$throwable"
     }
-
-    private fun logFile(): File? = appContext?.let { File(it.filesDir, FILE_NAME) }
 
     private fun installCrashHandler() {
         if (previousHandler != null) return

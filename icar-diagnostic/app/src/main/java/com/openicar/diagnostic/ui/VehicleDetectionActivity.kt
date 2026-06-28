@@ -30,9 +30,11 @@ import com.openicar.diagnostic.obd.BleElmSelector
 import com.openicar.diagnostic.obd.BluetoothClassicElmTransport
 import com.openicar.diagnostic.obd.BluetoothLeElmTransport
 import com.openicar.diagnostic.obd.ConnectionStatusNotifier
+import com.openicar.diagnostic.obd.ElmHandshakePhase
 import com.openicar.diagnostic.obd.ElmTransport
 import com.openicar.diagnostic.obd.ObdConnectionConfig
 import com.openicar.diagnostic.obd.ObdConnectionMode
+import com.openicar.diagnostic.ui.widget.NightingaleProgressView
 import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.obd.ObdConnectionPreferences
 import com.openicar.diagnostic.obd.ObdSession
@@ -90,6 +92,8 @@ class VehicleDetectionActivity : InsetAwareActivity() {
         bluetoothAdapter =
             (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter
         registerUsbReceiver()
+        findViewById<NightingaleProgressView>(R.id.nightingaleProgress)
+            .setPhases(NightingaleProgressView.DEFAULT_BLUETOOTH_PHASES)
         findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
         findViewById<Button>(R.id.retryButton).setOnClickListener { startDetection() }
         findViewById<Button>(R.id.manualSelectButton).setOnClickListener {
@@ -199,6 +203,7 @@ class VehicleDetectionActivity : InsetAwareActivity() {
                     transport.close()
                     runOnUiThread {
                         attempting = false
+                        resetProgress()
                         val friendly = friendlyFailureDetail(transport, error)
                         maybeNotify("Adapter connection failed", error.message ?: transport.endpoint)
                         setStatus("Adapter connection failed", friendly)
@@ -252,7 +257,25 @@ class VehicleDetectionActivity : InsetAwareActivity() {
     }
 
     private fun friendlyFailureDetail(transport: ElmTransport, error: Throwable): String {
-        val base = error.message ?: "The adapter did not complete the ELM327 handshake."
+        val raw = error.message.orEmpty()
+        val plain = when {
+            "UNABLE_TO_CONNECT" in raw || "UNABLE TO CONNECT" in raw ->
+                "The car's ECU did not answer. Turn the ignition to ON (or start the engine) and check the OBD-II plug is fully seated."
+            "NO_DATA" in raw || "NO DATA" in raw ->
+                "The adapter is connected but the ECU returned no data. The bus may be asleep — switch the ignition on and try again."
+            "BUS_INIT" in raw ->
+                "The OBD-II bus failed to initialize. Make sure the ignition is on and try Check again in a few seconds."
+            "CAN_ERROR" in raw ->
+                "The CAN bus reported an error. Re-seat the adapter and confirm the ignition is on."
+            "STOPPED" in raw ->
+                "The adapter aborted the last command. Wait a moment and try Check again."
+            "link dropped" in raw || "remote closed" in raw ->
+                "The Bluetooth connection dropped. Re-seat the adapter or toggle Bluetooth off and on."
+            "timed out waiting for prompt" in raw ->
+                "The adapter stopped responding. Power-cycle the dongle (unplug for 5 seconds) and try Check again."
+            raw.isBlank() -> "The adapter did not complete the ELM327 handshake."
+            else -> raw
+        }
         val hint = when (transport.transportLabel) {
             "Bluetooth" -> "Confirm the adapter is paired (PIN 1234 or 0000), the ignition is on, and the OBD-II plug is fully seated."
             "Bluetooth LE" -> "BLE adapters are timing-sensitive. Toggle Bluetooth off/on and try Check again."
@@ -260,7 +283,7 @@ class VehicleDetectionActivity : InsetAwareActivity() {
             "USB" -> "Re-seat the USB-OTG cable and re-grant USB permission from the prompt."
             else -> "Open adapter settings to switch transport mode, or try manual vehicle selection."
         }
-        return "$base\n\n$hint"
+        return "$plain\n\n$hint"
     }
 
     private fun connectUsb() {
@@ -301,10 +324,37 @@ class VehicleDetectionActivity : InsetAwareActivity() {
     private fun connectBlocking(transport: ElmTransport): ConnectionResult {
         val config = ObdConnectionPreferences.load(this)
         val session = ObdSession(transport, config)
-        val adapterInfo = session.connect()
+        val adapterInfo = session.connect { phase ->
+            runOnUiThread { advanceProgressPhase(phase) }
+        }
         val identity = session.identifyVehicle()
+        runOnUiThread { completeProgress() }
         activeSession = session
         return ConnectionResult(transport.endpoint, adapterInfo.identity, identity)
+    }
+
+    private fun advanceProgressPhase(phase: ElmHandshakePhase) {
+        val view = findViewById<NightingaleProgressView>(R.id.nightingaleProgress) ?: return
+        val index = ElmHandshakePhase.values().indexOf(phase)
+        view.setActive(index)
+        findViewById<TextView>(R.id.phaseLabel).text = when (phase) {
+            ElmHandshakePhase.PAIR -> "Step 1 of 6 — opening Bluetooth socket"
+            ElmHandshakePhase.WAKE -> "Step 2 of 6 — waking the adapter"
+            ElmHandshakePhase.RESET -> "Step 3 of 6 — resetting ELM327"
+            ElmHandshakePhase.CONFIGURE -> "Step 4 of 6 — configuring ELM327"
+            ElmHandshakePhase.PROBE -> "Step 5 of 6 — asking the car for supported PIDs"
+            ElmHandshakePhase.IDENTIFY -> "Step 6 of 6 — reading VIN / vehicle identity"
+        }
+    }
+
+    private fun completeProgress() {
+        findViewById<NightingaleProgressView>(R.id.nightingaleProgress).setAllComplete()
+        findViewById<TextView>(R.id.phaseLabel).text = "Ready"
+    }
+
+    private fun resetProgress() {
+        findViewById<NightingaleProgressView>(R.id.nightingaleProgress).reset()
+        findViewById<TextView>(R.id.phaseLabel).text = ""
     }
 
     private fun connectClassicBlocking(address: String): ConnectionResult? {
@@ -398,7 +448,6 @@ class VehicleDetectionActivity : InsetAwareActivity() {
                 activeSession = null
             }
             attempting = false
-            findViewById<ProgressBar>(R.id.progressBar).visibility = View.GONE
             val identity = result.identity
             maybeNotify("Adapter connected", "${result.adapterIdentity} at ${result.endpoint}")
             if (identity == null) {
@@ -410,10 +459,14 @@ class VehicleDetectionActivity : InsetAwareActivity() {
                 )
             } else {
                 AppLogger.info("connection", "Vehicle identified manufacturer=${identity.manufacturer}")
-                setStatus("Vehicle identified", "${identity.manufacturer} detected automatically.")
+                val saved = GarageRepository(this).autoSaveFromIdentity(identity)
+                setStatus(
+                    "Vehicle identified",
+                    "${saved.displayName} saved to your garage. Open the garage to give it a custom name."
+                )
                 findViewById<View>(R.id.vehiclePanel).visibility = View.VISIBLE
-                findViewById<TextView>(R.id.vehicleNameText).text = identity.manufacturer
-                findViewById<TextView>(R.id.vinText).text = "VIN ${identity.vin}"
+                findViewById<TextView>(R.id.vehicleNameText).text = saved.displayName
+                findViewById<TextView>(R.id.vinText).text = "VIN ${saved.vin}"
             }
             handler.removeCallbacks(connectionDeadline)
             if (ObdConnectionPreferences.load(this).openDashboardAfterConnect) {
@@ -443,7 +496,6 @@ class VehicleDetectionActivity : InsetAwareActivity() {
     }
 
     private fun setStatus(title: String, detail: String) {
-        findViewById<ProgressBar>(R.id.progressBar).visibility = View.VISIBLE
         findViewById<TextView>(R.id.statusTitle).text = title
         findViewById<TextView>(R.id.statusDetail).text = detail
         AppLogger.debug("status", "$title - $detail")

@@ -89,6 +89,7 @@ object ObdConnectionManager {
     ) = lock.withLock {
         session?.takeUnless { it === activeSession }?.close()
         releaseWakeLock()
+        dropReason = null
         session = activeSession
         endpoint = activeEndpoint
         adapterName = activeAdapterName
@@ -112,24 +113,65 @@ object ObdConnectionManager {
         val active = session ?: return previous
         var next = previous
         val now = System.currentTimeMillis()
-        POLL_METRICS.forEach { (pid, metric) ->
-            if ((pidSkipUntil[pid] ?: 0L) > now) return@forEach
-            runCatching { active.readPid(pid, LIVE_PID_TIMEOUT_MS).firstOrNull() }
-                .onSuccess { measurement ->
-                    if (measurement == null) {
-                        markPidFailure(pid, now)
-                    } else {
-                        pidFailures.remove(pid)
-                        pidSkipUntil.remove(pid)
-                        next = next.withValue(metric, measurement.value)
+        var transportFailures = 0
+        for ((pid, metric) in POLL_METRICS) {
+            if ((pidSkipUntil[pid] ?: 0L) > now) continue
+            val result = runCatching { active.readPid(pid, LIVE_PID_TIMEOUT_MS).firstOrNull() }
+            val measurement = result.getOrNull()
+            val failure = result.exceptionOrNull()
+            when {
+                measurement != null -> {
+                    pidFailures.remove(pid)
+                    pidSkipUntil.remove(pid)
+                    next = next.withValue(metric, measurement.value)
+                }
+                failure != null -> {
+                    markPidFailure(pid, now)
+                    if (looksLikeTransportDrop(failure)) {
+                        transportFailures += 1
+                        if (transportFailures >= TRANSPORT_FAIL_BAILOUT) {
+                            // Tear down so the dashboard sees a clean disconnect instead of 15
+                            // back-to-back exceptions hammering a dead socket.
+                            disconnectInternal()
+                            return previous
+                        }
                     }
                 }
-                .onFailure {
-                    markPidFailure(pid, now)
+                else -> markPidFailure(pid, now)
             }
         }
         runCatching { active.runKeepAlive() }
         next
+    }
+
+    val connectionDropped: Boolean
+        get() = lock.withLock { lastDropReason != null }
+
+    val lastDropReason: String?
+        get() = dropReason
+
+    @Volatile private var dropReason: String? = null
+
+    private fun looksLikeTransportDrop(error: Throwable): Boolean {
+        val message = error.message?.lowercase().orEmpty()
+        return "link dropped" in message ||
+            "remote closed" in message ||
+            "command failed" in message ||
+            "socket" in message ||
+            "broken pipe" in message ||
+            "closed" in message
+    }
+
+    private fun disconnectInternal() {
+        dropReason = "The adapter connection dropped. Reconnect when the ignition is on and the OBD-II port is seated."
+        session?.close()
+        releaseWakeLock()
+        session = null
+        endpoint = null
+        adapterName = null
+        vehicleIdentity = null
+        pidFailures.clear()
+        pidSkipUntil.clear()
     }
 
     fun executeRaw(command: String, timeoutMillis: Long = 5_000): ElmResponse = lock.withLock {
@@ -148,6 +190,7 @@ object ObdConnectionManager {
     }
 
     fun disconnect() = lock.withLock {
+        dropReason = null
         session?.close()
         releaseWakeLock()
         session = null
@@ -157,6 +200,8 @@ object ObdConnectionManager {
         pidFailures.clear()
         pidSkipUntil.clear()
     }
+
+    fun clearDropReason() = lock.withLock { dropReason = null }
 
     private fun releaseWakeLock() {
         wakeLock?.takeIf { it.isHeld }?.release()
@@ -208,4 +253,5 @@ object ObdConnectionManager {
     private const val LIVE_PID_TIMEOUT_MS = 1_200L
     private const val PID_FAILURES_BEFORE_SKIP = 2
     private const val PID_SKIP_MILLIS = 30_000L
+    private const val TRANSPORT_FAIL_BAILOUT = 3
 }

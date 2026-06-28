@@ -252,6 +252,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             runOnUiThread {
                 pollInFlight = false
                 liveObdData = next
+                maybeShowDropNotice()
                 val elapsed = if (recording) {
                     System.currentTimeMillis() - recordingStartedAt
                 } else {
@@ -327,6 +328,20 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         }
     }
 
+    private var dropNoticeShown = false
+
+    private fun maybeShowDropNotice() {
+        val reason = ObdConnectionManager.lastDropReason ?: run {
+            dropNoticeShown = false
+            return
+        }
+        if (dropNoticeShown) return
+        dropNoticeShown = true
+        android.widget.Toast.makeText(this, reason, android.widget.Toast.LENGTH_LONG).show()
+        AppLogger.warn("connection", "Adapter dropped: $reason")
+        updateConnectionHeader()
+    }
+
     private fun updateConnectionHeader() {
         val connected = ObdConnectionManager.isConnected
         findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.GONE
@@ -349,8 +364,10 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             setText(R.id.replitVehicleTitle, it.manufacturer)
             setText(R.id.replitVehicleSubtitle, "VIN ${it.vin}")
         }
+        val drop = ObdConnectionManager.lastDropReason
         findViewById<TextView>(R.id.connectionText).text = when {
             connected -> "Connected · Live adapter"
+            drop != null -> "Adapter dropped · Tap Connect to retry"
             demoEnabled -> "Offline · Demo data"
             else -> "Offline · Dials zeroed"
         }

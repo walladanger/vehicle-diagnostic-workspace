@@ -8,9 +8,10 @@ class ObdSession(
     private var initialized = false
     private var lastKeepAliveAt = 0L
 
-    fun connect(): ElmAdapterInfo {
+    fun connect(onPhase: (ElmHandshakePhase) -> Unit = {}): ElmAdapterInfo {
+        onPhase(ElmHandshakePhase.PAIR)
         transport.open()
-        return ElmHandshake(queue, config.ecu).initialize().also {
+        return ElmHandshake(queue, config.ecu, onPhase).initialize().also {
             initialized = true
             runKeepAlive(force = true)
         }

@@ -7,11 +7,14 @@ data class ElmAdapterInfo(
     val completedCommands: List<String>
 )
 
+enum class ElmHandshakePhase { PAIR, WAKE, RESET, CONFIGURE, PROBE, IDENTIFY }
+
 class ElmHandshake(
     private val queue: ElmCommandQueue,
     private val settings: EcuConnectionSettings = EcuConnectionSettings(
         decodePositiveResponse = false
-    )
+    ),
+    private val onPhase: (ElmHandshakePhase) -> Unit = {}
 ) {
     fun initialize(maxResetAttempts: Int = 3): ElmAdapterInfo {
         require(maxResetAttempts > 0)
@@ -20,8 +23,10 @@ class ElmHandshake(
         var lastFailure: Throwable? = null
 
         // Some clones retain a stale parser/protocol state between sessions.
+        onPhase(ElmHandshakePhase.WAKE)
         runCatching { queue.execute("ATD", DEFAULTS_TIMEOUT_MS) }
 
+        onPhase(ElmHandshakePhase.RESET)
         for (attempt in 0 until maxResetAttempts) {
             if (attempt == 2) {
                 queue.toggleWriteMode()
@@ -50,6 +55,7 @@ class ElmHandshake(
             )
         }
 
+        onPhase(ElmHandshakePhase.CONFIGURE)
         val completed = mutableListOf("ATZ")
         setupCommands().forEach { command ->
             val response = queue.execute(command)
@@ -67,8 +73,10 @@ class ElmHandshake(
             completed += command
         }
         if (settings.decodePositiveResponse) {
+            onPhase(ElmHandshakePhase.PROBE)
             confirmPositiveResponse(settings.connectionCheckCommand.trim().uppercase())
         }
+        onPhase(ElmHandshakePhase.IDENTIFY)
         val protocol = queue.execute("ATDP").lines.firstOrNull()
         val voltage = queue.execute("ATRV").lines.firstOrNull()
         return ElmAdapterInfo(identity, protocol, voltage, completed)

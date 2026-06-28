@@ -40,4 +40,12 @@
     <color name="dashboard_danger">#7B5C73</color>
     <color name="dashboard_warning">#D1944A</color>
     <color name="dashboard_success">#118B7D</color>
+
+    <!-- Nightingale rose progress indicator. Swap these four values to retheme the
+         loading rose globally; NightingaleProgressView also exposes setRoseColors()
+         for per-screen overrides. -->
+    <color name="rose_pending">#CAD4DA</color>
+    <color name="rose_active">#5FC9BD</color>
+    <color name="rose_complete">#118B7D</color>
+    <color name="rose_hub">#FFFFFF</color>
 </resources>

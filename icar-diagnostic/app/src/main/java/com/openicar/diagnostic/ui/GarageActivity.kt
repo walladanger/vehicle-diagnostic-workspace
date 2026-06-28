@@ -1,10 +1,12 @@
 package com.openicar.diagnostic.ui
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -88,6 +90,10 @@ class GarageActivity : InsetAwareActivity() {
                         repository.select(vehicle.vin)
                         startActivity(Intent(this@GarageActivity, VehicleDashboardActivity::class.java))
                     }
+                    setOnLongClickListener {
+                        if (vehicle.identityLocked) showRenameDialog(vehicle) else showUnsavedNotice()
+                        true
+                    }
                     addView(TextView(context).apply {
                         text = vehicle.displayName
                         setTextColor(getColor(R.color.chrome_text))
@@ -96,8 +102,10 @@ class GarageActivity : InsetAwareActivity() {
                     })
                     addView(TextView(context).apply {
                         text = buildString {
+                            if (vehicle.manufacturer.isNotBlank()) append(vehicle.manufacturer).append("  ")
                             if (vehicle.year.isNotBlank()) append(vehicle.year).append("  ")
                             append("VIN ").append(vehicle.vin)
+                            if (vehicle.identityLocked) append("  🔒")
                         }
                         setTextColor(getColor(R.color.muted_dim))
                         textSize = 13f
@@ -120,4 +128,59 @@ class GarageActivity : InsetAwareActivity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun showRenameDialog(vehicle: GarageVehicle) {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(12), dp(24), dp(0))
+        }
+        val nameField = EditText(this).apply {
+            setText(vehicle.name)
+            hint = "Custom name (e.g. \"My VW CC\")"
+        }
+        val notesField = EditText(this).apply {
+            setText(vehicle.notes)
+            hint = "Notes (optional)"
+        }
+        val yearField = EditText(this).apply {
+            setText(vehicle.year)
+            hint = "Year (optional, e.g. 2014)"
+        }
+        val locked = TextView(this).apply {
+            text = "VIN ${vehicle.vin}\nManufacturer ${vehicle.manufacturer.ifBlank { "—" }}\n" +
+                "These fields come from the OBD scan and cannot be changed."
+            setTextColor(getColor(R.color.muted_dim))
+            textSize = 12f
+            setPadding(0, dp(12), 0, dp(8))
+        }
+        container.addView(nameField)
+        container.addView(yearField)
+        container.addView(notesField)
+        container.addView(locked)
+        AlertDialog.Builder(this)
+            .setTitle("Edit vehicle")
+            .setView(container)
+            .setPositiveButton("Save") { _, _ ->
+                repository.rename(
+                    vehicle.vin,
+                    nameField.text.toString().trim(),
+                    notesField.text.toString().trim(),
+                    yearField.text.toString().trim()
+                )
+                renderVehicles()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showUnsavedNotice() {
+        AlertDialog.Builder(this)
+            .setTitle("No scan yet")
+            .setMessage(
+                "Run a vehicle scan from the home screen so the app can read the VIN. " +
+                    "Once a VIN is recorded, long-press the card to give it a name."
+            )
+            .setPositiveButton("OK", null)
+            .show()
+    }
 }

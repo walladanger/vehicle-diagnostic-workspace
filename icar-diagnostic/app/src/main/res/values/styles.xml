@@ -22,6 +22,17 @@
         <item name="android:windowBackground">@color/canvas</item>
     </style>
 
+    <!-- Translucent overlay theme: the detection screen uses this so the previous screen
+         stays visible behind a dimmed scrim with a centred card on top. -->
+    <style name="Theme.ICarDiagnostic.Overlay" parent="Theme.ICarDiagnostic">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
     <style name="Text.Title" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="android:textColor">@color/ink</item>
         <item name="android:textStyle">bold</item>

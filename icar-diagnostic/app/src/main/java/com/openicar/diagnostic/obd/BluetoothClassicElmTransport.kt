@@ -18,8 +18,11 @@ class BluetoothClassicElmTransport(
     private var output: BufferedOutputStream? = null
     private val device: BluetoothDevice get() = adapter.getRemoteDevice(deviceAddress)
 
+    @Volatile private var droppedSilently = false
+
     override val endpoint: String get() = deviceAddress
-    override val isOpen: Boolean get() = socket?.isConnected == true
+    override val isOpen: Boolean
+        get() = !droppedSilently && socket?.isConnected == true
     override val transportLabel: String get() = "Bluetooth"
 
     override fun open() {
@@ -31,6 +34,7 @@ class BluetoothClassicElmTransport(
                 input = BufferedInputStream(active.inputStream)
                 output = BufferedOutputStream(active.outputStream)
             }
+            droppedSilently = false
             drainStaleBytes()
         } catch (error: Exception) {
             close()
@@ -50,9 +54,19 @@ class BluetoothClassicElmTransport(
             return readUntilPrompt(input!!, timeoutMillis)
         } catch (error: ElmTransportException) {
             throw error
+        } catch (error: java.io.IOException) {
+            // BluetoothSocket.isConnected stays true after the remote drops; explicitly
+            // tear down so the next isOpen check returns false and the caller can reconnect.
+            markDropped(error)
+            throw ElmTransportException("Bluetooth ELM327 link dropped during $command.", error)
         } catch (error: Exception) {
             throw ElmTransportException("Bluetooth ELM327 command failed: $command", error)
         }
+    }
+
+    private fun markDropped(cause: Throwable) {
+        droppedSilently = true
+        runCatching { close() }
     }
 
     override fun drainStaleBytes() {
@@ -92,7 +106,11 @@ class BluetoothClassicElmTransport(
                 continue
             }
             val value = stream.read()
-            if (value < 0 || value.toChar() == '>') return response.toString()
+            if (value < 0) {
+                markDropped(java.io.EOFException("Bluetooth stream closed by remote"))
+                throw ElmTransportException("Bluetooth ELM327 link dropped (remote closed stream).")
+            }
+            if (value.toChar() == '>') return response.toString()
             response.append(value.toChar())
         }
         throw ElmTransportException(

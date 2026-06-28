@@ -11,6 +11,29 @@
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/accent_container"
+        android:orientation="vertical"
+        android:padding="14dp">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Diagnostic tools"
+            android:textColor="@color/on_accent_container"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/pageBlurbText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Send raw OBD / AT commands, switch ECU protocols, monitor bus traffic, and build custom PIDs. Tap a tab below for that tool; tap ⓘ for a longer explanation."
+            android:textColor="@color/on_accent_container"
+            android:textSize="12sp" />
+    </LinearLayout>
+
     <HorizontalScrollView android:layout_width="match_parent" android:layout_height="52dp" android:background="@color/surface" android:scrollbars="none">
         <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal">
             <Button android:id="@+id/terminalTab" android:layout_width="112dp" android:layout_height="match_parent" android:text="Terminal" android:textAllCaps="false" />
@@ -23,7 +46,11 @@
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
             <LinearLayout android:id="@+id/terminalPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Live terminal" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView style="@style/Text.Section" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Live terminal" />
+                    <TextView android:id="@+id/terminalHelp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="6dp" android:text="ⓘ" android:textColor="@color/brand" android:textSize="18sp" />
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Type ELM327 AT commands or OBD PIDs and see the raw reply." android:textColor="@color/muted" android:textSize="12sp" />
                 <TextView android:id="@+id/terminalOutput" android:layout_width="match_parent" android:layout_height="320dp" android:layout_marginTop="8dp" android:background="@drawable/panel_background" android:fontFamily="monospace" android:gravity="bottom|start" android:padding="12dp" android:text="Connect an adapter, then send AT or OBD commands.\n" android:textColor="@color/ink" android:textIsSelectable="true" android:textSize="12sp" />
                 <EditText android:id="@+id/commandInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Command, e.g. 0100 or AT DP" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
@@ -33,7 +60,11 @@
             </LinearLayout>
 
             <LinearLayout android:id="@+id/protocolPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Protocol control" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView style="@style/Text.Section" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Protocol control" />
+                    <TextView android:id="@+id/protocolHelp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="6dp" android:text="ⓘ" android:textColor="@color/brand" android:textSize="18sp" />
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Switch between UDS / KWP2000, change CAN headers, and read manufacturer DIDs." android:textColor="@color/muted" android:textSize="12sp" />
                 <Switch android:id="@+id/udsSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="UDS (ISO 14229) tools enabled" />
                 <Switch android:id="@+id/kwpSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="KWP2000 (ISO 14230) tools enabled" />
                 <EditText android:id="@+id/p2Input" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Timing P2 ms" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
@@ -44,7 +75,11 @@
             </LinearLayout>
 
             <LinearLayout android:id="@+id/monitorPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Message monitor" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView style="@style/Text.Section" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Message monitor" />
+                    <TextView android:id="@+id/monitorHelp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="6dp" android:text="ⓘ" android:textColor="@color/brand" android:textSize="18sp" />
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Passively capture every frame on the CAN bus until you stop." android:textColor="@color/muted" android:textSize="12sp" />
                 <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Uses AT MA on ELM327 adapters. Stop monitoring before returning to normal polling." />
                 <Button android:id="@+id/startMonitorButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Start AT MA capture" />
                 <Button android:id="@+id/stopMonitorButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Stop capture" />
@@ -52,7 +87,11 @@
             </LinearLayout>
 
             <LinearLayout android:id="@+id/pidPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Custom PID builder" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView style="@style/Text.Section" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Custom PID builder" />
+                    <TextView android:id="@+id/pidHelp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="6dp" android:text="ⓘ" android:textColor="@color/brand" android:textSize="18sp" />
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Define your own PID/DID and how to decode it. Saved PIDs appear on the dashboard." android:textColor="@color/muted" android:textSize="12sp" />
                 <EditText android:id="@+id/pidNameInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Name" android:paddingHorizontal="14dp" android:singleLine="true" />
                 <EditText android:id="@+id/pidModeInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Mode, e.g. 01 or 22" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
                 <EditText android:id="@+id/pidCodeInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="PID / DID, e.g. 0C or F190" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />

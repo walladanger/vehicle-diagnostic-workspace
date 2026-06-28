@@ -1,6 +1,7 @@
 package com.openicar.diagnostic.ui
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -50,8 +51,60 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
         findViewById<EditText>(R.id.pidMaxInput).setText("100")
         findViewById<EditText>(R.id.pidBytesInput).setText("1")
         findViewById<Switch>(R.id.udsSwitch).isChecked = true
+        wireHelpDialogs()
         refreshPidList()
         appendTerminal("INFO", "Diagnostic tools ready. Connected=${ObdConnectionManager.isConnected}")
+    }
+
+    private fun wireHelpDialogs() {
+        findViewById<TextView>(R.id.terminalHelp).setOnClickListener {
+            help(
+                "Live terminal",
+                "Use this to talk directly to the OBD adapter. Type an ELM327 AT command (for " +
+                    "example ATZ to reset the dongle, ATDP to display the active protocol) or any " +
+                    "OBD mode/PID like 0100, 010C, 03 (read codes). The reply is the raw text the " +
+                    "adapter returned — exactly what the app sees during normal polling. Helpful for " +
+                    "debugging odd responses or running a one-off query without leaving the app."
+            )
+        }
+        findViewById<TextView>(R.id.protocolHelp).setOnClickListener {
+            help(
+                "Protocol control",
+                "Most cars use either UDS (ISO 14229, modern CAN cars from ~2008+) or KWP2000 " +
+                    "(ISO 14230, older European cars). The CAN header tells the adapter which ECU " +
+                    "to address (7E0 is the engine ECU on most cars; 7E1 is the transmission). " +
+                    "Apply header before sending manufacturer DIDs like F190 (VIN). P2 and P2* set " +
+                    "how long the ECU has to reply before the adapter gives up — usually 50 / 5000."
+            )
+        }
+        findViewById<TextView>(R.id.monitorHelp).setOnClickListener {
+            help(
+                "Message monitor",
+                "Runs the adapter's AT MA (Monitor All) command, which dumps every CAN frame the " +
+                    "bus is broadcasting until you press Stop. Great for spotting which IDs are " +
+                    "active and what data the car sends without being asked. The monitor blocks " +
+                    "ordinary polling while it runs — always stop capture before going back to the " +
+                    "dashboard."
+            )
+        }
+        findViewById<TextView>(R.id.pidHelp).setOnClickListener {
+            help(
+                "Custom PID builder",
+                "Lets you teach the app a PID/DID it does not know natively. Pick a mode (01 for " +
+                    "standard live data, 22 for UDS Data Identifiers), enter the PID code, a unit, " +
+                    "and a formula that converts the response bytes into a number — for example " +
+                    "(A * 256 + B) / 4 for engine RPM. Saved PIDs become available on the dashboard " +
+                    "alongside the built-in metrics."
+            )
+        }
+    }
+
+    private fun help(title: String, body: String) {
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(body)
+            .setPositiveButton("Got it", null)
+            .show()
     }
 
     private fun showPanel(panelId: Int) {

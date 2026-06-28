@@ -36,7 +36,8 @@
             android:screenOrientation="portrait" />
         <activity
             android:name=".ui.VehicleDetectionActivity"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ICarDiagnostic.Overlay" />
         <activity
             android:name=".ui.VehicleDashboardActivity"
             android:screenOrientation="portrait" />
