@@ -97,7 +97,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         dashboardLayout = loadDashboardLayout()
         findViewById<Button>(R.id.homeButton).setOnClickListener { finish() }
         findViewById<Button>(R.id.reconnectButton).setOnClickListener(::openReconnect)
-        findViewById<Button>(R.id.demoButton).setOnClickListener { toggleDemoData() }
+        findViewById<TextView>(R.id.dataModeBadge).setOnClickListener { toggleDemoData() }
         findViewById<Button>(R.id.dashboardTab).setOnClickListener { showDashboard() }
         findViewById<Button>(R.id.reportsTab).setOnClickListener { showReports() }
         findViewById<Button>(R.id.garageTab).setOnClickListener { showGarage() }
@@ -354,7 +354,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             demoEnabled -> "Offline · Demo data"
             else -> "Offline · Dials zeroed"
         }
-        findViewById<Button>(R.id.demoButton).text = if (demoEnabled) "Stop demo" else "Demo"
+        findViewById<TextView>(R.id.dataModeBadge).text = if (demoEnabled) "STOP DEMO" else "DEMO DATA"
         updateProjectVehiclePanel()
         updateStreamButton()
     }

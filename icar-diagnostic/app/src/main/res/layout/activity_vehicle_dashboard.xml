@@ -11,7 +11,6 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Vehicle telemetry" android:textColor="@color/chrome_text" android:textSize="18sp" android:textStyle="bold" />
             <TextView android:id="@+id/connectionText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Offline · Demo data" android:textColor="#F1C27D" android:textSize="11sp" />
         </LinearLayout>
-        <Button android:id="@+id/demoButton" style="@style/ChromeButton" android:minWidth="70dp" android:text="Demo" />
         <ProgressBar
             android:id="@+id/headerConnectionProgress"
             android:layout_width="34dp"
@@ -91,7 +90,7 @@
                     <TextView android:id="@+id/contentTitle" style="@style/Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Live data" />
                     <TextView android:id="@+id/contentDetail" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" />
                 </LinearLayout>
-                <TextView android:id="@+id/dataModeBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/status_warning_background" android:text="DEMO DATA" android:textColor="@color/ink" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:id="@+id/dataModeBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/status_warning_background" android:clickable="true" android:focusable="true" android:text="DEMO DATA" android:textColor="@color/ink" android:textSize="11sp" android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout android:id="@+id/liveContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical">
