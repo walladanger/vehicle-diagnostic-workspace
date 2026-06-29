@@ -4,13 +4,13 @@
     android:layout_height="match_parent"
     android:background="#99000000">
 
-    <!-- Centred card: previous screen stays visible behind the dimmed scrim. -->
+    <!-- Opaque detection card so the dashboard does not bleed through while scanning. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_marginHorizontal="24dp"
-        android:background="@drawable/panel_background"
+        android:background="@drawable/panel_background_opaque"
         android:elevation="12dp"
         android:orientation="vertical"
         android:padding="20dp">
@@ -44,8 +44,8 @@
 
         <com.openicar.diagnostic.ui.widget.NightingaleProgressView
             android:id="@+id/nightingaleProgress"
-            android:layout_width="160dp"
-            android:layout_height="160dp"
+            android:layout_width="220dp"
+            android:layout_height="220dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="14dp" />
 
@@ -83,7 +83,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:background="@drawable/panel_background"
+            android:background="@drawable/panel_background_opaque"
             android:orientation="vertical"
             android:padding="10dp"
             android:visibility="gone">

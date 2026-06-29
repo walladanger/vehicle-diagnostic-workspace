@@ -3,6 +3,7 @@ package com.openicar.diagnostic.ui.widget
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
@@ -34,6 +35,8 @@ class NightingaleProgressView @JvmOverloads constructor(
     private var pendingColor = ContextCompat.getColor(context, R.color.rose_pending)
     private var activeColor = ContextCompat.getColor(context, R.color.rose_active)
     private var completeColor = ContextCompat.getColor(context, R.color.rose_complete)
+    private var stageStartColor = ContextCompat.getColor(context, R.color.rose_stage_start)
+    private var stageEndColor = ContextCompat.getColor(context, R.color.rose_stage_end)
     private var hubColor = ContextCompat.getColor(context, R.color.rose_hub)
 
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -126,11 +129,7 @@ class NightingaleProgressView @JvmOverloads constructor(
                 State.COMPLETE -> maxRadius
             }
             arcRect.set(cx - r, cy - r, cx + r, cy + r)
-            arcPaint.color = when (phase.state) {
-                State.PENDING -> pendingColor
-                State.ACTIVE -> activeColor
-                State.COMPLETE -> completeColor
-            }
+            arcPaint.color = colorForPhase(i, phase.state)
             edgePaint.color = (arcPaint.color and 0x00FFFFFF) or (0x55 shl 24)
             val startAngle = -90f + i * anglePer + gapDeg / 2f
             val sweepAngle = anglePer - gapDeg
@@ -148,5 +147,30 @@ class NightingaleProgressView @JvmOverloads constructor(
         val DEFAULT_BLUETOOTH_PHASES = listOf(
             "Pair", "Wake", "Reset", "Configure", "Probe", "Identify"
         )
+    }
+
+    private fun colorForPhase(index: Int, state: State): Int {
+        return when (state) {
+            State.PENDING -> pendingColor
+            State.ACTIVE -> blendStageColor(index, 0.22f)
+            State.COMPLETE -> blendStageColor(index, 0f)
+        }
+    }
+
+    private fun blendStageColor(index: Int, lightenFraction: Float): Int {
+        val denominator = (phases.size - 1).coerceAtLeast(1)
+        val ratio = index.toFloat() / denominator.toFloat()
+        val base = lerpColor(stageStartColor, stageEndColor, ratio)
+        if (lightenFraction <= 0f) return base
+        return lerpColor(base, Color.WHITE, lightenFraction)
+    }
+
+    private fun lerpColor(from: Int, to: Int, fraction: Float): Int {
+        val clamped = fraction.coerceIn(0f, 1f)
+        val a = Color.alpha(from) + ((Color.alpha(to) - Color.alpha(from)) * clamped).toInt()
+        val r = Color.red(from) + ((Color.red(to) - Color.red(from)) * clamped).toInt()
+        val g = Color.green(from) + ((Color.green(to) - Color.green(from)) * clamped).toInt()
+        val b = Color.blue(from) + ((Color.blue(to) - Color.blue(from)) * clamped).toInt()
+        return Color.argb(a, r, g, b)
     }
 }

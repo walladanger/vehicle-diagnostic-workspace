@@ -22,15 +22,13 @@
         <item name="android:windowBackground">@color/canvas</item>
     </style>
 
-    <!-- Translucent overlay theme: the detection screen uses this so the previous screen
-         stays visible behind a dimmed scrim with a centred card on top. -->
+    <!-- Dedicated detection theme: keeps the adapter detection screen opaque so
+         the dashboard does not show through the modal card. -->
     <style name="Theme.ICarDiagnostic.Overlay" parent="Theme.ICarDiagnostic">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@color/canvas</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:colorBackgroundCacheHint">@null</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@color/canvas</item>
+        <item name="android:navigationBarColor">@color/canvas</item>
     </style>
 
     <style name="Text.Title" parent="TextAppearance.Material3.HeadlineSmall">
@@ -95,7 +93,7 @@
         <item name="android:background">@drawable/button_secondary_background</item>
         <item name="android:paddingLeft">18dp</item>
         <item name="android:paddingRight">18dp</item>
-        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColor">@color/on_brand</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textStyle">bold</item>
         <item name="android:elevation">2dp</item>

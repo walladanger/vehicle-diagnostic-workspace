@@ -47,5 +47,7 @@
     <color name="rose_pending">#CAD4DA</color>
     <color name="rose_active">#5FC9BD</color>
     <color name="rose_complete">#118B7D</color>
+    <color name="rose_stage_start">#8B1E2D</color>
+    <color name="rose_stage_end">#118B7D</color>
     <color name="rose_hub">#FFFFFF</color>
 </resources>

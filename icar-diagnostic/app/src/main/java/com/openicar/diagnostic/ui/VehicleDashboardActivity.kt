@@ -19,11 +19,16 @@ import android.text.style.URLSpan
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.documentfile.provider.DocumentFile
 import com.openicar.diagnostic.AppLogger
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.EcuReferenceTables
@@ -34,6 +39,9 @@ import com.openicar.diagnostic.telemetry.TelemetrySample
 import com.openicar.diagnostic.telemetry.TelemetrySession
 import com.openicar.diagnostic.telemetry.TelemetrySessionCodec
 import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -52,6 +60,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private var playbackVisualization = PlaybackVisualization.LINE
     private var dashboardLayout = DashboardLayout.FULL
     private var pendingExport = ExportType.JSON
+    private var pendingAutoSaveSession: TelemetrySession? = null
 
     private var liveObdData = LiveObdData()
     private var streamEnabled = true
@@ -550,6 +559,68 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                 applyDashboardLayout()
                 dialog.dismiss()
             }
+            .setNeutralButton("Auto-save settings") { _, _ -> showTelemetryAutoSaveSettings() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showTelemetryAutoSaveSettings() {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 8)
+        }
+        val folderText = TextView(this).apply {
+            text = telemetryFolderSummary()
+        }
+        val chooseFolderButton = Button(this).apply {
+            text = "Choose save folder"
+            setOnClickListener { chooseTelemetryFolder() }
+        }
+        val formatGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+        }
+        val jsonButton = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = "JSON"
+        }
+        val csvButton = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = "CSV"
+        }
+        val bothButton = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = "JSON + CSV"
+        }
+        formatGroup.addView(jsonButton)
+        formatGroup.addView(csvButton)
+        formatGroup.addView(bothButton)
+        when (TelemetryFolderPreferences.saveFormat(this)) {
+            TelemetryFolderPreferences.SaveFormat.JSON -> formatGroup.check(jsonButton.id)
+            TelemetryFolderPreferences.SaveFormat.CSV -> formatGroup.check(csvButton.id)
+            TelemetryFolderPreferences.SaveFormat.BOTH -> formatGroup.check(bothButton.id)
+        }
+        val includeGpsBox = CheckBox(this).apply {
+            text = "Include GPS data in saved telemetry"
+            isChecked = TelemetryFolderPreferences.includeGps(this@VehicleDashboardActivity)
+        }
+        container.addView(folderText)
+        container.addView(chooseFolderButton)
+        container.addView(formatGroup)
+        container.addView(includeGpsBox)
+
+        AlertDialog.Builder(this)
+            .setTitle("Telemetry auto-save")
+            .setView(container)
+            .setPositiveButton("Save") { _, _ ->
+                val format = when (formatGroup.checkedRadioButtonId) {
+                    csvButton.id -> TelemetryFolderPreferences.SaveFormat.CSV
+                    bothButton.id -> TelemetryFolderPreferences.SaveFormat.BOTH
+                    else -> TelemetryFolderPreferences.SaveFormat.JSON
+                }
+                TelemetryFolderPreferences.setSaveFormat(this, format)
+                TelemetryFolderPreferences.setIncludeGps(this, includeGpsBox.isChecked)
+                toast("Telemetry auto-save settings updated.")
+            }
             .setNegativeButton("Cancel", null)
             .show()
     }
@@ -703,12 +774,13 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private fun finishRecording(message: String) {
         recording = false
         stopLocationTracking()
-        activeSession = TelemetrySession(
+        val session = TelemetrySession(
             title = "Vehicle telemetry",
             recordedAt = Instant.now().toString(),
             source = if (ObdConnectionManager.isConnected) "adapter" else "demo",
             samples = recordingSamples.toList()
         )
+        activeSession = session
         AppLogger.info("telemetry", "Recording stopped samples=${recordingSamples.size}")
         findViewById<Button>(R.id.recordButton).apply {
             text = "Record live data"
@@ -720,6 +792,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         )
         activeSession?.let(::preparePlayback)
         refreshAnalyticsIfVisible()
+        autoSaveTelemetrySession(session)
         toast("$message: ${recordingSamples.size} samples.")
     }
 
@@ -770,6 +843,37 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         when (requestCode) {
             REQUEST_IMPORT -> importSession(uri)
             REQUEST_EXPORT -> exportSession(uri)
+            REQUEST_TELEMETRY_FOLDER -> handleTelemetryFolder(uri, data.flags)
+        }
+    }
+
+    private fun chooseTelemetryFolder() {
+        startActivityForResult(
+            Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                )
+            },
+            REQUEST_TELEMETRY_FOLDER
+        )
+    }
+
+    private fun handleTelemetryFolder(uri: Uri, flags: Int) {
+        val granted = flags and (
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        contentResolver.takePersistableUriPermission(uri, granted)
+        TelemetryFolderPreferences.set(this, uri)
+        AppLogger.info("telemetry", "Telemetry auto-save folder selected uri=$uri")
+        val pending = pendingAutoSaveSession
+        pendingAutoSaveSession = null
+        if (pending != null) {
+            saveTelemetrySessionToFolder(uri, pending)
+        } else {
+            toast("Telemetry auto-save folder updated.")
         }
     }
 
@@ -794,9 +898,10 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private fun exportSession(uri: Uri) {
         val session = currentExportSession() ?: return
         runCatching {
+            val savedSession = sessionForSavedFile(session)
             val bytes = when (pendingExport) {
-                ExportType.JSON -> TelemetrySessionCodec.encode(session)
-                ExportType.CSV -> TelemetrySessionCodec.encodeCsv(session)
+                ExportType.JSON -> TelemetrySessionCodec.encode(savedSession)
+                ExportType.CSV -> TelemetrySessionCodec.encodeCsv(savedSession)
             }
             contentResolver.openOutputStream(uri, "w")?.use { it.write(bytes) }
                 ?: error("Unable to create telemetry file.")
@@ -807,6 +912,102 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             AppLogger.error("telemetry", "Telemetry export failed", it)
             toast(it.message ?: "Telemetry download failed.")
         }
+    }
+
+    private fun autoSaveTelemetrySession(session: TelemetrySession) {
+        val folderUri = TelemetryFolderPreferences.get(this)
+        if (folderUri == null) {
+            pendingAutoSaveSession = session
+            toast("Choose a telemetry save folder to auto-save recordings.")
+            chooseTelemetryFolder()
+            return
+        }
+        saveTelemetrySessionToFolder(folderUri, session)
+    }
+
+    private fun saveTelemetrySessionToFolder(folderUri: Uri, session: TelemetrySession) {
+        Thread {
+            runCatching {
+                val folder = DocumentFile.fromTreeUri(this, folderUri)
+                    ?: error("The telemetry save folder is unavailable.")
+                val savedSession = sessionForSavedFile(session)
+                val baseName = telemetryFileStem(savedSession)
+                val savedFiles = mutableListOf<String>()
+                when (TelemetryFolderPreferences.saveFormat(this)) {
+                    TelemetryFolderPreferences.SaveFormat.JSON,
+                    TelemetryFolderPreferences.SaveFormat.BOTH -> {
+                        val jsonName = "$baseName.json"
+                        val jsonFile = folder.createFile("application/json", jsonName)
+                            ?: error("Unable to create JSON telemetry file.")
+                        contentResolver.openOutputStream(jsonFile.uri, "w")?.use {
+                            it.write(TelemetrySessionCodec.encode(savedSession))
+                        } ?: error("Unable to write JSON telemetry file.")
+                        savedFiles += jsonFile.name ?: jsonName
+                    }
+                    else -> Unit
+                }
+                when (TelemetryFolderPreferences.saveFormat(this)) {
+                    TelemetryFolderPreferences.SaveFormat.CSV,
+                    TelemetryFolderPreferences.SaveFormat.BOTH -> {
+                        val csvName = "$baseName.csv"
+                        val csvFile = folder.createFile("text/csv", csvName)
+                            ?: error("Unable to create CSV telemetry file.")
+                        contentResolver.openOutputStream(csvFile.uri, "w")?.use {
+                            it.write(TelemetrySessionCodec.encodeCsv(savedSession))
+                        } ?: error("Unable to write CSV telemetry file.")
+                        savedFiles += csvFile.name ?: csvName
+                    }
+                    else -> Unit
+                }
+                savedFiles
+            }.onSuccess { fileNames ->
+                AppLogger.info("telemetry", "Telemetry auto-saved files=${fileNames.joinToString()} samples=${session.samples.size}")
+                runOnUiThread {
+                    val label = if (fileNames.size == 1) fileNames.first() else "${fileNames.size} files"
+                    setText(R.id.recordingStatusText, "Recorded ${session.samples.size} samples  •  Saved to $label")
+                    toast("Telemetry saved: ${fileNames.joinToString()}")
+                }
+            }.onFailure { error ->
+                AppLogger.error("telemetry", "Telemetry auto-save failed", error)
+                runOnUiThread {
+                    toast(error.message ?: "Telemetry auto-save failed.")
+                }
+            }
+        }.start()
+    }
+
+    private fun sessionForSavedFile(session: TelemetrySession): TelemetrySession {
+        if (TelemetryFolderPreferences.includeGps(this)) return session
+        return session.copy(
+            samples = session.samples.map {
+                it.copy(
+                    latitude = null,
+                    longitude = null,
+                    gpsSpeedMetersPerSecond = null,
+                    bearingDegrees = null,
+                    altitudeMeters = null,
+                    gpsAccuracyMeters = null
+                )
+            }
+        )
+    }
+
+    private fun telemetryFileStem(session: TelemetrySession): String {
+        val timestamp = runCatching {
+            TELEMETRY_FILE_FORMAT.format(Instant.parse(session.recordedAt))
+        }.getOrElse {
+            TELEMETRY_FILE_FORMAT.format(Instant.now())
+        }
+        return "telemetry-$timestamp"
+    }
+
+    private fun telemetryFolderSummary(): String {
+        val folderUri = TelemetryFolderPreferences.get(this)
+        val folder = folderUri?.let { DocumentFile.fromTreeUri(this, it) }
+        val folderName = folder?.name ?: "Not selected"
+        val format = TelemetryFolderPreferences.saveFormat(this).name
+        val gps = if (TelemetryFolderPreferences.includeGps(this)) "On" else "Off"
+        return "Folder: $folderName\nFormat: $format\nInclude GPS: $gps"
     }
 
     private fun showDashboard() {
@@ -1095,7 +1296,10 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         private const val REQUEST_IMPORT = 901
         private const val REQUEST_EXPORT = 902
         private const val REQUEST_LOCATION = 903
+        private const val REQUEST_TELEMETRY_FOLDER = 904
         private const val VIEW_PREFERENCES = "live_data_view"
         private const val VIEW_LAYOUT_KEY = "dashboard_layout"
+        private val TELEMETRY_FILE_FORMAT: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.US).withZone(ZoneOffset.UTC)
     }
 }
