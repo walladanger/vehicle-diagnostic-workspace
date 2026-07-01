@@ -9,12 +9,33 @@ class ObdSession(
     private var lastKeepAliveAt = 0L
 
     fun connect(onPhase: (ElmHandshakePhase) -> Unit = {}): ElmAdapterInfo {
-        onPhase(ElmHandshakePhase.PAIR)
-        transport.open()
-        return ElmHandshake(queue, config.ecu, onPhase).initialize().also {
-            initialized = true
-            runKeepAlive(force = true)
+        // Retry the entire connect + handshake up to CONNECT_ATTEMPTS times before giving
+        // up. Cheap ELM327 clones frequently fail their first RFCOMM connect or first ATZ
+        // even when the second/third attempt succeeds cleanly - Car Scanner defaults to
+        // three attempts here for the same reason.
+        var lastFailure: Throwable? = null
+        for (attempt in 1..CONNECT_ATTEMPTS) {
+            val result = runCatching {
+                onPhase(ElmHandshakePhase.PAIR)
+                transport.open()
+                ElmHandshake(queue, config.ecu, onPhase).initialize()
+            }
+            val info = result.getOrNull()
+            if (info != null) {
+                initialized = true
+                runKeepAlive(force = true)
+                return info
+            }
+            lastFailure = result.exceptionOrNull()
+            initialized = false
+            runCatching { transport.close() }
+            if (attempt < CONNECT_ATTEMPTS) {
+                Thread.sleep(CONNECT_RETRY_SETTLE_MS)
+            }
         }
+        throw lastFailure ?: ElmTransportException(
+            "Adapter did not answer after $CONNECT_ATTEMPTS attempts."
+        )
     }
 
     fun readPid(pid: Int, timeoutMillis: Long = 5_000): List<ObdMeasurement> {
@@ -75,5 +96,7 @@ class ObdSession(
 
     companion object {
         private const val KEEP_ALIVE_INTERVAL_MS = 10_000L
+        private const val CONNECT_ATTEMPTS = 3
+        private const val CONNECT_RETRY_SETTLE_MS = 1_200L
     }
 }

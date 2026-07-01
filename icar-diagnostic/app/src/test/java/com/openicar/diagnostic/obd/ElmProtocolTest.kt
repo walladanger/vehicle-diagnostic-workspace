@@ -121,6 +121,35 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun protocolSweepAlwaysRunsWhenAutoFails() {
+        // With ATSP0 (auto) selected, if the initial 0100 comes back NO DATA the
+        // handshake should now iterate ATSP1..ATSP9 before giving up. Previously the
+        // sweep only fired when the user picked a non-auto protocol.
+        val transport = FakeElmTransport(
+            defaultResponse = "OK\r>",
+            responses = mutableMapOf(
+                "ATZ" to "ELM327 v1.5\r>",
+                "0100" to "NO DATA\r>",
+                "ATDP" to "AUTO\r>",
+                "ATRV" to "12.4V\r>"
+            )
+        )
+        runCatching {
+            ElmHandshake(
+                ElmCommandQueue(transport),
+                EcuConnectionSettings(
+                    decodePositiveResponse = true,
+                    tryOtherProtocols = true,
+                    ecuProtocol = 0
+                )
+            ).initialize()
+        }
+        // Expect ATSP1..ATSP9 to all have been attempted after the initial ATSP0 setup.
+        val sweepAttempts = transport.commands.count { it.matches(Regex("^ATSP[1-9]$")) }
+        assertTrue("Expected sweep of protocols 1-9; saw $sweepAttempts", sweepAttempts >= 9)
+    }
+
+    @Test
     fun configuredHandshakeRunsCustomInitialization() {
         val transport = FakeElmTransport(
             defaultResponse = "OK\r>",

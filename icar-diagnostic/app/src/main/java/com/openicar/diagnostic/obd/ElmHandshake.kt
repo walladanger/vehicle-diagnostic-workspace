@@ -100,30 +100,26 @@ class ElmHandshake(
     private fun confirmPositiveResponse(command: String) {
         var lastResponse: ElmResponse? = null
         var lastFailure: Throwable? = null
+
+        // First attempt: use the user-configured protocol as-is (default ATSP0 auto-search).
+        if (probeWithRetry(command) { response -> lastResponse = response }) return
+
+        // Follow-up sweep: if the initial protocol didn't yield a positive response and the
+        // user opted in (default = true), iterate the remaining protocols. This matches
+        // Car Scanner's "Try other protocols if selected protocol fails". Previously the
+        // sweep only ran when the user picked a specific non-auto protocol.
         if (settings.tryOtherProtocols && settings.initializationMode == EcuInitializationMode.DEFAULT) {
-            val protocols = if (settings.ecuProtocol == 0) {
-                listOf(0)
-            } else {
-                listOf(settings.ecuProtocol) + (0..9).filter { it != settings.ecuProtocol }
-            }
-            protocols.forEach { protocol ->
+            val remaining = (0..9).filter { it != settings.ecuProtocol }
+            for (protocol in remaining) {
                 val protocolResponse = runCatching { queue.execute("ATSP$protocol") }
                     .onFailure { lastFailure = it }
-                    .getOrNull() ?: return@forEach
+                    .getOrNull() ?: continue
                 if (protocolResponse.error != null && protocolResponse.error != ElmError.UNKNOWN_COMMAND) {
                     lastResponse = protocolResponse
-                    return@forEach
+                    continue
                 }
-                if (probeWithRetry(command) { response ->
-                        lastResponse = response
-                    }
-                ) return
+                if (probeWithRetry(command) { response -> lastResponse = response }) return
             }
-        } else {
-            if (probeWithRetry(command) { response ->
-                    lastResponse = response
-                }
-            ) return
         }
         val cause = lastResponse?.error?.name
             ?: lastFailure?.message

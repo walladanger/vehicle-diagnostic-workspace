@@ -123,6 +123,7 @@ object ObdConnectionManager {
                 measurement != null -> {
                     pidFailures.remove(pid)
                     pidSkipUntil.remove(pid)
+                    consecutiveNoData = 0
                     next = next.withValue(metric, measurement.value)
                 }
                 failure != null -> {
@@ -132,17 +133,35 @@ object ObdConnectionManager {
                         if (transportFailures >= TRANSPORT_FAIL_BAILOUT) {
                             // Tear down so the dashboard sees a clean disconnect instead of 15
                             // back-to-back exceptions hammering a dead socket.
-                            disconnectInternal()
+                            disconnectInternal(
+                                "The adapter connection dropped. Reconnect when the ignition is on and the OBD-II port is seated."
+                            )
                             return previous
                         }
                     }
                 }
-                else -> markPidFailure(pid, now)
+                else -> {
+                    // measurement == null means the PID returned a NO_DATA / empty payload
+                    // rather than an exception. Track how many of these we're stacking up so
+                    // the app can auto-reconnect after a real bus timeout burst (Car Scanner
+                    // uses the same pattern at threshold 40).
+                    markPidFailure(pid, now)
+                    consecutiveNoData += 1
+                    if (consecutiveNoData >= NO_DATA_RECONNECT_THRESHOLD) {
+                        disconnectInternal(
+                            "The car stopped responding to OBD requests. Turn the ignition off and on, then reconnect."
+                        )
+                        consecutiveNoData = 0
+                        return previous
+                    }
+                }
             }
         }
         runCatching { active.runKeepAlive() }
         next
     }
+
+    @Volatile private var consecutiveNoData = 0
 
     val connectionDropped: Boolean
         get() = lock.withLock { lastDropReason != null }
@@ -162,8 +181,8 @@ object ObdConnectionManager {
             "closed" in message
     }
 
-    private fun disconnectInternal() {
-        dropReason = "The adapter connection dropped. Reconnect when the ignition is on and the OBD-II port is seated."
+    private fun disconnectInternal(reason: String) {
+        dropReason = reason
         session?.close()
         releaseWakeLock()
         session = null
@@ -254,4 +273,5 @@ object ObdConnectionManager {
     private const val PID_FAILURES_BEFORE_SKIP = 2
     private const val PID_SKIP_MILLIS = 30_000L
     private const val TRANSPORT_FAIL_BAILOUT = 3
+    private const val NO_DATA_RECONNECT_THRESHOLD = 40
 }

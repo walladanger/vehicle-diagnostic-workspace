@@ -27,25 +27,51 @@ class BluetoothClassicElmTransport(
 
     override fun open() {
         if (isOpen) return
-        try {
-            adapter.cancelDiscovery()
-            socket = device.createRfcommSocketToServiceRecord(SPP_UUID).also { active ->
+        adapter.cancelDiscovery()
+        val failures = mutableListOf<Throwable>()
+        for (strategy in SOCKET_STRATEGIES) {
+            val attempt = runCatching {
+                val active = strategy.open(device)
                 active.connect()
+                socket = active
                 input = BufferedInputStream(active.inputStream)
                 output = BufferedOutputStream(active.outputStream)
             }
-            droppedSilently = false
-            drainStaleBytes()
-        } catch (error: Exception) {
-            close()
-            throw ElmTransportException("Unable to connect to Bluetooth ELM327 at $endpoint.", error)
+            if (attempt.isSuccess) {
+                droppedSilently = false
+                // Cheap ELM327 clones spew garbage bytes for the first few hundred ms
+                // after the RFCOMM socket connects. Sleep briefly so the drain below
+                // actually catches them.
+                Thread.sleep(POST_CONNECT_WARMUP_MS)
+                drainStaleBytes()
+                return
+            }
+            failures += attempt.exceptionOrNull() ?: RuntimeException(strategy.label)
+            runCatching { socket?.close() }
+            socket = null
+            input = null
+            output = null
         }
+        val summary = failures.joinToString("; ") { it.message ?: it::class.simpleName.orEmpty() }
+        throw ElmTransportException(
+            "Unable to connect to Bluetooth ELM327 at $endpoint. Tried: $summary",
+            failures.lastOrNull()
+        )
+    }
+
+    private interface SocketStrategy {
+        val label: String
+        fun open(device: BluetoothDevice): BluetoothSocket
     }
 
     override fun exchange(command: String, timeoutMillis: Long): String {
         if (!isOpen) open()
         try {
             drainStaleBytes()
+            // Small delay before writing so slow clones don't miss the first byte.
+            // Car Scanner uses ~20 ms for the same reason; the cost during live polling
+            // is negligible and it dramatically reduces "?" / stalled first-command bugs.
+            Thread.sleep(PRE_WRITE_DELAY_MS)
             output!!.apply {
                 write(command.trim().toByteArray(Charsets.US_ASCII))
                 write('\r'.code)
@@ -122,5 +148,35 @@ class BluetoothClassicElmTransport(
     companion object {
         private val SPP_UUID: UUID =
             UUID.fromString("00001101-0000-1000-8000-00805f9b34fb")
+
+        private const val POST_CONNECT_WARMUP_MS = 500L
+        private const val PRE_WRITE_DELAY_MS = 20L
+
+        // Ordered from best-behaved to most-permissive. Some cheap clones don't answer
+        // SDP so the secure path fails; some Android versions reject the reflection
+        // trick. Trying all three matches the "detect bad ELM327 clones" strategy from
+        // Car Scanner.
+        private val SOCKET_STRATEGIES: List<SocketStrategy> = listOf(
+            object : SocketStrategy {
+                override val label = "secure-SDP"
+                override fun open(device: BluetoothDevice): BluetoothSocket =
+                    device.createRfcommSocketToServiceRecord(SPP_UUID)
+            },
+            object : SocketStrategy {
+                override val label = "insecure-SDP"
+                override fun open(device: BluetoothDevice): BluetoothSocket =
+                    device.createInsecureRfcommSocketToServiceRecord(SPP_UUID)
+            },
+            object : SocketStrategy {
+                override val label = "reflection-channel-1"
+                override fun open(device: BluetoothDevice): BluetoothSocket {
+                    val method = device.javaClass.getMethod(
+                        "createRfcommSocket",
+                        Int::class.javaPrimitiveType
+                    )
+                    return method.invoke(device, 1) as BluetoothSocket
+                }
+            }
+        )
     }
 }
