@@ -238,7 +238,7 @@ class VehicleDetectionActivity : InsetAwareActivity() {
         }
         val name = config.classicBluetoothName.ifBlank { "Bluetooth adapter" }
         connect(
-            BluetoothClassicElmTransport(adapter, config.classicBluetoothAddress),
+            BluetoothClassicElmTransport(adapter, config.classicBluetoothAddress, config.advanced),
             "Connecting to $name",
             "Bluetooth Classic to ${config.classicBluetoothAddress}. Make sure the ignition is on."
         )
@@ -316,9 +316,15 @@ class VehicleDetectionActivity : InsetAwareActivity() {
             return
         }
         connect(
-            UsbElmTransport(this, deviceName, config.usbBaudRate),
+            UsbElmTransport(this, deviceName, config.usbBaudRate, ::persistDetectedBaud),
             "Connecting to ${config.usbDeviceLabel.ifBlank { "USB adapter" }}"
         )
+    }
+
+    private fun persistDetectedBaud(baud: Int) {
+        val current = ObdConnectionPreferences.load(this)
+        ObdConnectionPreferences.save(this, current.copy(usbBaudRate = baud))
+        AppLogger.info("connection", "USB baud auto-detected baud=$baud")
     }
 
     private fun connectBlocking(transport: ElmTransport): ConnectionResult {
@@ -361,8 +367,9 @@ class VehicleDetectionActivity : InsetAwareActivity() {
         if (address.isBlank() || !hasBluetoothPermissions()) return null
         val adapter = bluetoothAdapter ?: return null
         if (!adapter.isEnabled) return null
+        val advanced = ObdConnectionPreferences.load(this).advanced
         return runCatching {
-            connectBlocking(BluetoothClassicElmTransport(adapter, address))
+            connectBlocking(BluetoothClassicElmTransport(adapter, address, advanced))
         }.getOrNull()
     }
 
@@ -372,7 +379,7 @@ class VehicleDetectionActivity : InsetAwareActivity() {
         val device = usbManager.deviceList.values.firstOrNull { it.deviceName == resolved } ?: return null
         if (!usbManager.hasPermission(device)) return null
         return runCatching {
-            connectBlocking(UsbElmTransport(this, resolved, baudRate))
+            connectBlocking(UsbElmTransport(this, resolved, baudRate, ::persistDetectedBaud))
         }.getOrNull()
     }
 

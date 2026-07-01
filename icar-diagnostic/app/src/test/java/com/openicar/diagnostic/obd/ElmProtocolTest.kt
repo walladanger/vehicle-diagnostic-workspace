@@ -121,6 +121,43 @@ class ElmProtocolTest {
     }
 
     @Test
+    fun handshakeUsesConfiguredCheckTimeout() {
+        val transport = TimeoutRecordingTransport(
+            mutableMapOf(
+                "ATZ" to "ELM327 v1.5\r>",
+                "0100" to "41 00 BE 1F A8 13\r>",
+                "ATDP" to "AUTO\r>",
+                "ATRV" to "12.4V\r>"
+            )
+        )
+        ElmHandshake(
+            ElmCommandQueue(transport),
+            EcuConnectionSettings(decodePositiveResponse = true, tryOtherProtocols = false),
+            checkTimeoutMillis = 7_000L
+        ).initialize()
+        assertEquals(7_000L, transport.timeouts["0100"])
+    }
+
+    @Test
+    fun sessionRetriesConnectAccordingToAdvancedSettings() {
+        val transport = FailingOpenTransport()
+        val config = ObdConnectionConfig.default().copy(
+            advanced = AdvancedElmSettings(connectAttempts = 2)
+        )
+        runCatching { ObdSession(transport, config).connect() }
+        assertEquals(2, transport.openCalls)
+    }
+
+    @Test
+    fun cloneDetectionTogglesSocketStrategyList() {
+        assertEquals(
+            listOf("secure-SDP", "insecure-SDP", "reflection-channel-1"),
+            BluetoothClassicElmTransport.strategyLabelsFor(true)
+        )
+        assertEquals(listOf("secure-SDP"), BluetoothClassicElmTransport.strategyLabelsFor(false))
+    }
+
+    @Test
     fun protocolSweepAlwaysRunsWhenAutoFails() {
         // With ATSP0 (auto) selected, if the initial 0100 comes back NO DATA the
         // handshake should now iterate ATSP1..ATSP9 before giving up. Previously the
@@ -291,6 +328,33 @@ private class BlockingTransport : ElmTransport {
         synchronized(this) { concurrent -= 1 }
         return "OK\r>"
     }
+    override fun close() = Unit
+}
+
+private class TimeoutRecordingTransport(
+    private val responses: MutableMap<String, String>
+) : ElmTransport {
+    val timeouts = mutableMapOf<String, Long>()
+    override val endpoint = "timeout-recorder"
+    override var isOpen = true
+    override fun open() = Unit
+    override fun exchange(command: String, timeoutMillis: Long): String {
+        timeouts[command] = timeoutMillis
+        return responses[command] ?: "OK\r>"
+    }
+    override fun close() = Unit
+}
+
+private class FailingOpenTransport : ElmTransport {
+    var openCalls = 0
+    override val endpoint = "failing-open"
+    override val isOpen = false
+    override fun open() {
+        openCalls += 1
+        throw ElmTransportException("refused")
+    }
+    override fun exchange(command: String, timeoutMillis: Long): String =
+        throw ElmTransportException("not open")
     override fun close() = Unit
 }
 

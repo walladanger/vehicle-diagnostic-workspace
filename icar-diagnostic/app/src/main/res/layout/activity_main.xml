@@ -187,6 +187,32 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Connection mode selector: single source of truth is ObdConnectionConfig.mode,
+             same value the Adapter settings page edits. -->
+        <TextView
+            style="@style/Text.Meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="CONNECTION" />
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:scrollbars="none">
+            <LinearLayout
+                android:id="@+id/connectionModeRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button android:id="@+id/modeAutomaticButton" style="@style/ConnectionModeChip" android:text="Automatic" />
+                <Button android:id="@+id/modeWifiButton" style="@style/ConnectionModeChip" android:text="Wi-Fi" />
+                <Button android:id="@+id/modeUsbButton" style="@style/ConnectionModeChip" android:text="USB" />
+                <Button android:id="@+id/modeBluetoothButton" style="@style/ConnectionModeChip" android:text="Bluetooth" />
+                <Button android:id="@+id/modeBleButton" style="@style/ConnectionModeChip" android:text="Bluetooth LE" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
         <LinearLayout
             android:id="@+id/liveDashboardCard"
             style="@style/HomeTile"

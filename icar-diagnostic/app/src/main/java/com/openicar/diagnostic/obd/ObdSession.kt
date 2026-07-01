@@ -9,16 +9,17 @@ class ObdSession(
     private var lastKeepAliveAt = 0L
 
     fun connect(onPhase: (ElmHandshakePhase) -> Unit = {}): ElmAdapterInfo {
-        // Retry the entire connect + handshake up to CONNECT_ATTEMPTS times before giving
-        // up. Cheap ELM327 clones frequently fail their first RFCOMM connect or first ATZ
-        // even when the second/third attempt succeeds cleanly - Car Scanner defaults to
-        // three attempts here for the same reason.
+        // Retry the entire connect + handshake before giving up. Cheap ELM327 clones
+        // frequently fail their first RFCOMM connect or first ATZ even when the second
+        // or third attempt succeeds cleanly - Car Scanner defaults to three attempts.
+        val attempts = config.advanced.connectAttempts.coerceIn(1, 10)
+        val checkTimeoutMillis = config.advanced.ioTimeoutSeconds.coerceIn(5, 60) * 1_000L
         var lastFailure: Throwable? = null
-        for (attempt in 1..CONNECT_ATTEMPTS) {
+        for (attempt in 1..attempts) {
             val result = runCatching {
                 onPhase(ElmHandshakePhase.PAIR)
                 transport.open()
-                ElmHandshake(queue, config.ecu, onPhase).initialize()
+                ElmHandshake(queue, config.ecu, checkTimeoutMillis, onPhase).initialize()
             }
             val info = result.getOrNull()
             if (info != null) {
@@ -29,12 +30,12 @@ class ObdSession(
             lastFailure = result.exceptionOrNull()
             initialized = false
             runCatching { transport.close() }
-            if (attempt < CONNECT_ATTEMPTS) {
+            if (attempt < attempts) {
                 Thread.sleep(CONNECT_RETRY_SETTLE_MS)
             }
         }
         throw lastFailure ?: ElmTransportException(
-            "Adapter did not answer after $CONNECT_ATTEMPTS attempts."
+            "Adapter did not answer after $attempts attempts."
         )
     }
 
@@ -96,7 +97,6 @@ class ObdSession(
 
     companion object {
         private const val KEEP_ALIVE_INTERVAL_MS = 10_000L
-        private const val CONNECT_ATTEMPTS = 3
         private const val CONNECT_RETRY_SETTLE_MS = 1_200L
     }
 }

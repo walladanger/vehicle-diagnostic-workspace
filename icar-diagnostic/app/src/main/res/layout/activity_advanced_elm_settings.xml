@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas"
+    android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:background="@color/chrome" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="14dp">
+        <Button android:id="@+id/backButton" style="@style/ChromeButton" android:minWidth="72dp" android:text="‹ Back" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Advanced ELM327 settings" android:textColor="@color/chrome_text" android:textSize="18sp" android:textStyle="bold" />
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/warning_surface"
+                android:padding="12dp"
+                android:text="These settings change low-level adapter behavior. Wrong values can stop the adapter connecting. When in doubt, use Reset to defaults."
+                android:textColor="@color/ink"
+                android:textSize="13sp" />
+
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Connection retries" />
+            <TextView android:id="@+id/attemptsHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="How many times the full connect + handshake is retried. Default 3. Tap for details." />
+            <EditText android:id="@+id/connectAttemptsInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Number of attempts to connect (1-10)" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Timing" />
+            <TextView android:id="@+id/writeDelayHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Pause before each command write. Default 20 ms. Tap for details." />
+            <EditText android:id="@+id/writeDelayInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Delay before sending data to ELM, ms (0-500)" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+            <Switch android:id="@+id/initWithoutDelaySwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Initialize adapter without delay" />
+            <TextView android:id="@+id/initDelayHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Skips the 500 ms warm-up after the Bluetooth socket opens. Tap for details." />
+            <TextView android:id="@+id/ioTimeoutHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="How long to wait for the connection check reply. Default 15 s. Tap for details." />
+            <EditText android:id="@+id/ioTimeoutInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="I/O timeout, seconds (5-60)" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Recovery" />
+            <TextView android:id="@+id/noDataHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Consecutive empty replies before the app auto-reconnects. Default 40. Tap for details." />
+            <EditText android:id="@+id/noDataThresholdInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="'NO DATA' responses threshold (5-500)" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Compatibility" />
+            <Switch android:id="@+id/detectClonesSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Detect bad ELM327 clones" />
+            <TextView android:id="@+id/clonesHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tries fallback Bluetooth socket modes for non-standard adapters. Default on. Tap for details." />
+
+            <Button android:id="@+id/saveButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="18dp" android:text="Save advanced settings" />
+            <Button android:id="@+id/resetButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Reset to defaults" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

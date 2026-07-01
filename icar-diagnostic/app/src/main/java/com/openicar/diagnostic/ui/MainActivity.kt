@@ -6,7 +6,10 @@ import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
+import com.openicar.diagnostic.AppLogger
 import com.openicar.diagnostic.R
+import com.openicar.diagnostic.obd.ObdConnectionMode
 import com.openicar.diagnostic.obd.ObdConnectionPreferences
 
 class MainActivity : InsetAwareActivity() {
@@ -60,7 +63,56 @@ class MainActivity : InsetAwareActivity() {
         findViewById<View>(R.id.settingsCard).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        wireConnectionModeRow()
         maybeConnectOnLaunch()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Reflect changes made on the Adapter settings page while we were away.
+        highlightConnectionMode(ObdConnectionPreferences.load(this).mode)
+    }
+
+    private val modeButtons: Map<Int, ObdConnectionMode> = mapOf(
+        R.id.modeAutomaticButton to ObdConnectionMode.AUTOMATIC,
+        R.id.modeWifiButton to ObdConnectionMode.WIFI,
+        R.id.modeUsbButton to ObdConnectionMode.USB,
+        R.id.modeBluetoothButton to ObdConnectionMode.BLUETOOTH,
+        R.id.modeBleButton to ObdConnectionMode.BLUETOOTH_LE
+    )
+
+    private fun wireConnectionModeRow() {
+        modeButtons.forEach { (id, mode) ->
+            findViewById<Button>(id).setOnClickListener {
+                val current = ObdConnectionPreferences.load(this)
+                ObdConnectionPreferences.save(this, current.copy(mode = mode))
+                highlightConnectionMode(mode)
+                AppLogger.info("settings", "Connection mode set from home mode=$mode")
+                Toast.makeText(this, "Connection mode: ${label(mode)}", Toast.LENGTH_SHORT).show()
+            }
+        }
+        highlightConnectionMode(ObdConnectionPreferences.load(this).mode)
+    }
+
+    private fun highlightConnectionMode(active: ObdConnectionMode) {
+        modeButtons.forEach { (id, mode) ->
+            val button = findViewById<Button>(id)
+            if (mode == active) {
+                button.setBackgroundResource(R.drawable.button_primary_background)
+                button.setTextColor(getColor(R.color.on_brand))
+            } else {
+                button.setBackgroundResource(R.drawable.button_outline_background)
+                button.setTextColor(getColor(R.color.ink))
+            }
+        }
+    }
+
+    private fun label(mode: ObdConnectionMode): String = when (mode) {
+        ObdConnectionMode.AUTOMATIC -> "Automatic"
+        ObdConnectionMode.WIFI -> "Wi-Fi"
+        ObdConnectionMode.USB -> "USB"
+        ObdConnectionMode.BLUETOOTH -> "Bluetooth"
+        ObdConnectionMode.BLUETOOTH_LE -> "Bluetooth LE"
     }
 
     private fun maybeConnectOnLaunch() {

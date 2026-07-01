@@ -10,6 +10,20 @@ enum class ElmAdaptiveTiming(val command: String, val label: String) {
     AUTO_2("ATAT2", "Automatically #2")
 }
 
+/**
+ * Low-level adapter knobs matching the Car Scanner "Advanced ELM327 settings" page.
+ * Defaults mirror the previously hardcoded engine constants; every consumer takes
+ * these with defaults so old call sites and tests keep compiling.
+ */
+data class AdvancedElmSettings(
+    val connectAttempts: Int = 3,
+    val preWriteDelayMs: Int = 20,
+    val initializeWithoutDelay: Boolean = false,
+    val noDataReconnectThreshold: Int = 40,
+    val ioTimeoutSeconds: Int = 15,
+    val detectBadClones: Boolean = true
+)
+
 data class ObdConnectionConfig(
     val mode: ObdConnectionMode,
     val wifiHost: String,
@@ -18,14 +32,16 @@ data class ObdConnectionConfig(
     val classicBluetoothName: String = "",
     val usbDeviceName: String = "",
     val usbDeviceLabel: String = "",
-    val usbBaudRate: Int = 115200,
+    val usbBaudRate: Int = 0, // 0 = auto-detect baud on connect
+
     val connectOnLaunch: Boolean = true,
     val openDashboardAfterConnect: Boolean = true,
     val workInBackground: Boolean = true,
     val requestSleepLock: Boolean = false,
     val showConnectionNotification: Boolean = false,
     val reconnectMinutes: Int = 25,
-    val ecu: EcuConnectionSettings = EcuConnectionSettings()
+    val ecu: EcuConnectionSettings = EcuConnectionSettings(),
+    val advanced: AdvancedElmSettings = AdvancedElmSettings()
 ) {
     companion object {
         fun default() = ObdConnectionConfig(
@@ -92,6 +108,12 @@ object ObdConnectionPreferences {
     private const val KEY_TRY_OTHER_PROTOCOLS = "try_other_protocols"
     private const val KEY_ADAPTIVE_TIMING = "adaptive_timing"
     private const val KEY_ATST_TIMEOUT = "atst_timeout"
+    private const val KEY_ADV_CONNECT_ATTEMPTS = "adv_connect_attempts"
+    private const val KEY_ADV_PRE_WRITE_DELAY_MS = "adv_pre_write_delay_ms"
+    private const val KEY_ADV_INIT_WITHOUT_DELAY = "adv_init_without_delay"
+    private const val KEY_ADV_NO_DATA_THRESHOLD = "adv_no_data_threshold"
+    private const val KEY_ADV_IO_TIMEOUT_SEC = "adv_io_timeout_sec"
+    private const val KEY_ADV_DETECT_BAD_CLONES = "adv_detect_bad_clones"
 
     fun load(context: Context): ObdConnectionConfig {
         val preferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -118,7 +140,7 @@ object ObdConnectionPreferences {
             classicBluetoothName = preferences.getString(KEY_CLASSIC_BT_NAME, "") ?: "",
             usbDeviceName = preferences.getString(KEY_USB_DEVICE_NAME, "") ?: "",
             usbDeviceLabel = preferences.getString(KEY_USB_DEVICE_LABEL, "") ?: "",
-            usbBaudRate = preferences.getInt(KEY_USB_BAUD_RATE, 115200),
+            usbBaudRate = preferences.getInt(KEY_USB_BAUD_RATE, 0),
             connectOnLaunch = preferences.getBoolean(KEY_CONNECT_ON_LAUNCH, true),
             openDashboardAfterConnect = preferences.getBoolean(KEY_OPEN_DASHBOARD_AFTER_CONNECT, true),
             workInBackground = preferences.getBoolean(KEY_WORK_IN_BACKGROUND, true),
@@ -142,6 +164,14 @@ object ObdConnectionPreferences {
                 tryOtherProtocols = preferences.getBoolean(KEY_TRY_OTHER_PROTOCOLS, true),
                 adaptiveTiming = timing,
                 atstTimeoutHex = preferences.getString(KEY_ATST_TIMEOUT, "64") ?: "64"
+            ),
+            advanced = AdvancedElmSettings(
+                connectAttempts = preferences.getInt(KEY_ADV_CONNECT_ATTEMPTS, 3),
+                preWriteDelayMs = preferences.getInt(KEY_ADV_PRE_WRITE_DELAY_MS, 20),
+                initializeWithoutDelay = preferences.getBoolean(KEY_ADV_INIT_WITHOUT_DELAY, false),
+                noDataReconnectThreshold = preferences.getInt(KEY_ADV_NO_DATA_THRESHOLD, 40),
+                ioTimeoutSeconds = preferences.getInt(KEY_ADV_IO_TIMEOUT_SEC, 15),
+                detectBadClones = preferences.getBoolean(KEY_ADV_DETECT_BAD_CLONES, true)
             )
         )
     }
@@ -175,6 +205,12 @@ object ObdConnectionPreferences {
             .putBoolean(KEY_TRY_OTHER_PROTOCOLS, config.ecu.tryOtherProtocols)
             .putString(KEY_ADAPTIVE_TIMING, config.ecu.adaptiveTiming.name)
             .putString(KEY_ATST_TIMEOUT, config.ecu.atstTimeoutHex)
+            .putInt(KEY_ADV_CONNECT_ATTEMPTS, config.advanced.connectAttempts)
+            .putInt(KEY_ADV_PRE_WRITE_DELAY_MS, config.advanced.preWriteDelayMs)
+            .putBoolean(KEY_ADV_INIT_WITHOUT_DELAY, config.advanced.initializeWithoutDelay)
+            .putInt(KEY_ADV_NO_DATA_THRESHOLD, config.advanced.noDataReconnectThreshold)
+            .putInt(KEY_ADV_IO_TIMEOUT_SEC, config.advanced.ioTimeoutSeconds)
+            .putBoolean(KEY_ADV_DETECT_BAD_CLONES, config.advanced.detectBadClones)
             .apply()
     }
 

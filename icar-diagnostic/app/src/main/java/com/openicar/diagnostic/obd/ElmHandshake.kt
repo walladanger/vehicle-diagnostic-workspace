@@ -14,6 +14,7 @@ class ElmHandshake(
     private val settings: EcuConnectionSettings = EcuConnectionSettings(
         decodePositiveResponse = false
     ),
+    private val checkTimeoutMillis: Long = CHECK_TIMEOUT_MS,
     private val onPhase: (ElmHandshakePhase) -> Unit = {}
 ) {
     fun initialize(maxResetAttempts: Int = 3): ElmAdapterInfo {
@@ -136,7 +137,7 @@ class ElmHandshake(
         observe: (ElmResponse) -> Unit
     ): Boolean {
         for (attempt in 0 until CHECK_ATTEMPTS) {
-            val response = runCatching { queue.execute(command, CHECK_TIMEOUT_MS) }.getOrNull()
+            val response = runCatching { queue.execute(command, checkTimeoutMillis) }.getOrNull()
             if (response != null) {
                 observe(response)
                 if (response.isPositiveDataResponse()) return true

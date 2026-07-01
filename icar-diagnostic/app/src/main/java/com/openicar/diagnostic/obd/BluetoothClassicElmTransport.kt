@@ -11,7 +11,8 @@ import java.util.UUID
 @SuppressLint("MissingPermission")
 class BluetoothClassicElmTransport(
     private val adapter: BluetoothAdapter,
-    private val deviceAddress: String
+    private val deviceAddress: String,
+    private val advanced: AdvancedElmSettings = AdvancedElmSettings()
 ) : ElmTransport {
     private var socket: BluetoothSocket? = null
     private var input: BufferedInputStream? = null
@@ -29,7 +30,7 @@ class BluetoothClassicElmTransport(
         if (isOpen) return
         adapter.cancelDiscovery()
         val failures = mutableListOf<Throwable>()
-        for (strategy in SOCKET_STRATEGIES) {
+        for (strategy in strategiesFor(advanced.detectBadClones)) {
             val attempt = runCatching {
                 val active = strategy.open(device)
                 active.connect()
@@ -42,7 +43,9 @@ class BluetoothClassicElmTransport(
                 // Cheap ELM327 clones spew garbage bytes for the first few hundred ms
                 // after the RFCOMM socket connects. Sleep briefly so the drain below
                 // actually catches them.
-                Thread.sleep(POST_CONNECT_WARMUP_MS)
+                if (!advanced.initializeWithoutDelay) {
+                    Thread.sleep(POST_CONNECT_WARMUP_MS)
+                }
                 drainStaleBytes()
                 return
             }
@@ -59,7 +62,7 @@ class BluetoothClassicElmTransport(
         )
     }
 
-    private interface SocketStrategy {
+    internal interface SocketStrategy {
         val label: String
         fun open(device: BluetoothDevice): BluetoothSocket
     }
@@ -71,7 +74,8 @@ class BluetoothClassicElmTransport(
             // Small delay before writing so slow clones don't miss the first byte.
             // Car Scanner uses ~20 ms for the same reason; the cost during live polling
             // is negligible and it dramatically reduces "?" / stalled first-command bugs.
-            Thread.sleep(PRE_WRITE_DELAY_MS)
+            val delay = advanced.preWriteDelayMs.coerceIn(0, 500).toLong()
+            if (delay > 0) Thread.sleep(delay)
             output!!.apply {
                 write(command.trim().toByteArray(Charsets.US_ASCII))
                 write('\r'.code)
@@ -151,6 +155,14 @@ class BluetoothClassicElmTransport(
 
         private const val POST_CONNECT_WARMUP_MS = 500L
         private const val PRE_WRITE_DELAY_MS = 20L
+
+        /** Ordered strategy list; secure-only when clone detection is disabled. */
+        internal fun strategiesFor(detectBadClones: Boolean): List<SocketStrategy> =
+            if (detectBadClones) SOCKET_STRATEGIES else SOCKET_STRATEGIES.take(1)
+
+        /** Pure helper so JVM unit tests can assert strategy selection without Bluetooth. */
+        fun strategyLabelsFor(detectBadClones: Boolean): List<String> =
+            strategiesFor(detectBadClones).map { it.label }
 
         // Ordered from best-behaved to most-permissive. Some cheap clones don't answer
         // SDP so the secure path fails; some Android versions reject the reflection

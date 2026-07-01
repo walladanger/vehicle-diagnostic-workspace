@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas"
+    android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:background="@color/chrome" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="14dp">
+        <Button android:id="@+id/backButton" style="@style/ChromeButton" android:minWidth="72dp" android:text="‹ Back" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Account and security" android:textColor="@color/chrome_text" android:textSize="18sp" android:textStyle="bold" />
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Account" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/panel_background" android:orientation="vertical">
+                <TextView android:id="@+id/displayNameText" style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/usernameText" style="@style/Text.Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+            </LinearLayout>
+
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Security and safety" />
+            <Switch
+                android:id="@+id/requirePinSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="Require PIN whenever the app opens" />
+            <Switch
+                android:id="@+id/safetyConfirmationSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="Require confirmation before diagnostic procedures" />
+
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Region" />
+            <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Used only as a fallback data preference when the vehicle cannot be detected automatically." />
+            <Spinner
+                android:id="@+id/regionSpinner"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/service_item_background" />
+
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Change PIN" />
+            <EditText android:id="@+id/newPinInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="New PIN" android:inputType="numberPassword" android:maxLength="12" android:paddingHorizontal="14dp" />
+            <EditText android:id="@+id/confirmPinInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Confirm new PIN" android:inputType="numberPassword" android:maxLength="12" android:paddingHorizontal="14dp" />
+            <Button android:id="@+id/updatePinButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Update PIN" />
+
+            <Button android:id="@+id/signOutButton" style="@style/ActionButton.Destructive" android:layout_width="match_parent" android:layout_marginTop="24dp" android:text="Sign out" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

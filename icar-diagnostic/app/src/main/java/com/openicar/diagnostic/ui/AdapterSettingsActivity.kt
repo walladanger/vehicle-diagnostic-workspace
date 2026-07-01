@@ -25,7 +25,6 @@ import android.widget.Toast
 import com.openicar.diagnostic.AppLogger
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.EcuSettingsValidator
-import com.openicar.diagnostic.obd.ElmAdapterLog
 import com.openicar.diagnostic.obd.ObdConfigCodec
 import com.openicar.diagnostic.obd.ObdConnectionConfig
 import com.openicar.diagnostic.obd.ObdConnectionMode
@@ -50,7 +49,8 @@ class AdapterSettingsActivity : InsetAwareActivity() {
     )
     private var classicChoices = listOf(ClassicDeviceChoice("No paired Bluetooth adapter selected", ""))
     private var usbChoices = listOf(UsbDeviceChoice("No USB serial adapter detected", ""))
-    private val baudRates = listOf(9600, 38400, 115200, 500000)
+    // 0 = automatic baud detection (probe common ELM327 rates on connect).
+    private val baudRates = listOf(0, 9600, 38400, 115200, 500000)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,16 +58,9 @@ class AdapterSettingsActivity : InsetAwareActivity() {
         AppLogger.info("screen", "Adapter settings opened")
 
         findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
-        findViewById<Button>(R.id.ecuSettingsButton).setOnClickListener {
-            startActivity(Intent(this, EcuConnectionSettingsActivity::class.java))
-        }
-        findViewById<Button>(R.id.elmErrorsButton).setOnClickListener {
-            startActivity(Intent(this, ElmErrorsActivity::class.java))
-        }
         findViewById<Button>(R.id.batteryOptimizationButton).setOnClickListener {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
-        findViewById<Button>(R.id.exportLogButton).setOnClickListener { exportLog() }
         findViewById<Button>(R.id.loadConfigButton).setOnClickListener { loadConfigFile() }
         findViewById<Button>(R.id.saveConfigButton).setOnClickListener { saveConfigFile() }
         findViewById<Button>(R.id.saveButton).setOnClickListener { save() }
@@ -82,7 +75,7 @@ class AdapterSettingsActivity : InsetAwareActivity() {
         findViewById<Spinner>(R.id.usbBaudSpinner).adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
-            baudRates.map { "$it baud" }
+            baudRates.map { if (it == 0) "Auto (recommended)" else "$it baud" }
         )
         findViewById<Button>(R.id.refreshUsbButton).setOnClickListener {
             loadUsbDevices()
@@ -178,7 +171,7 @@ class AdapterSettingsActivity : InsetAwareActivity() {
             usbChoices.indexOfFirst { it.deviceName == config.usbDeviceName }.coerceAtLeast(0)
         )
         findViewById<Spinner>(R.id.usbBaudSpinner).setSelection(
-            baudRates.indexOf(config.usbBaudRate).coerceAtLeast(baudRates.indexOf(115200))
+            baudRates.indexOf(config.usbBaudRate).coerceAtLeast(0)
         )
         findViewById<TextView>(R.id.classicBluetoothNote).visibility = View.GONE
     }
@@ -210,7 +203,8 @@ class AdapterSettingsActivity : InsetAwareActivity() {
             requestSleepLock = findViewById<Switch>(R.id.sleepLockSwitch).isChecked,
             showConnectionNotification = findViewById<Switch>(R.id.notificationSwitch).isChecked,
             reconnectMinutes = reconnectMinutes,
-            ecu = current.ecu
+            ecu = current.ecu,
+            advanced = current.advanced
         )
         val error = EcuSettingsValidator.validate(next)
         if (error != null) {
@@ -268,16 +262,6 @@ class AdapterSettingsActivity : InsetAwareActivity() {
         }
     }
 
-    private fun exportLog() {
-        startActivityForResult(
-            Intent(Intent.ACTION_CREATE_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("text/plain")
-                .putExtra(Intent.EXTRA_TITLE, "adapter-log.txt"),
-            REQUEST_EXPORT_LOG
-        )
-    }
-
     private fun saveConfigFile() {
         save()
         startActivityForResult(
@@ -300,26 +284,10 @@ class AdapterSettingsActivity : InsetAwareActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_EXPORT_LOG && resultCode == Activity.RESULT_OK) {
-            data?.data?.let(::writeLog)
-        } else if (requestCode == REQUEST_EXPORT_CONFIG && resultCode == Activity.RESULT_OK) {
+        if (requestCode == REQUEST_EXPORT_CONFIG && resultCode == Activity.RESULT_OK) {
             data?.data?.let(::writeConfig)
         } else if (requestCode == REQUEST_IMPORT_CONFIG && resultCode == Activity.RESULT_OK) {
             data?.data?.let(::readConfig)
-        }
-    }
-
-    private fun writeLog(uri: Uri) {
-        runCatching {
-            contentResolver.openOutputStream(uri)?.use { stream ->
-                stream.write(ElmAdapterLog.exportText().toByteArray(Charsets.UTF_8))
-            } ?: error("Unable to open log file.")
-        }.onSuccess {
-            AppLogger.info("settings", "Adapter log exported")
-            toast("Adapter log exported.")
-        }.onFailure {
-            AppLogger.error("settings", "Adapter log export failed", it)
-            toast(it.message ?: "Unable to export log.")
         }
     }
 
@@ -360,7 +328,6 @@ class AdapterSettingsActivity : InsetAwareActivity() {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     companion object {
-        private const val REQUEST_EXPORT_LOG = 771
         private const val REQUEST_BLUETOOTH_CONNECT = 772
         private const val REQUEST_POST_NOTIFICATIONS = 773
         private const val REQUEST_USB_PERMISSION = 774

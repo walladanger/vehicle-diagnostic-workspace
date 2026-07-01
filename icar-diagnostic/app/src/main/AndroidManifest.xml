@@ -39,6 +39,15 @@
             android:screenOrientation="portrait"
             android:theme="@style/Theme.ICarDiagnostic.Overlay" />
         <activity
+            android:name=".ui.AdvancedElmSettingsActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.LogsTroubleshootingActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.AccountSecurityActivity"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".ui.VehicleDashboardActivity"
             android:screenOrientation="portrait" />
         <activity

@@ -6,10 +6,19 @@ object EcuSettingsValidator {
         if (config.wifiHost.isBlank()) return "Wi-Fi host is required."
         if (config.wifiPort !in 1..65535) return "Wi-Fi port must be 1-65535."
         if (config.reconnectMinutes < 0) return "Reconnect minutes cannot be negative."
-        if (config.usbBaudRate !in setOf(9600, 38400, 115200, 500000)) {
-            return "USB baud rate must be 9600, 38400, 115200, or 500000."
+        if (config.usbBaudRate !in setOf(0, 9600, 38400, 115200, 500000)) {
+            return "USB baud rate must be Auto (0), 9600, 38400, 115200, or 500000."
         }
+        validateAdvanced(config.advanced)?.let { return it }
         return validateEcu(ecu)
+    }
+
+    fun validateAdvanced(advanced: AdvancedElmSettings): String? {
+        if (advanced.connectAttempts !in 1..10) return "Connect attempts must be 1-10."
+        if (advanced.preWriteDelayMs !in 0..500) return "ELM write delay must be 0-500 ms."
+        if (advanced.noDataReconnectThreshold !in 5..500) return "NO DATA threshold must be 5-500."
+        if (advanced.ioTimeoutSeconds !in 5..60) return "I/O timeout must be 5-60 seconds."
+        return null
     }
 
     fun validateEcu(ecu: EcuConnectionSettings): String? {

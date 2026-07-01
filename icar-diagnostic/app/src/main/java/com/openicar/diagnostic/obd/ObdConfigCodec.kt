@@ -5,7 +5,7 @@ import org.json.JSONObject
 object ObdConfigCodec {
     fun encode(config: ObdConnectionConfig): JSONObject = JSONObject()
         .put("format", "open-vehicle-obd-config")
-        .put("version", 1)
+        .put("version", 2)
         .put("mode", config.mode.name)
         .put("wifiHost", config.wifiHost)
         .put("wifiPort", config.wifiPort)
@@ -34,11 +34,28 @@ object ObdConfigCodec {
             .put("tryOtherProtocols", config.ecu.tryOtherProtocols)
             .put("adaptiveTiming", config.ecu.adaptiveTiming.name)
             .put("atstTimeoutHex", config.ecu.atstTimeoutHex))
+        .put("advanced", JSONObject()
+            .put("connectAttempts", config.advanced.connectAttempts)
+            .put("preWriteDelayMs", config.advanced.preWriteDelayMs)
+            .put("initializeWithoutDelay", config.advanced.initializeWithoutDelay)
+            .put("noDataReconnectThreshold", config.advanced.noDataReconnectThreshold)
+            .put("ioTimeoutSeconds", config.advanced.ioTimeoutSeconds)
+            .put("detectBadClones", config.advanced.detectBadClones))
 
     fun decode(raw: String, current: ObdConnectionConfig): ObdConnectionConfig {
         val root = JSONObject(raw)
         require(root.optString("format") == "open-vehicle-obd-config") { "Unsupported config file." }
         val ecuJson = root.optJSONObject("ecu") ?: JSONObject()
+        // v1 files have no "advanced" object; every field falls back to `current`.
+        val advJson = root.optJSONObject("advanced") ?: JSONObject()
+        val advanced = current.advanced.copy(
+            connectAttempts = advJson.optInt("connectAttempts", current.advanced.connectAttempts),
+            preWriteDelayMs = advJson.optInt("preWriteDelayMs", current.advanced.preWriteDelayMs),
+            initializeWithoutDelay = advJson.optBoolean("initializeWithoutDelay", current.advanced.initializeWithoutDelay),
+            noDataReconnectThreshold = advJson.optInt("noDataReconnectThreshold", current.advanced.noDataReconnectThreshold),
+            ioTimeoutSeconds = advJson.optInt("ioTimeoutSeconds", current.advanced.ioTimeoutSeconds),
+            detectBadClones = advJson.optBoolean("detectBadClones", current.advanced.detectBadClones)
+        )
         val ecu = current.ecu.copy(
             initializationMode = enumValue(ecuJson.optString("initializationMode"), current.ecu.initializationMode),
             decodePositiveResponse = ecuJson.optBoolean("decodePositiveResponse", current.ecu.decodePositiveResponse),
@@ -69,7 +86,8 @@ object ObdConfigCodec {
             requestSleepLock = root.optBoolean("requestSleepLock", current.requestSleepLock),
             showConnectionNotification = root.optBoolean("showConnectionNotification", current.showConnectionNotification),
             reconnectMinutes = root.optInt("reconnectMinutes", current.reconnectMinutes),
-            ecu = ecu
+            ecu = ecu,
+            advanced = advanced
         )
     }
 

@@ -90,6 +90,8 @@ object ObdConnectionManager {
         session?.takeUnless { it === activeSession }?.close()
         releaseWakeLock()
         dropReason = null
+        noDataReconnectThreshold = config.advanced.noDataReconnectThreshold.coerceIn(5, 500)
+        consecutiveNoData = 0
         session = activeSession
         endpoint = activeEndpoint
         adapterName = activeAdapterName
@@ -147,7 +149,7 @@ object ObdConnectionManager {
                     // uses the same pattern at threshold 40).
                     markPidFailure(pid, now)
                     consecutiveNoData += 1
-                    if (consecutiveNoData >= NO_DATA_RECONNECT_THRESHOLD) {
+                    if (consecutiveNoData >= noDataReconnectThreshold) {
                         disconnectInternal(
                             "The car stopped responding to OBD requests. Turn the ignition off and on, then reconnect."
                         )
@@ -162,6 +164,7 @@ object ObdConnectionManager {
     }
 
     @Volatile private var consecutiveNoData = 0
+    @Volatile private var noDataReconnectThreshold = 40
 
     val connectionDropped: Boolean
         get() = lock.withLock { lastDropReason != null }
@@ -273,5 +276,4 @@ object ObdConnectionManager {
     private const val PID_FAILURES_BEFORE_SKIP = 2
     private const val PID_SKIP_MILLIS = 30_000L
     private const val TRANSPORT_FAIL_BAILOUT = 3
-    private const val NO_DATA_RECONNECT_THRESHOLD = 40
 }

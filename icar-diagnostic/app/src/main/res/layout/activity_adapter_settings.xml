@@ -41,11 +41,10 @@
             <Spinner android:id="@+id/usbBaudSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
             <Button android:id="@+id/refreshUsbButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Refresh USB adapters" />
 
-            <Button android:id="@+id/ecuSettingsButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="18dp" android:text="ECU connection settings" />
-            <Button android:id="@+id/batteryOptimizationButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Battery optimization settings" />
-            <Button android:id="@+id/elmErrorsButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="ELM327 errors" />
+            <Button android:id="@+id/batteryOptimizationButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="18dp" android:text="Battery optimization settings" />
 
-            <Switch android:id="@+id/connectOnLaunchSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="18dp" android:text="Connect on launch" />
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Connection behavior" />
+            <Switch android:id="@+id/connectOnLaunchSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Connect on launch" />
             <Switch android:id="@+id/openDashboardSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Open dashboard after connecting on app launch" />
             <Switch android:id="@+id/workBackgroundSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Work in background while connected" />
             <Switch android:id="@+id/sleepLockSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Request system sleep lock while connected" />
@@ -55,10 +54,10 @@
             <TextView android:id="@+id/reconnectHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Controls automatic retry behavior after connection loss. Tap for details." />
             <EditText android:id="@+id/reconnectMinutesInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Minutes, 0 = infinity" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
 
-            <Button android:id="@+id/loadConfigButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="18dp" android:text="Load config" />
+            <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Config file" />
+            <Button android:id="@+id/loadConfigButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Load config" />
             <Button android:id="@+id/saveConfigButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Save config file" />
-            <Button android:id="@+id/exportLogButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="18dp" android:text="Export log" />
-            <Button android:id="@+id/saveButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Save adapter settings" />
+            <Button android:id="@+id/saveButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="18dp" android:text="Save adapter settings" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
