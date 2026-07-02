@@ -353,6 +353,14 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     private fun updateConnectionHeader() {
         val connected = ObdConnectionManager.isConnected
+        // A live adapter always wins: kill demo data and hide its toggle entirely so
+        // there is never a highlighted DEMO button while real data is flowing.
+        if (connected && demoEnabled) {
+            demoEnabled = false
+            AppLogger.info("dashboard", "Demo data auto-stopped because adapter connected")
+        }
+        findViewById<TextView>(R.id.dataModeBadge).visibility =
+            if (connected) View.GONE else View.VISIBLE
         findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.GONE
         findViewById<TextView>(R.id.replitConnectionBadge).apply {
             text = if (connected) {
@@ -1203,7 +1211,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             .setMessage("Graphs use demo data until an adapter connects.")
             .setPositiveButton("Reconnect") { _, _ -> openReconnect() }
             .setNeutralButton("Connection settings") { _, _ ->
-                startActivity(Intent(this, AdapterSettingsActivity::class.java))
+                startActivity(Intent(this, SettingsActivity::class.java))
             }
             .setNegativeButton("Manual vehicle") { _, _ ->
                 startActivity(Intent(this, VehicleSelectionActivity::class.java))

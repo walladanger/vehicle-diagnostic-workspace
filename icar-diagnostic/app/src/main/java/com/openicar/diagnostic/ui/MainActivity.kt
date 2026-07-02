@@ -63,6 +63,11 @@ class MainActivity : InsetAwareActivity() {
         findViewById<View>(R.id.settingsCard).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        findViewById<Button>(R.id.exitAppButton).setOnClickListener {
+            AppLogger.info("app", "Exit requested from home screen")
+            com.openicar.diagnostic.obd.ObdConnectionManager.disconnect()
+            finishAffinity()
+        }
         wireConnectionModeRow()
         maybeConnectOnLaunch()
     }

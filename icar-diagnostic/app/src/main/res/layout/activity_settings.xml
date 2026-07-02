@@ -20,32 +20,181 @@
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
 
-            <LinearLayout android:id="@+id/connectionRow" style="@style/SettingsHubRow">
-                <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Connection" />
-                <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Adapter type, Wi-Fi / Bluetooth / USB devices, reconnect behavior" android:textSize="13sp" />
+            <!-- ======================= CONNECTION ======================= -->
+            <LinearLayout android:id="@+id/connectionHeader" style="@style/SettingsHubRow" android:orientation="horizontal" android:gravity="center_vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Connection" />
+                    <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Adapter type, Wi-Fi / Bluetooth / USB devices, reconnect behavior" android:textSize="13sp" />
+                </LinearLayout>
+                <TextView android:id="@+id/connectionChevron" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="▸" android:textColor="@color/brand" android:textSize="20sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/connectionContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="8dp" android:visibility="gone">
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Connection type" />
+                <TextView android:id="@+id/connectionHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Your choice is saved instantly and always tried FIRST when connecting. Tap for details." />
+                <Spinner android:id="@+id/connectionTypeSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Wi-Fi adapter" />
+                <TextView android:id="@+id/wifiHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="For Wi-Fi ELM327 adapters, set the adapter IP and port. Tap for details." />
+                <EditText android:id="@+id/wifiHostInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Host" android:inputType="textUri" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <EditText android:id="@+id/wifiPortInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Port" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Bluetooth paired adapter" />
+                <Spinner android:id="@+id/classicDeviceSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
+                <TextView android:id="@+id/classicDeviceNote" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Pair your ELM327 adapter in Android Bluetooth settings first (PIN 1234 or 0000), then select it here. Selection saves instantly." />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Bluetooth LE adapter" />
+                <TextView android:id="@+id/deviceNameText" style="@style/Text.BodyStrong" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:padding="14dp" android:text="Automatic BLE scan — no selection needed" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="USB / wired adapter" />
+                <Spinner android:id="@+id/usbDeviceSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
+                <Spinner android:id="@+id/usbBaudSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
+                <Button android:id="@+id/refreshUsbButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Refresh USB adapters" />
+                <Button android:id="@+id/batteryOptimizationButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Battery optimization settings" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Connection behavior" />
+                <Switch android:id="@+id/connectOnLaunchSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Connect on launch" />
+                <Switch android:id="@+id/openDashboardSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Open dashboard after connecting on app launch" />
+                <Switch android:id="@+id/workBackgroundSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Work in background while connected" />
+                <Switch android:id="@+id/sleepLockSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Request system sleep lock while connected" />
+                <Switch android:id="@+id/notificationSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Display connection status in notification bar" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Reconnect" />
+                <TextView android:id="@+id/reconnectHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Controls automatic retry behavior after connection loss. Tap for details." />
+                <EditText android:id="@+id/reconnectMinutesInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Minutes, 0 = infinity" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Config file" />
+                <Button android:id="@+id/loadConfigButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Load config" />
+                <Button android:id="@+id/saveConfigButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Save config file" />
+                <Button android:id="@+id/saveAdapterButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="18dp" android:text="Save Wi-Fi and reconnect fields" />
             </LinearLayout>
 
-            <LinearLayout android:id="@+id/ecuRow" style="@style/SettingsHubRow">
-                <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ECU / Protocol" />
-                <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Initialization commands, OBD protocol, timing, OBD-II options" android:textSize="13sp" />
+            <!-- ======================= ECU / PROTOCOL ======================= -->
+            <LinearLayout android:id="@+id/ecuHeader" style="@style/SettingsHubRow" android:orientation="horizontal" android:gravity="center_vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ECU / Protocol" />
+                    <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Initialization commands, OBD protocol, timing, OBD-II options" android:textSize="13sp" />
+                </LinearLayout>
+                <TextView android:id="@+id/ecuChevron" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="▸" android:textColor="@color/brand" android:textSize="20sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/ecuContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="8dp" android:visibility="gone">
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Initialization" />
+                <TextView android:id="@+id/initHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Controls the startup commands sent to the ELM327 adapter. Tap for details." />
+                <Spinner android:id="@+id/initModeSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
+                <Switch android:id="@+id/decodePositiveSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Decode positive response to confirm successful connection" />
+                <EditText android:id="@+id/customInitInput" android:layout_width="match_parent" android:layout_height="160dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:gravity="top|start" android:hint="Custom initialization string" android:inputType="textMultiLine|textNoSuggestions" android:padding="14dp" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Default protocol" />
+                <TextView android:id="@+id/protocolHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Selects the OBD protocol and timeout behavior. Tap for details." />
+                <Spinner android:id="@+id/protocolSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
+                <Switch android:id="@+id/tryOtherProtocolsSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Try other protocols if selected protocol fails" />
+                <TextView android:id="@+id/timingHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Adaptive timing and ATST control ECU response wait time. Tap for details." />
+                <Spinner android:id="@+id/adaptiveTimingSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
+                <Spinner android:id="@+id/atstSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Custom commands" />
+                <TextView android:id="@+id/commandHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Optional low-level commands for custom headers and connection checks. Tap for details." />
+                <EditText android:id="@+id/customHeaderInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Custom functional header" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <EditText android:id="@+id/checkCommandInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="PID command to check connection" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <EditText android:id="@+id/keepAliveCommandInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Tester/keepalive command" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="OBDII" />
+                <TextView android:id="@+id/obdHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Controls standard OBD-II PID and ECU information requests. Tap for details." />
+                <Switch android:id="@+id/useObd2Switch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Use OBD2 PIDs" />
+                <Switch android:id="@+id/requestEcuInfoSwitch" android:layout_width="match_parent" android:layout_height="72dp" android:text="Request ECU information after connecting" />
+                <EditText android:id="@+id/mode01PrefixInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="OBDII prefix for Mode 01 requests" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
+
+                <Button android:id="@+id/saveEcuButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="18dp" android:text="Save ECU settings" />
+                <Button android:id="@+id/resetEcuButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Reset defaults" />
             </LinearLayout>
 
-            <LinearLayout android:id="@+id/advancedRow" style="@style/SettingsHubRow">
-                <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Advanced ELM327" />
-                <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Timeouts, retries, clone workarounds. Change only if you know why." android:textSize="13sp" />
+            <!-- ======================= ADVANCED ELM327 ======================= -->
+            <LinearLayout android:id="@+id/advancedHeader" style="@style/SettingsHubRow" android:orientation="horizontal" android:gravity="center_vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Advanced ELM327" />
+                    <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Timeouts, retries, clone workarounds. Change only if you know why." android:textSize="13sp" />
+                </LinearLayout>
+                <TextView android:id="@+id/advancedChevron" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="▸" android:textColor="@color/brand" android:textSize="20sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/advancedContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="8dp" android:visibility="gone">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@color/warning_surface" android:padding="12dp" android:text="These settings change low-level adapter behavior. Wrong values can stop the adapter connecting. When in doubt, use Reset to defaults." android:textColor="@color/ink" android:textSize="13sp" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Connection retries" />
+                <TextView android:id="@+id/attemptsHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="How many times the full connect + handshake is retried. Default 3. Tap for details." />
+                <EditText android:id="@+id/connectAttemptsInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Number of attempts to connect (1-10)" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Timing" />
+                <TextView android:id="@+id/writeDelayHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Pause before each command write. Default 20 ms. Tap for details." />
+                <EditText android:id="@+id/writeDelayInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Delay before sending data to ELM, ms (0-500)" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+                <Switch android:id="@+id/initWithoutDelaySwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Initialize adapter without delay" />
+                <TextView android:id="@+id/initDelayHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Skips the 500 ms warm-up after the Bluetooth socket opens. Tap for details." />
+                <TextView android:id="@+id/ioTimeoutHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="How long to wait for the connection check reply. Default 15 s. Tap for details." />
+                <EditText android:id="@+id/ioTimeoutInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="I/O timeout, seconds (5-60)" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Recovery" />
+                <TextView android:id="@+id/noDataHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Consecutive empty replies before the app auto-reconnects. Default 40. Tap for details." />
+                <EditText android:id="@+id/noDataThresholdInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="'NO DATA' responses threshold (5-500)" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Compatibility" />
+                <Switch android:id="@+id/detectClonesSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Detect bad ELM327 clones" />
+                <TextView android:id="@+id/clonesHelp" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tries fallback Bluetooth socket modes for non-standard adapters. Default on. Tap for details." />
+
+                <Button android:id="@+id/saveAdvancedButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="18dp" android:text="Save advanced settings" />
+                <Button android:id="@+id/resetAdvancedButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Reset to defaults" />
             </LinearLayout>
 
-            <LinearLayout android:id="@+id/logsRow" style="@style/SettingsHubRow">
-                <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Logs and troubleshooting" />
-                <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Verbose logging, app and adapter log export, ELM327 errors" android:textSize="13sp" />
+            <!-- ======================= LOGS ======================= -->
+            <LinearLayout android:id="@+id/logsHeader" style="@style/SettingsHubRow" android:orientation="horizontal" android:gravity="center_vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Logs and troubleshooting" />
+                    <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Verbose logging, app and adapter log export, ELM327 errors" android:textSize="13sp" />
+                </LinearLayout>
+                <TextView android:id="@+id/logsChevron" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="▸" android:textColor="@color/brand" android:textSize="20sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/logsContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="8dp" android:visibility="gone">
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="App log" />
+                <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="General app events: screens, settings changes, connection attempts, crashes. A new log file starts each launch; the 10 most recent are kept." />
+                <Switch android:id="@+id/verboseLoggingSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Verbose logging (more detail, larger logs)" />
+                <Button android:id="@+id/exportAppLogButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Export app log" />
+                <Button android:id="@+id/clearAppLogButton" style="@style/ActionButton.Outlined" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Clear app log" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Adapter log" />
+                <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Every command sent to the ELM327 and the raw reply. This is the first thing to export when a connection fails." />
+                <Button android:id="@+id/exportAdapterLogButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Export adapter log" />
+                <Button android:id="@+id/elmErrorsButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="View ELM327 errors" />
             </LinearLayout>
 
-            <LinearLayout android:id="@+id/accountRow" style="@style/SettingsHubRow">
-                <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Account and security" />
-                <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Profile, PIN, safety confirmation, region, sign out" android:textSize="13sp" />
+            <!-- ======================= ACCOUNT ======================= -->
+            <LinearLayout android:id="@+id/accountHeader" style="@style/SettingsHubRow" android:orientation="horizontal" android:gravity="center_vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Account and security" />
+                    <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Profile, PIN, safety confirmation, region, sign out" android:textSize="13sp" />
+                </LinearLayout>
+                <TextView android:id="@+id/accountChevron" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="▸" android:textColor="@color/brand" android:textSize="20sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/accountContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="8dp" android:visibility="gone">
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Account" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/panel_background" android:orientation="vertical">
+                    <TextView android:id="@+id/displayNameText" style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <TextView android:id="@+id/usernameText" style="@style/Text.Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Security and safety" />
+                <Switch android:id="@+id/requirePinSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Require PIN whenever the app opens" />
+                <Switch android:id="@+id/safetyConfirmationSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Require confirmation before diagnostic procedures" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Region" />
+                <Spinner android:id="@+id/regionSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Change PIN" />
+                <EditText android:id="@+id/newPinInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="New PIN" android:inputType="numberPassword" android:maxLength="12" android:paddingHorizontal="14dp" />
+                <EditText android:id="@+id/confirmPinInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Confirm new PIN" android:inputType="numberPassword" android:maxLength="12" android:paddingHorizontal="14dp" />
+                <Button android:id="@+id/updatePinButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Update PIN" />
+
+                <Button android:id="@+id/signOutButton" style="@style/ActionButton.Destructive" android:layout_width="match_parent" android:layout_marginTop="24dp" android:text="Sign out" />
             </LinearLayout>
 
-            <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:text="App version 0.1.1 · Read-only diagnostic build" android:textSize="12sp" />
+            <Button android:id="@+id/exitAppButton" style="@style/ActionButton.Destructive" android:layout_width="match_parent" android:layout_marginTop="24dp" android:text="Exit app" />
+            <TextView android:id="@+id/appVersionText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:text="App version" android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

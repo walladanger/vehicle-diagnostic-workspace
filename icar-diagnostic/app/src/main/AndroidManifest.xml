@@ -23,12 +23,6 @@
             android:name=".ui.SettingsActivity"
             android:screenOrientation="portrait" />
         <activity
-            android:name=".ui.AdapterSettingsActivity"
-            android:screenOrientation="portrait" />
-        <activity
-            android:name=".ui.EcuConnectionSettingsActivity"
-            android:screenOrientation="portrait" />
-        <activity
             android:name=".ui.ElmErrorsActivity"
             android:screenOrientation="portrait" />
         <activity
@@ -38,15 +32,6 @@
             android:name=".ui.VehicleDetectionActivity"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.ICarDiagnostic.Overlay" />
-        <activity
-            android:name=".ui.AdvancedElmSettingsActivity"
-            android:screenOrientation="portrait" />
-        <activity
-            android:name=".ui.LogsTroubleshootingActivity"
-            android:screenOrientation="portrait" />
-        <activity
-            android:name=".ui.AccountSecurityActivity"
-            android:screenOrientation="portrait" />
         <activity
             android:name=".ui.VehicleDashboardActivity"
             android:screenOrientation="portrait" />

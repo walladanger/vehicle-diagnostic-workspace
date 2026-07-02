@@ -11,8 +11,21 @@ android {
         applicationId = "com.openicar.diagnostic"
         minSdk = 23
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.9"
+        versionCode = 5
+        versionName = "0.3.0"
+    }
+
+    signingConfigs {
+        // Shared debug keystore committed to the repo so CI builds, Windows builds,
+        // and sandbox builds all carry the SAME signature. Without this, installing
+        // an APK from a different build machine fails as a signature mismatch and
+        // the phone silently keeps the old version.
+        getByName("debug") {
+            storeFile = rootProject.file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {

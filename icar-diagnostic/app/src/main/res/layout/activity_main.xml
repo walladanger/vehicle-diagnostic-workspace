@@ -383,6 +383,14 @@
                     android:text="Account, adapter defaults, data folders, and app preferences." />
             </LinearLayout>
         </LinearLayout>
+
+        <Button
+            android:id="@+id/exitAppButton"
+            style="@style/ActionButton.Destructive"
+            android:layout_width="match_parent"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="Exit app" />
         </LinearLayout>
     </ScrollView>
 </FrameLayout>
