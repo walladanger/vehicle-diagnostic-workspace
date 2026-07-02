@@ -29,6 +29,7 @@ import com.openicar.diagnostic.obd.AdvancedElmSettings
 import com.openicar.diagnostic.obd.EcuConnectionSettings
 import com.openicar.diagnostic.obd.EcuInitializationMode
 import com.openicar.diagnostic.obd.EcuSettingsValidator
+import com.openicar.diagnostic.obd.ConnectionDiagnostics
 import com.openicar.diagnostic.obd.ElmAdapterLog
 import com.openicar.diagnostic.obd.ElmAdaptiveTiming
 import com.openicar.diagnostic.obd.ObdConfigCodec
@@ -435,14 +436,16 @@ class SettingsActivity : InsetAwareActivity() {
             if (!loadingUi) AppLogger.setVerboseEnabled(checked)
         }
         findViewById<Button>(R.id.exportAppLogButton).setOnClickListener {
-            previewThenExport("App log", AppLogger.exportText(), "app-log", REQUEST_EXPORT_APP_LOG)
+            val full = ConnectionDiagnostics.snapshot(this) + AppLogger.exportText()
+            previewThenExport("App log", full, "app-log", REQUEST_EXPORT_APP_LOG)
         }
         findViewById<Button>(R.id.clearAppLogButton).setOnClickListener {
             AppLogger.clear()
             toast("App log cleared.")
         }
         findViewById<Button>(R.id.exportAdapterLogButton).setOnClickListener {
-            previewThenExport("Adapter log", ElmAdapterLog.exportText(), "adapter-log", REQUEST_EXPORT_ADAPTER_LOG)
+            val full = ConnectionDiagnostics.snapshot(this) + ElmAdapterLog.exportText()
+            previewThenExport("Adapter log", full, "adapter-log", REQUEST_EXPORT_ADAPTER_LOG)
         }
         findViewById<Button>(R.id.elmErrorsButton).setOnClickListener {
             startActivity(Intent(this, ElmErrorsActivity::class.java))
