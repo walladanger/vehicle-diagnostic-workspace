@@ -9,3 +9,7 @@ device-pulls/
 icar-diagnostic/.gradle/
 icar-diagnostic/local.properties
 icar-diagnostic/**/build/
+
+# The shared debug signing key is intentionally committed (not a secret;
+# standard Android debug key) so CI and local builds share one signature.
+!icar-diagnostic/debug.keystore
