@@ -193,15 +193,26 @@ class VehicleDetectionActivity : InsetAwareActivity() {
                 }
                 when (mode) {
                     ObdConnectionMode.USB -> {
-                        if (resolveUsbDeviceName(config.usbDeviceName) == null) {
-                            AppLogger.info("connection", "USB skipped: no USB serial adapter detected")
-                        } else {
-                            val usb = connectUsbBlocking(config.usbDeviceName, config.usbBaudRate)
-                            if (usb != null) {
-                                showConnected(usb)
+                        val resolvedUsb = resolveUsbDeviceName(config.usbDeviceName)
+                        when {
+                            resolvedUsb == null ->
+                                AppLogger.info("connection", "USB skipped: no USB serial adapter detected (check the OTG cable and that the adapter is an ELM327 serial type)")
+                            usbNeedsPermission(config.usbDeviceName) -> {
+                                // Detected but not yet authorized. Prompt on the UI thread;
+                                // the permission-granted receiver restarts the connect.
+                                AppLogger.info("connection", "USB detected but needs permission - prompting")
+                                runOnUiThread { attempting = false; connectUsb() }
                                 return@Thread
                             }
-                            AppLogger.warn("connection", "USB attempt failed to connect")
+                            else -> {
+                                AppLogger.info("connection", "USB connecting to $resolvedUsb")
+                                val usb = connectUsbBlocking(config.usbDeviceName, config.usbBaudRate)
+                                if (usb != null) {
+                                    showConnected(usb)
+                                    return@Thread
+                                }
+                                AppLogger.warn("connection", "USB opened but adapter did not answer (see adapter log)")
+                            }
                         }
                     }
                     ObdConnectionMode.BLUETOOTH -> {
