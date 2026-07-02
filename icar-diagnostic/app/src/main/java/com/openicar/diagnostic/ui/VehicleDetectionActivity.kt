@@ -128,6 +128,19 @@ class VehicleDetectionActivity : InsetAwareActivity() {
         val config = ObdConnectionPreferences.load(this)
         applyModeChrome(config)
         AppLogger.info("connection", "Detection started mode=${config.mode}")
+
+        // CRITICAL: any chain that includes a Bluetooth transport needs runtime
+        // Bluetooth permission. On a fresh install these are not granted, so if we
+        // don't prompt here the whole chain silently skips BT/BLE and connects to
+        // nothing. Request the permission before running the chain and resume after.
+        val chainUsesBluetooth = config.mode != ObdConnectionMode.WIFI &&
+            config.mode != ObdConnectionMode.USB
+        if (chainUsesBluetooth && !hasBluetoothPermissions()) {
+            AppLogger.warn("permission", "Bluetooth permission missing - prompting before connect")
+            setStatus("Bluetooth permission needed", "Allow nearby-device access so the app can reach the adapter.")
+            requestBluetoothPermissions()
+            return
+        }
         // If the user picked USB and the adapter needs a permission grant, run the
         // interactive permission flow before entering the chain.
         if (config.mode == ObdConnectionMode.USB && usbNeedsPermission(config.usbDeviceName)) {
@@ -180,18 +193,31 @@ class VehicleDetectionActivity : InsetAwareActivity() {
                 }
                 when (mode) {
                     ObdConnectionMode.USB -> {
-                        val usb = connectUsbBlocking(config.usbDeviceName, config.usbBaudRate)
-                        if (usb != null) {
-                            showConnected(usb)
-                            return@Thread
+                        if (resolveUsbDeviceName(config.usbDeviceName) == null) {
+                            AppLogger.info("connection", "USB skipped: no USB serial adapter detected")
+                        } else {
+                            val usb = connectUsbBlocking(config.usbDeviceName, config.usbBaudRate)
+                            if (usb != null) {
+                                showConnected(usb)
+                                return@Thread
+                            }
+                            AppLogger.warn("connection", "USB attempt failed to connect")
                         }
                     }
                     ObdConnectionMode.BLUETOOTH -> {
-                        if (btReady && config.classicBluetoothAddress.isNotBlank()) {
-                            val classic = connectClassicBlocking(config.classicBluetoothAddress)
-                            if (classic != null) {
-                                showConnected(classic)
-                                return@Thread
+                        when {
+                            !btReady ->
+                                AppLogger.info("connection", "Bluetooth skipped: permission missing or Bluetooth off")
+                            config.classicBluetoothAddress.isBlank() ->
+                                AppLogger.info("connection", "Bluetooth skipped: no paired device selected in Settings")
+                            else -> {
+                                AppLogger.info("connection", "Bluetooth Classic connecting to ${config.classicBluetoothAddress}")
+                                val classic = connectClassicBlocking(config.classicBluetoothAddress)
+                                if (classic != null) {
+                                    showConnected(classic)
+                                    return@Thread
+                                }
+                                AppLogger.warn("connection", "Bluetooth Classic attempt failed")
                             }
                         }
                     }
@@ -199,6 +225,7 @@ class VehicleDetectionActivity : InsetAwareActivity() {
                         if (btReady) {
                             // BLE scanning is asynchronous; hand the remainder of the chain
                             // to the scan-finished callback and leave this thread.
+                            AppLogger.info("connection", "Bluetooth LE scan starting")
                             val remainder = chain.drop(index + 1)
                             runOnUiThread {
                                 attempting = false
@@ -207,8 +234,10 @@ class VehicleDetectionActivity : InsetAwareActivity() {
                             }
                             return@Thread
                         }
+                        AppLogger.info("connection", "Bluetooth LE skipped: permission missing or Bluetooth off")
                     }
                     ObdConnectionMode.WIFI -> {
+                        AppLogger.info("connection", "Wi-Fi connecting to ${config.wifiHost}:${config.wifiPort}")
                         val wifi = runCatching {
                             connectBlocking(WifiElmTransport(config.wifiHost, config.wifiPort, 2_000))
                         }.getOrNull()
@@ -216,6 +245,7 @@ class VehicleDetectionActivity : InsetAwareActivity() {
                             showConnected(wifi)
                             return@Thread
                         }
+                        AppLogger.info("connection", "Wi-Fi attempt failed (no adapter at that address)")
                     }
                     ObdConnectionMode.AUTOMATIC -> Unit
                 }
@@ -562,7 +592,8 @@ class VehicleDetectionActivity : InsetAwareActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_BLUETOOTH) {
             if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
-                startBleScan()
+                AppLogger.info("permission", "Bluetooth permission granted - restarting detection")
+                startDetection()
             } else {
                 setStatus(
                     "Bluetooth permission required",

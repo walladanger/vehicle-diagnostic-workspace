@@ -361,7 +361,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         }
         findViewById<TextView>(R.id.dataModeBadge).visibility =
             if (connected) View.GONE else View.VISIBLE
-        findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.GONE
+        findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.GONE
         findViewById<TextView>(R.id.replitConnectionBadge).apply {
             text = if (connected) {
                 "●  ${ObdConnectionManager.adapterName ?: "Connected"}"
@@ -398,7 +398,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             updateConnectionHeader()
             return
         }
-        findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.VISIBLE
+        findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.VISIBLE
         findViewById<TextView>(R.id.connectionText).text = "Trying to connect · Demo data visible"
         findViewById<Button>(R.id.reconnectButton).text = "Options"
         findViewById<TextView>(R.id.replitConnectionBadge).apply {
@@ -407,7 +407,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         }
         handler.postDelayed({
             if (!ObdConnectionManager.isConnected && !isFinishing) {
-                findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.GONE
+                findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.GONE
                 findViewById<TextView>(R.id.connectionText).text = "Offline · Demo data"
                 findViewById<TextView>(R.id.replitConnectionBadge).apply {
                     text = "●  Demo Data"
@@ -1043,7 +1043,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                 text = "Reading stored and pending codes...\n\nThis is read-only. The app will not clear codes."
                 readTroubleCodesInto(this)
             } else {
-                findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.VISIBLE
+                findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.VISIBLE
                 text = "Trying to connect to the adapter...\n\n" +
                     "You can stay on this page while the app attempts connection. " +
                     "If it cannot connect within 30 seconds, use Options to change Bluetooth, Wi-Fi, USB, or ECU settings."
@@ -1052,12 +1052,12 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     }
 
     private fun readTroubleCodesInto(target: TextView) {
-        findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.VISIBLE
+        findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.VISIBLE
         Thread {
             val result = runCatching { ObdConnectionManager.readTroubleCodes() }
             runOnUiThread {
                 if (destroyed || isFinishing) return@runOnUiThread
-                findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.GONE
+                findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.GONE
                 val content: CharSequence = result.fold(
                     onSuccess = { codes ->
                         if (codes.isEmpty()) {
@@ -1137,7 +1137,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     private fun clearTroubleCodes() {
         val target = findViewById<TextView>(R.id.textContent)
-        findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.VISIBLE
+        findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.VISIBLE
         target.visibility = View.VISIBLE
         target.clearTextLinks()
         target.text = "Clearing OBD codes...\n\nDo not disconnect the adapter."
@@ -1145,7 +1145,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             val result = runCatching { ObdConnectionManager.clearTroubleCodes() }
             runOnUiThread {
                 if (destroyed || isFinishing) return@runOnUiThread
-                findViewById<ProgressBar>(R.id.headerConnectionProgress).visibility = View.GONE
+                findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.GONE
                 target.clearTextLinks()
                 target.text = result.fold(
                     onSuccess = {

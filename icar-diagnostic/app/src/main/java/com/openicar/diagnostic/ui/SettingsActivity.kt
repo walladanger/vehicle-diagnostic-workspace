@@ -67,6 +67,8 @@ class SettingsActivity : InsetAwareActivity() {
     private val baudRates = listOf(0, 9600, 38400, 115200, 500000)
     private val atstOptions = listOf("64", "32", "96", "FF")
     private var loadingUi = false
+    private var pendingExportContent = ""
+    private var pendingExportName = "export.txt"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -433,14 +435,14 @@ class SettingsActivity : InsetAwareActivity() {
             if (!loadingUi) AppLogger.setVerboseEnabled(checked)
         }
         findViewById<Button>(R.id.exportAppLogButton).setOnClickListener {
-            createDocument("app-troubleshooting-log.txt", REQUEST_EXPORT_APP_LOG)
+            previewThenExport("App log", AppLogger.exportText(), "app-log", REQUEST_EXPORT_APP_LOG)
         }
         findViewById<Button>(R.id.clearAppLogButton).setOnClickListener {
             AppLogger.clear()
             toast("App log cleared.")
         }
         findViewById<Button>(R.id.exportAdapterLogButton).setOnClickListener {
-            createDocument("adapter-log.txt", REQUEST_EXPORT_ADAPTER_LOG)
+            previewThenExport("Adapter log", ElmAdapterLog.exportText(), "adapter-log", REQUEST_EXPORT_ADAPTER_LOG)
         }
         findViewById<Button>(R.id.elmErrorsButton).setOnClickListener {
             startActivity(Intent(this, ElmErrorsActivity::class.java))
@@ -566,12 +568,44 @@ class SettingsActivity : InsetAwareActivity() {
         )
     }
 
+    /**
+     * Show the log content in a scrollable dialog first so it can be reviewed before
+     * committing it to a file. The export filename is stamped with the app version and
+     * a timestamp so builds are never confused with each other.
+     */
+    private fun previewThenExport(title: String, content: String, prefix: String, requestCode: Int) {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)
+            .format(java.util.Date())
+        pendingExportContent = content
+        pendingExportName = "$prefix-v$version-$stamp.txt"
+        val preview = if (content.length > 4000) content.take(4000) + "\n\n…(truncated in preview; full log is saved to the file)" else content
+        val body = TextView(this).apply {
+            text = preview
+            textSize = 11f
+            setTextIsSelectable(true)
+            typeface = android.graphics.Typeface.MONOSPACE
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        val scroller = android.widget.ScrollView(this).apply { addView(body) }
+        AlertDialog.Builder(this)
+            .setTitle("$title preview")
+            .setView(scroller)
+            .setPositiveButton("Save to file") { _, _ ->
+                createDocument(pendingExportName, requestCode)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != Activity.RESULT_OK) return
         when (requestCode) {
-            REQUEST_EXPORT_APP_LOG -> data?.data?.let { writeText(it, AppLogger.exportText()) }
-            REQUEST_EXPORT_ADAPTER_LOG -> data?.data?.let { writeText(it, ElmAdapterLog.exportText()) }
+            REQUEST_EXPORT_APP_LOG, REQUEST_EXPORT_ADAPTER_LOG ->
+                data?.data?.let { writeText(it, pendingExportContent) }
             REQUEST_EXPORT_CONFIG -> data?.data?.let(::writeConfig)
             REQUEST_IMPORT_CONFIG -> data?.data?.let(::readConfig)
         }
