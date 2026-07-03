@@ -90,8 +90,7 @@ object ObdConnectionManager {
         session?.takeUnless { it === activeSession }?.close()
         releaseWakeLock()
         dropReason = null
-        noDataReconnectThreshold = config.advanced.noDataReconnectThreshold.coerceIn(5, 500)
-        consecutiveNoData = 0
+        deadCycles = 0
         session = activeSession
         endpoint = activeEndpoint
         adapterName = activeAdapterName
@@ -116,6 +115,7 @@ object ObdConnectionManager {
         var next = previous
         val now = System.currentTimeMillis()
         var transportFailures = 0
+        var cycleHadSuccess = false
         for ((pid, metric) in POLL_METRICS) {
             if ((pidSkipUntil[pid] ?: 0L) > now) continue
             val result = runCatching { active.readPid(pid, LIVE_PID_TIMEOUT_MS).firstOrNull() }
@@ -125,7 +125,7 @@ object ObdConnectionManager {
                 measurement != null -> {
                     pidFailures.remove(pid)
                     pidSkipUntil.remove(pid)
-                    consecutiveNoData = 0
+                    cycleHadSuccess = true
                     next = next.withValue(metric, measurement.value)
                 }
                 failure != null -> {
@@ -133,8 +133,6 @@ object ObdConnectionManager {
                     if (looksLikeTransportDrop(failure)) {
                         transportFailures += 1
                         if (transportFailures >= TRANSPORT_FAIL_BAILOUT) {
-                            // Tear down so the dashboard sees a clean disconnect instead of 15
-                            // back-to-back exceptions hammering a dead socket.
                             disconnectInternal(
                                 "The adapter connection dropped. Reconnect when the ignition is on and the OBD-II port is seated."
                             )
@@ -143,28 +141,36 @@ object ObdConnectionManager {
                     }
                 }
                 else -> {
-                    // measurement == null means the PID returned a NO_DATA / empty payload
-                    // rather than an exception. Track how many of these we're stacking up so
-                    // the app can auto-reconnect after a real bus timeout burst (Car Scanner
-                    // uses the same pattern at threshold 40).
+                    // NO DATA / empty payload for THIS pid. Many cars simply do not support
+                    // every PID (this VW omits 0B/14/5C), so a NO DATA here is NOT a dropped
+                    // connection - it just means "this sensor isn't available". Skip such a
+                    // PID for a long window so it stops adding traffic and noise.
                     markPidFailure(pid, now)
-                    consecutiveNoData += 1
-                    if (consecutiveNoData >= noDataReconnectThreshold) {
-                        disconnectInternal(
-                            "The car stopped responding to OBD requests. Turn the ignition off and on, then reconnect."
-                        )
-                        consecutiveNoData = 0
-                        return previous
-                    }
                 }
             }
         }
-        runCatching { active.runKeepAlive() }
+
+        // Liveness is decided ONLY by the keep-alive probe (0100). As long as the ECU
+        // answers 0100 - or any live PID succeeded this cycle - the connection is healthy,
+        // no matter how many unsupported PIDs returned NO DATA. Only sustained total
+        // silence (0100 failing several cycles in a row) counts as a real drop.
+        val alive = cycleHadSuccess || runCatching { active.checkAlive() }.getOrDefault(false)
+        if (alive) {
+            deadCycles = 0
+        } else {
+            deadCycles += 1
+            if (deadCycles >= DEAD_CYCLES_BEFORE_DROP) {
+                disconnectInternal(
+                    "The car stopped responding (no answer to 0100). Turn the ignition on, " +
+                        "re-seat the adapter, then reconnect."
+                )
+                return previous
+            }
+        }
         next
     }
 
-    @Volatile private var consecutiveNoData = 0
-    @Volatile private var noDataReconnectThreshold = 40
+    @Volatile private var deadCycles = 0
 
     val connectionDropped: Boolean
         get() = lock.withLock { lastDropReason != null }
@@ -274,6 +280,11 @@ object ObdConnectionManager {
 
     private const val LIVE_PID_TIMEOUT_MS = 1_200L
     private const val PID_FAILURES_BEFORE_SKIP = 2
-    private const val PID_SKIP_MILLIS = 30_000L
+    // Unsupported PIDs (car doesn't have that sensor) shouldn't be retried often - a long
+    // skip keeps them from adding pointless traffic that can choke cheap clones.
+    private const val PID_SKIP_MILLIS = 120_000L
     private const val TRANSPORT_FAIL_BAILOUT = 3
+    // Consecutive poll cycles with a failed 0100 liveness probe before declaring a drop.
+    // At ~500 ms polling this is several seconds of true silence, not a momentary blip.
+    private const val DEAD_CYCLES_BEFORE_DROP = 6
 }

@@ -89,6 +89,26 @@ class ObdSession(
         }
     }
 
+    /**
+     * Definitive liveness probe: sends the keep-alive command (default 0100) and reports
+     * whether the ECU answered with a real positive data frame. This is the single source
+     * of truth for "is the connection still alive" - individual unsupported PIDs returning
+     * NO DATA must never be treated as a dropped connection while 0100 still answers.
+     * Returns true on a positive reply, false on NO DATA / error / transport exception.
+     */
+    fun checkAlive(): Boolean {
+        ensureInitialized()
+        val command = config.ecu.keepAliveCommand.trim().uppercase().ifBlank { "0100" }
+        lastKeepAliveAt = System.currentTimeMillis()
+        val response = runCatching { queue.execute(command, KEEP_ALIVE_TIMEOUT_MS) }.getOrNull()
+            ?: return false
+        if (response.error != null) return false
+        return response.lines.any { line ->
+            val compact = line.filter { it.digitToIntOrNull(16) != null }
+            compact.length >= 4 && !compact.startsWith("7F", ignoreCase = true)
+        }
+    }
+
     override fun close() = queue.close()
 
     private fun ensureInitialized() {
@@ -97,6 +117,7 @@ class ObdSession(
 
     companion object {
         private const val KEEP_ALIVE_INTERVAL_MS = 10_000L
+        private const val KEEP_ALIVE_TIMEOUT_MS = 3_000L
         private const val CONNECT_RETRY_SETTLE_MS = 1_200L
     }
 }
