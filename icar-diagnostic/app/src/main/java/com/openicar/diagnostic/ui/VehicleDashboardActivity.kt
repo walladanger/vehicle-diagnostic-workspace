@@ -30,6 +30,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.documentfile.provider.DocumentFile
 import com.openicar.diagnostic.AppLogger
+import com.openicar.diagnostic.ExportNaming
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.LiveObdData
@@ -1007,7 +1008,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         }.getOrElse {
             TELEMETRY_FILE_FORMAT.format(Instant.now())
         }
-        return "telemetry-$timestamp"
+        return "telemetry-v${ExportNaming.appVersion(this)}-$timestamp"
     }
 
     private fun telemetryFolderSummary(): String {

@@ -45,23 +45,36 @@ This is the most important rule. **"I wrote the code" is not done.** Done means:
 3. Where possible, the actual behavior was **exercised and observed**, not just
    type-checked.
 
-I can't always build on my own machine, so **the build is verified by CI**
-(GitHub Actions) after you push. **Wait for the CI build to go green before you
-tell me it's ready.** If it goes red, read the error, fix it, push again, and
-wait again. A red build that you reported as done wastes my time and my trust.
+I can't always build on my own machine, so **a robot in the cloud builds and
+tests the app automatically every time you push new code** (the service is
+GitHub's, called GitHub Actions — I just call it "the cloud build"). It compiles
+the app, runs the tests, and if everything passes it puts the finished
+installable file on the Releases page for me to download.
+
+**Wait for the cloud build to finish and go green before you tell me it's
+ready.** Green = the robot built it and the tests passed. Red = it found a
+problem — read the error, fix it, push again, and wait again. A red build that
+you reported as "done" wastes my time and my trust.
 
 If something genuinely can't be verified here, say exactly that and tell me how
 I can verify it.
 
-## 4. How I get the app onto my phone
+## 4. How I get the app onto my phone — and matching builds to feedback
 
-- **CI builds the installable file and publishes it to the repo's Releases page**
-  (a rolling "latest build" release). That's my download source — I don't build
-  on my Windows machine.
+- **The cloud build makes the installable file and puts it on the repo's Releases
+  page** (a rolling "latest build" release). That's my download source — I don't
+  build on my Windows machine.
 - **I download it on my phone using Chrome**, not the GitHub app (the GitHub app
   can't download release files properly). Tell me to use Chrome.
-- **Bump the version number on every build** so I can tell one build from the
-  next. When you report a build, tell me the version.
+- **Bump the version number on EVERY change you ship me to test** — not just big
+  releases. When I test a build and send you a comment or a screenshot, I need to
+  know exactly which version I was on, so we can line up each piece of feedback
+  with the exact app it came from. A version that didn't move breaks that link.
+  When you report a build, always tell me the version number.
+- **Every file the app saves must have the version number in its name** — logs,
+  exported settings, telemetry downloads, everything. That way any file I keep or
+  send you can be traced straight back to the build that made it. This applies to
+  every save feature we have now and any we add later.
 - **Same signing key every time** so updates install over the top — I should
   never have to uninstall first. Don't break this.
 
@@ -71,8 +84,8 @@ A completed update should end up:
 
 1. Committed and pushed to **`main`** (GitHub).
 2. Saved to my **Google Drive** folder for the project.
-3. Installed on my **phone** (I do the sideloading; the CI release file is the
-   easiest source).
+3. Installed on my **phone** (I do the sideloading; the cloud build's release
+   file is the easiest source).
 
 Remind me of steps 2 and 3 when an update is ready.
 
@@ -93,8 +106,8 @@ Remind me of steps 2 and 3 when an update is ready.
 
 - If a fix is ambiguous or would need a big rewrite, **ask me one focused
   question** instead of guessing.
-- If you've tried a few times and CI still won't pass, **stop and tell me where
-  you're stuck** with the error — don't loop silently.
+- If you've tried a few times and the cloud build still won't pass, **stop and
+  tell me where you're stuck** with the error — don't loop silently.
 - Be honest about limitations (no internet to a service, a cable that can never
   work, a feature that needs something I haven't set up). I'd rather know.
 
@@ -104,8 +117,9 @@ Remind me of steps 2 and 3 when an update is ready.
 
 - [ ] Pulled the latest `main` before starting.
 - [ ] Work merged into `main` and pushed.
-- [ ] Version number bumped.
-- [ ] **CI build is green** (waited and checked — not assumed).
+- [ ] **Version number bumped** (every build I test gets a new one).
+- [ ] Any new file-save/log feature puts the version in the filename.
+- [ ] **The cloud build is green** (waited and checked — not assumed).
 - [ ] Reported the result plainly: what changed, the version, and any caveats.
 - [ ] Reminded me to grab it in Chrome and save a copy to Google Drive.
 

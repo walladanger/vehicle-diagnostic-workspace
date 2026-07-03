@@ -12,6 +12,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.openicar.diagnostic.AppLogger
+import com.openicar.diagnostic.ExportNaming
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.CustomPidDefinition
 import com.openicar.diagnostic.obd.CustomPidRepository
@@ -34,7 +35,7 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.pidTab).setOnClickListener { showPanel(R.id.pidPanel) }
         findViewById<Button>(R.id.sendCommandButton).setOnClickListener { sendTerminalCommand() }
         findViewById<Button>(R.id.exportTerminalButton).setOnClickListener {
-            exportText("terminal-log.txt", terminalLog.toString())
+            exportText(ExportNaming.stamped(this, "terminal-log", "txt"), terminalLog.toString())
         }
         findViewById<Button>(R.id.applyHeaderButton).setOnClickListener { applyHeader() }
         findViewById<Button>(R.id.readVinDidButton).setOnClickListener { runProtocolCommand("22F190") }

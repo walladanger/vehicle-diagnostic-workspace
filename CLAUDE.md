@@ -41,6 +41,13 @@ cd icar-diagnostic
 - Never commit: `.codex-remote-attachments`, `.memory`, `replit-obd-source`,
   `vw-cc-2014-rag`, `qa-output`, bugreport ZIPs, generated APKs, or bundled
   `.so` binaries.
+- Bump `versionCode`/`versionName` in `app/build.gradle.kts` on **every** build
+  the owner will install and test — feedback is matched to a specific version.
+- **Every file the app writes gets the app version in its name.** Route all
+  export/log/save filenames through `ExportNaming` (`stamped` / `stampedStem` /
+  `appVersion`) — never hand-roll a name. Covered today: app + adapter rolling
+  logs, log/config/terminal exports, telemetry folder saves. Any new save
+  feature must use `ExportNaming` too. See `READ_FIRST_AGENT.md` for the "why".
 
 ## Engine invariants (learned from real-hardware debugging)
 - ELM327 replies may be spaceless (`ATS0`) and may carry CAN headers —

@@ -1,6 +1,7 @@
 package com.openicar.diagnostic.obd
 
 import android.content.Context
+import com.openicar.diagnostic.ExportNaming
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -103,8 +104,9 @@ object ElmAdapterLog {
     private fun startNewLogFile(): File? {
         val dir = logDir() ?: return null
         if (!dir.exists()) dir.mkdirs()
+        val version = appContext?.let { ExportNaming.appVersion(it) } ?: "unknown"
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        return File(dir, "$LOG_PREFIX$stamp$LOG_SUFFIX")
+        return File(dir, "${LOG_PREFIX}v$version-$stamp$LOG_SUFFIX")
     }
 
     private fun pruneOldLogs() {

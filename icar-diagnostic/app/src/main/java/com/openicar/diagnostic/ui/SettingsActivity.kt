@@ -24,6 +24,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.hoho.android.usbserial.driver.UsbSerialProber
 import com.openicar.diagnostic.AppLogger
+import com.openicar.diagnostic.ExportNaming
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.AdvancedElmSettings
 import com.openicar.diagnostic.obd.EcuConnectionSettings
@@ -557,7 +558,10 @@ class SettingsActivity : InsetAwareActivity() {
             Intent(Intent.ACTION_CREATE_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/json")
-                .putExtra(Intent.EXTRA_TITLE, "open-vehicle-obd-config.json"),
+                .putExtra(
+                    Intent.EXTRA_TITLE,
+                    ExportNaming.stamped(this, "open-vehicle-obd-config", "json")
+                ),
             REQUEST_EXPORT_CONFIG
         )
     }
@@ -577,11 +581,8 @@ class SettingsActivity : InsetAwareActivity() {
      * a timestamp so builds are never confused with each other.
      */
     private fun previewThenExport(title: String, content: String, prefix: String, requestCode: Int) {
-        val version = packageManager.getPackageInfo(packageName, 0).versionName
-        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)
-            .format(java.util.Date())
         pendingExportContent = content
-        pendingExportName = "$prefix-v$version-$stamp.txt"
+        pendingExportName = ExportNaming.stamped(this, prefix, "txt")
         val preview = if (content.length > 4000) content.take(4000) + "\n\n…(truncated in preview; full log is saved to the file)" else content
         val body = TextView(this).apply {
             text = preview
