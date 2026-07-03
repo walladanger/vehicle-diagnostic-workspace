@@ -34,6 +34,7 @@ import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.LiveObdData
 import com.openicar.diagnostic.obd.ObdConnectionManager
+import com.openicar.diagnostic.obd.VinDecoder
 import com.openicar.diagnostic.telemetry.TelemetryAnalyzer
 import com.openicar.diagnostic.telemetry.TelemetrySample
 import com.openicar.diagnostic.telemetry.TelemetrySession
@@ -1245,8 +1246,11 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         val savedNotes = preferences.getString("notes", "").orEmpty().trim()
         val identity = ObdConnectionManager.vehicleIdentity
         val connected = ObdConnectionManager.isConnected
+        val vin = identity?.vin?.takeIf { it.isNotBlank() }
+        val decoded = vin?.let { VinDecoder.decode(it) }
         val vehicleName = when {
             savedName.isNotBlank() -> savedName
+            decoded != null -> decoded.displayLine()
             identity != null -> identity.manufacturer
             else -> "Project vehicle"
         }
@@ -1255,13 +1259,15 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             else -> "Offline · Demo data"
         }
         val details = buildList {
-            identity?.vin?.takeIf { it.isNotBlank() }?.let { add("VIN $it") }
+            vin?.let { add("VIN $it") }
+            decoded?.region?.let { add("Assembled in $it") }
             if (savedNotes.isNotBlank()) add(savedNotes)
             if (isEmpty()) add("Open Garage to add the car name, notes, and vehicle details.")
         }.joinToString("\n")
         setText(R.id.projectVehicleName, vehicleName)
         setText(R.id.projectVehicleStatus, status)
         setText(R.id.projectVehicleDetails, details)
+        findViewById<VehicleHeroView>(R.id.projectVehicleHero)?.setVehicle(vin)
     }
 
     private fun clearCharts() {

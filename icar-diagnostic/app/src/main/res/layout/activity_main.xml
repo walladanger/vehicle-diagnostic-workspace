@@ -63,7 +63,8 @@
             android:clipChildren="false"
             android:clipToPadding="false">
 
-            <com.openicar.diagnostic.ui.SolidCcView
+            <com.openicar.diagnostic.ui.VehicleHeroView
+                android:id="@+id/homeHero"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:alpha="0.96" />
@@ -119,7 +120,8 @@
             android:orientation="horizontal"
             android:padding="18dp">
 
-            <com.openicar.diagnostic.ui.SolidCcView
+            <com.openicar.diagnostic.ui.VehicleHeroView
+                android:id="@+id/previousProjectHero"
                 android:layout_width="122dp"
                 android:layout_height="match_parent"
                 android:alpha="0.95" />

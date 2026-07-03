@@ -111,7 +111,10 @@ class GarageActivity : InsetAwareActivity() {
                         textSize = 13f
                         setPadding(0, dp(4), 0, dp(6))
                     })
-                    addView(ShowroomCarView(context).apply { alpha = 0.98f }, LinearLayout.LayoutParams.MATCH_PARENT, dp(145))
+                    addView(VehicleHeroView(context).apply {
+                        alpha = 0.98f
+                        setVehicle(vehicle.vin)
+                    }, LinearLayout.LayoutParams.MATCH_PARENT, dp(145))
                     if (vehicle.notes.isNotBlank()) {
                         addView(TextView(context).apply {
                             text = vehicle.notes

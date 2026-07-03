@@ -19,6 +19,13 @@ class MainActivity : InsetAwareActivity() {
         findViewById<TextView>(R.id.profileText).text =
             "Signed in as ${AccountPreferences.displayName(this)}"
 
+        // Stamp the project-car tile with the saved vehicle's VIN, if a real one exists.
+        val activeVin = runCatching { GarageRepository(this).activeVehicle().vin }
+            .getOrNull()
+            ?.filter { it.isLetterOrDigit() }
+            ?.takeIf { it.length == 17 }
+        findViewById<VehicleHeroView>(R.id.previousProjectHero)?.setVehicle(activeVin)
+
         findViewById<View>(R.id.rootLayout).apply {
             alpha = 0f
             animate()

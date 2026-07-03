@@ -42,10 +42,10 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <com.openicar.diagnostic.ui.SolidCcView
+                <com.openicar.diagnostic.ui.VehicleHeroView
+                    android:id="@+id/projectVehicleHero"
                     android:layout_width="150dp"
-                    android:layout_height="match_parent"
-                    android:alpha="0.96" />
+                    android:layout_height="match_parent" />
 
                 <LinearLayout
                     android:layout_width="0dp"
