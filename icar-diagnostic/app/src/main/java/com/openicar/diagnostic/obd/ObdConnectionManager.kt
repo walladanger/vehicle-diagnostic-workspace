@@ -68,6 +68,7 @@ object ObdConnectionManager {
     private val lock = ReentrantLock(true)
     private var session: ObdSession? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var appContext: Context? = null
     private val pidFailures = mutableMapOf<Int, Int>()
     private val pidSkipUntil = mutableMapOf<Int, Long>()
     var endpoint: String? = null
@@ -79,18 +80,36 @@ object ObdConnectionManager {
 
     val isConnected: Boolean get() = session != null
 
+    data class ConnectionResult(
+        val endpoint: String,
+        val adapterIdentity: String,
+        val identity: VehicleIdentity?
+    )
+
+    /** Set on attach: rebuilds a fresh connected session for auto-reconnect (or null). */
+    @Volatile private var reconnector: (() -> ObdSession?)? = null
+    @Volatile private var stopReconnect = false
+
+    /** True while the live link dropped and the app is silently reopening it. */
+    @Volatile var reconnecting = false
+        private set
+
     fun attach(
         activeSession: ObdSession,
         activeEndpoint: String,
         activeAdapterName: String,
         identity: VehicleIdentity?,
         context: Context? = null,
-        config: ObdConnectionConfig = ObdConnectionConfig.default()
+        config: ObdConnectionConfig = ObdConnectionConfig.default(),
+        reconnect: (() -> ObdSession?)? = null
     ) = lock.withLock {
         session?.takeUnless { it === activeSession }?.close()
         releaseWakeLock()
         dropReason = null
-        deadCycles = 0
+        reconnector = reconnect
+        stopReconnect = false
+        reconnecting = false
+        appContext = context?.applicationContext ?: appContext
         session = activeSession
         endpoint = activeEndpoint
         adapterName = activeAdapterName
@@ -115,7 +134,6 @@ object ObdConnectionManager {
         var next = previous
         val now = System.currentTimeMillis()
         var transportFailures = 0
-        var cycleHadSuccess = false
         for ((pid, metric) in POLL_METRICS) {
             if ((pidSkipUntil[pid] ?: 0L) > now) continue
             val result = runCatching { active.readPid(pid, LIVE_PID_TIMEOUT_MS).firstOrNull() }
@@ -125,7 +143,6 @@ object ObdConnectionManager {
                 measurement != null -> {
                     pidFailures.remove(pid)
                     pidSkipUntil.remove(pid)
-                    cycleHadSuccess = true
                     next = next.withValue(metric, measurement.value)
                 }
                 failure != null -> {
@@ -133,9 +150,9 @@ object ObdConnectionManager {
                     if (looksLikeTransportDrop(failure)) {
                         transportFailures += 1
                         if (transportFailures >= TRANSPORT_FAIL_BAILOUT) {
-                            disconnectInternal(
-                                "The adapter connection dropped. Reconnect when the ignition is on and the OBD-II port is seated."
-                            )
+                            // The socket itself died. Don't end the session - hand off to
+                            // auto-reconnect (or, if no reconnector, fall back to dropping).
+                            beginReconnectOrDrop()
                             return previous
                         }
                     }
@@ -150,27 +167,54 @@ object ObdConnectionManager {
             }
         }
 
-        // Liveness is decided ONLY by the keep-alive probe (0100). As long as the ECU
-        // answers 0100 - or any live PID succeeded this cycle - the connection is healthy,
-        // no matter how many unsupported PIDs returned NO DATA. Only sustained total
-        // silence (0100 failing several cycles in a row) counts as a real drop.
-        val alive = cycleHadSuccess || runCatching { active.checkAlive() }.getOrDefault(false)
-        if (alive) {
-            deadCycles = 0
-        } else {
-            deadCycles += 1
-            if (deadCycles >= DEAD_CYCLES_BEFORE_DROP) {
-                disconnectInternal(
-                    "The car stopped responding (no answer to 0100). Turn the ignition on, " +
-                        "re-seat the adapter, then reconnect."
-                )
-                return previous
-            }
-        }
+        // Silence is NOT a disconnect. If the ECU goes quiet (key off, bus asleep) the
+        // session stays open and keeps showing the last values. Only a genuine transport
+        // failure (above) triggers auto-reconnect, and only the user's Disconnect ends it.
         next
     }
 
-    @Volatile private var deadCycles = 0
+    /**
+     * The live socket died. If a reconnector was supplied on attach, keep the session
+     * "reconnecting" and retry rebuilding the adapter in the background until it succeeds
+     * or the user disconnects. Without a reconnector, fall back to the old drop behavior.
+     */
+    private fun beginReconnectOrDrop() {
+        val factory = reconnector
+        if (factory == null) {
+            disconnectInternal(
+                "The adapter connection dropped. Reconnect when the ignition is on and the OBD-II port is seated."
+            )
+            return
+        }
+        if (reconnecting) return
+        reconnecting = true
+        dropReason = null
+        runCatching { session?.close() }
+        session = null
+        pidFailures.clear()
+        pidSkipUntil.clear()
+        Thread {
+            var attempt = 0
+            while (!stopReconnect) {
+                attempt += 1
+                val rebuilt = runCatching { factory() }.getOrNull()
+                if (rebuilt != null) {
+                    lock.withLock {
+                        if (stopReconnect) {
+                            runCatching { rebuilt.close() }
+                        } else {
+                            session = rebuilt
+                            reconnecting = false
+                        }
+                    }
+                    if (!reconnecting) return@Thread
+                }
+                if (stopReconnect) break
+                Thread.sleep((RECONNECT_BACKOFF_MS * attempt).coerceAtMost(RECONNECT_BACKOFF_MAX_MS))
+            }
+            reconnecting = false
+        }.start()
+    }
 
     val connectionDropped: Boolean
         get() = lock.withLock { lastDropReason != null }
@@ -191,6 +235,9 @@ object ObdConnectionManager {
     }
 
     private fun disconnectInternal(reason: String) {
+        stopReconnect = true
+        reconnecting = false
+        reconnector = null
         dropReason = reason
         session?.close()
         releaseWakeLock()
@@ -218,6 +265,10 @@ object ObdConnectionManager {
     }
 
     fun disconnect() = lock.withLock {
+        // User-initiated: stop any reconnect loop and tear everything down for good.
+        stopReconnect = true
+        reconnecting = false
+        reconnector = null
         dropReason = null
         session?.close()
         releaseWakeLock()
@@ -284,7 +335,8 @@ object ObdConnectionManager {
     // skip keeps them from adding pointless traffic that can choke cheap clones.
     private const val PID_SKIP_MILLIS = 120_000L
     private const val TRANSPORT_FAIL_BAILOUT = 3
-    // Consecutive poll cycles with a failed 0100 liveness probe before declaring a drop.
-    // At ~500 ms polling this is several seconds of true silence, not a momentary blip.
-    private const val DEAD_CYCLES_BEFORE_DROP = 6
+    // Auto-reconnect backoff: grows per attempt so a truly-gone adapter doesn't hammer the
+    // radio, but reconnects quickly when the link returns. Never gives up on its own.
+    private const val RECONNECT_BACKOFF_MS = 1_500L
+    private const val RECONNECT_BACKOFF_MAX_MS = 8_000L
 }

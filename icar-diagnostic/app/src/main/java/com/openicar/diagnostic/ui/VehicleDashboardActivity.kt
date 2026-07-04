@@ -73,6 +73,42 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     @Volatile private var destroyed = false
     @Volatile private var pollInFlight = false
 
+    // Background connection, hosted here so status shows in the car panel and the app
+    // stays usable while connecting (no separate popup screen).
+    private lateinit var connectionController: ConnectionController
+    private var connecting = false
+    private var connectingStatus = ""
+    private var connectingDetail = ""
+
+    private val connectionListener = object : ConnectionController.Listener {
+        override fun onStatus(title: String, detail: String) {
+            connectingStatus = title
+            connectingDetail = detail
+            updateProjectVehiclePanel()
+        }
+
+        override fun onBusy(busy: Boolean) {
+            connecting = busy
+            findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility =
+                if (busy) View.VISIBLE else View.GONE
+            updateProjectVehiclePanel()
+        }
+
+        override fun onConnected() {
+            connecting = false
+            connectingStatus = ""
+            connectingDetail = ""
+            updateConnectionHeader()
+        }
+
+        override fun onFailed(friendly: String) {
+            connecting = false
+            connectingStatus = "Not connected"
+            connectingDetail = friendly
+            updateProjectVehiclePanel()
+        }
+    }
+
     private val locationListener = LocationListener { location ->
         latestLocation = location
     }
