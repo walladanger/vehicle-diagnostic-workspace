@@ -165,7 +165,9 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     private fun configureSessionControls() {
         findViewById<Button>(R.id.recordButton).setOnClickListener { toggleRecording() }
-        findViewById<Button>(R.id.scanCodesButton).setOnClickListener { showScan() }
+        findViewById<Button>(R.id.scanCodesButton).setOnClickListener {
+            startActivity(Intent(this, EcuScanActivity::class.java))
+        }
         findViewById<Button>(R.id.analyticsButton).setOnClickListener { toggleAnalytics() }
         findViewById<Button>(R.id.clearCodesButton).setOnClickListener { confirmClearTroubleCodes() }
         findViewById<Button>(R.id.viewButton).setOnClickListener { showViewOptions() }

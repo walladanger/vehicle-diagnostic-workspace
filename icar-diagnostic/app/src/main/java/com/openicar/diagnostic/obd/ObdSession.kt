@@ -58,6 +58,31 @@ class ObdSession(
         return ObdDtcDecoder.decode(queue.execute("07"), DtcStatus.PENDING)
     }
 
+    /**
+     * Read trouble codes from ONE specific ECU by pointing the adapter's CAN headers at it.
+     * Powertrain ECUs (7E0-7E7) answer standard OBD mode 03/07; other modules (ABS, airbag,
+     * cluster …) answer UDS service 19 02. Call [finishModuleScan] once after a set of scans.
+     */
+    fun readModuleDtcs(target: EcuTarget): List<DiagnosticTroubleCode> {
+        ensureInitialized()
+        runCatching { queue.execute("ATSP6") }
+        runCatching { queue.execute("ATH1") }
+        runCatching { queue.execute("ATSH${target.requestId.toString(16).padStart(3, '0').uppercase()}") }
+        runCatching { queue.execute("ATCRA${target.responseId.toString(16).padStart(3, '0').uppercase()}") }
+        return if (target.requestId in 0x7E0..0x7E7) {
+            (ObdDtcDecoder.decode(queue.execute("03"), DtcStatus.STORED) +
+                ObdDtcDecoder.decode(queue.execute("07"), DtcStatus.PENDING)).distinctBy { it.code }
+        } else {
+            UdsDtcDecoder.decode(queue.execute("1902FF", 10_000))
+        }
+    }
+
+    /** Release the per-ECU receive filter so ordinary live polling works again. */
+    fun finishModuleScan() {
+        runCatching { queue.execute("ATAR") }
+        runCatching { queue.execute("ATSH7DF") }
+    }
+
     fun clearTroubleCodes(): ElmResponse {
         ensureInitialized()
         return queue.execute("04", 10_000)

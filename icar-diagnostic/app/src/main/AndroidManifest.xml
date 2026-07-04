@@ -29,6 +29,9 @@
             android:name=".ui.DiagnosticToolsActivity"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".ui.EcuScanActivity"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".ui.VehicleDetectionActivity"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.ICarDiagnostic.Overlay" />

@@ -37,6 +37,46 @@ object ObdDtcDecoder {
     }
 }
 
+/**
+ * Decoder for UDS service 19 02 (ReadDTCInformation) replies, used by non-powertrain
+ * modules (ABS, airbag, cluster …) that don't answer OBD mode 03. The reply carries
+ * "59 02 <availabilityMask>" then repeating 4-byte records: 3 DTC bytes + 1 status byte.
+ */
+object UdsDtcDecoder {
+    fun decode(response: ElmResponse, status: DtcStatus = DtcStatus.STORED): List<DiagnosticTroubleCode> =
+        response.hexPayloads().flatMap { decodePayload(it, status) }.distinctBy { it.code }
+
+    private fun decodePayload(payload: ByteArray, status: DtcStatus): List<DiagnosticTroubleCode> {
+        // Find the "59 02" positive-response marker.
+        var i = 0
+        while (i + 1 < payload.size) {
+            if ((payload[i].toInt() and 0xff) == 0x59 && (payload[i + 1].toInt() and 0xff) == 0x02) break
+            i++
+        }
+        if (i + 1 >= payload.size) return emptyList()
+        // Skip "59 02" and the one availability-mask byte that follows.
+        val records = payload.copyOfRange((i + 3).coerceAtMost(payload.size), payload.size).toList()
+        return records.chunked(4).mapNotNull { group ->
+            if (group.size < 3) return@mapNotNull null
+            val hi = group[0].toInt() and 0xff
+            val mid = group[1].toInt() and 0xff
+            val lo = group[2].toInt() and 0xff
+            if (hi == 0 && mid == 0 && lo == 0) return@mapNotNull null
+            val family = "PCBU"[hi shr 6]
+            val base = buildString {
+                append(family)
+                append((hi shr 4) and 0x03)
+                append((hi and 0x0f).toString(16))
+                append((mid shr 4).toString(16))
+                append((mid and 0x0f).toString(16))
+            }.uppercase()
+            // Append the UDS failure-type byte when present, e.g. P0420-64.
+            val code = if (lo != 0) "$base-${lo.toString(16).padStart(2, '0').uppercase()}" else base
+            DiagnosticTroubleCode(code, FaultCodeTables.description(base), status)
+        }
+    }
+}
+
 object FaultCodeTables {
     private val generic = mapOf(
         "P0100" to "Mass or volume air flow circuit malfunction",

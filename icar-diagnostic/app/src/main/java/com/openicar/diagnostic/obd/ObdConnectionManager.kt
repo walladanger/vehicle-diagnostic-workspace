@@ -212,6 +212,31 @@ object ObdConnectionManager {
         active.readStoredDtcs() + active.readPendingDtcs()
     }
 
+    data class ModuleScanResult(
+        val target: EcuTarget,
+        val codes: List<DiagnosticTroubleCode>,
+        val error: String?
+    )
+
+    /**
+     * Scan a chosen set of ECUs for trouble codes, one module at a time. Per-module errors
+     * are captured (not thrown) so one unresponsive module doesn't abort the whole scan.
+     * [onProgress] fires (off the UI thread) as each module starts.
+     */
+    fun scanModules(
+        targets: List<EcuTarget>,
+        onProgress: ((EcuTarget) -> Unit)? = null
+    ): List<ModuleScanResult> = lock.withLock {
+        val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
+        val results = targets.map { target ->
+            onProgress?.invoke(target)
+            val outcome = runCatching { active.readModuleDtcs(target) }
+            ModuleScanResult(target, outcome.getOrDefault(emptyList()), outcome.exceptionOrNull()?.message)
+        }
+        runCatching { active.finishModuleScan() }
+        results
+    }
+
     fun clearTroubleCodes(): ElmResponse = lock.withLock {
         val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
         active.clearTroubleCodes()
