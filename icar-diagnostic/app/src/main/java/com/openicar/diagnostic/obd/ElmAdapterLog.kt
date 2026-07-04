@@ -16,7 +16,6 @@ data class ElmLogEntry(
 
 object ElmAdapterLog {
     private const val MAX_ENTRIES = 250
-    private const val MAX_ROTATED_FILES = 10
     private const val LOG_DIR = "adapter-logs"
     private const val LOG_PREFIX = "adapter-log-"
     private const val LOG_SUFFIX = ".txt"
@@ -24,13 +23,12 @@ object ElmAdapterLog {
     private var appContext: Context? = null
     private var sessionFile: File? = null
 
-    /** Called once from Application.onCreate. Opens a fresh log file for this run and
-     *  prunes anything beyond MAX_ROTATED_FILES so the on-disk history is bounded. */
+    /** Called once from Application.onCreate. Opens a fresh log file for this run.
+     *  Old run files are never deleted - a full adapter history is always kept. */
     @Synchronized
     fun initialize(context: Context) {
         appContext = context.applicationContext
         sessionFile = startNewLogFile()
-        pruneOldLogs()
     }
 
     @Synchronized
@@ -107,12 +105,6 @@ object ElmAdapterLog {
         val version = appContext?.let { ExportNaming.appVersion(it) } ?: "unknown"
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         return File(dir, "${LOG_PREFIX}v$version-$stamp$LOG_SUFFIX")
-    }
-
-    private fun pruneOldLogs() {
-        val files = rotatedLogFiles()
-        if (files.size <= MAX_ROTATED_FILES) return
-        files.drop(MAX_ROTATED_FILES).forEach { runCatching { it.delete() } }
     }
 
     private fun appendToFile(entry: ElmLogEntry) {

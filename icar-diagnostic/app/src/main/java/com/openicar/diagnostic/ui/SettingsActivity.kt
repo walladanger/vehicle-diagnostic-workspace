@@ -440,10 +440,6 @@ class SettingsActivity : InsetAwareActivity() {
             val full = ConnectionDiagnostics.snapshot(this) + AppLogger.exportText()
             previewThenExport("App log", full, "app-log", REQUEST_EXPORT_APP_LOG)
         }
-        findViewById<Button>(R.id.clearAppLogButton).setOnClickListener {
-            AppLogger.clear()
-            toast("App log cleared.")
-        }
         findViewById<Button>(R.id.exportAdapterLogButton).setOnClickListener {
             val full = ConnectionDiagnostics.snapshot(this) + ElmAdapterLog.exportText()
             previewThenExport("Adapter log", full, "adapter-log", REQUEST_EXPORT_ADAPTER_LOG)

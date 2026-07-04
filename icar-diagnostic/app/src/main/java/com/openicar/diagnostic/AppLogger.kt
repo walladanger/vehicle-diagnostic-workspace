@@ -19,8 +19,6 @@ data class AppLogEntry(
 
 object AppLogger {
     private const val MAX_MEMORY_ENTRIES = 1_000
-    private const val MAX_FILE_BYTES = 512 * 1024
-    private const val MAX_ROTATED_FILES = 10
     private const val LOG_DIR = "app-logs"
     private const val LOG_PREFIX = "app-log-"
     private const val LOG_SUFFIX = ".txt"
@@ -38,7 +36,6 @@ object AppLogger {
     fun initialize(context: Context) {
         appContext = context.applicationContext
         sessionFile = startNewLogFile()
-        pruneOldLogs()
         installCrashHandler()
         val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
         info(
@@ -63,13 +60,6 @@ object AppLogger {
         val version = appContext?.let { ExportNaming.appVersion(it) } ?: "unknown"
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         return File(dir, "${LOG_PREFIX}v$version-$stamp$LOG_SUFFIX")
-    }
-
-    @Synchronized
-    private fun pruneOldLogs() {
-        val files = rotatedLogFiles()
-        if (files.size <= MAX_ROTATED_FILES) return
-        files.drop(MAX_ROTATED_FILES).forEach { runCatching { it.delete() } }
     }
 
     private fun logDir(): File? = appContext?.let { File(it.filesDir, LOG_DIR) }
@@ -111,7 +101,7 @@ object AppLogger {
             appendLine("Version $version ($versionCode)")
             appendLine("Device ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.SDK_INT}")
             appendLine("Verbose logging: $verboseEnabled")
-            appendLine("Rolling log files retained: ${rotated.size}")
+            appendLine("Saved log files (kept, never deleted): ${rotated.size}")
             appendLine()
             appendLine("This session (in-memory)")
             appendLine(memory.ifBlank { "(none)" })
@@ -153,11 +143,9 @@ object AppLogger {
 
     private fun appendToFile(entry: AppLogEntry) {
         val file = sessionFile ?: return
+        // Never trim or delete: every line is kept so a crash or a bad connection
+        // always leaves a complete record behind.
         runCatching {
-            if (file.exists() && file.length() > MAX_FILE_BYTES) {
-                val text = file.readText()
-                file.writeText(text.takeLast(MAX_FILE_BYTES / 2))
-            }
             val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
             file.appendText(formatEntry(formatter, entry, includeSensitive = false) + "\n")
         }
@@ -180,7 +168,9 @@ object AppLogger {
         if (previousHandler != null) return
         previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            error("crash", "Uncaught exception on ${thread.name}", throwable)
+            // Written synchronously to the current run's file before the app dies, so a
+            // crash always leaves a saved log behind.
+            error("crash", "APP CRASH - uncaught exception on ${thread.name}", throwable)
             previousHandler?.uncaughtException(thread, throwable)
         }
     }

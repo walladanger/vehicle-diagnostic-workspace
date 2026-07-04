@@ -155,12 +155,13 @@
                 <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="General app events: screens, settings changes, connection attempts, crashes. A new log file starts each launch; the 10 most recent are kept." />
                 <Switch android:id="@+id/verboseLoggingSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Verbose logging (more detail, larger logs)" />
                 <Button android:id="@+id/exportAppLogButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Export app log" />
-                <Button android:id="@+id/clearAppLogButton" style="@style/ActionButton.Outlined" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Clear app log" />
 
                 <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Adapter log" />
                 <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Every command sent to the ELM327 and the raw reply. This is the first thing to export when a connection fails." />
                 <Button android:id="@+id/exportAdapterLogButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Export adapter log" />
                 <Button android:id="@+id/elmErrorsButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="View ELM327 errors" />
+
+                <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Logs are kept for every run and on crashes — nothing is deleted automatically. Export them any time above." />
             </LinearLayout>
 
             <!-- ======================= ACCOUNT ======================= -->
