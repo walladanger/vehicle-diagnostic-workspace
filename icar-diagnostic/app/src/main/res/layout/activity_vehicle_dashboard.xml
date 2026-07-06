@@ -82,6 +82,15 @@
                         android:text="No saved vehicle details yet.\nOpen Garage to add the car name and notes."
                         android:textColor="@color/muted"
                         android:textSize="12sp" />
+
+                    <ProgressBar
+                        android:id="@+id/projectConnectingBar"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:indeterminate="true"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 

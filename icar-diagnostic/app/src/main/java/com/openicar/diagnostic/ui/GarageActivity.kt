@@ -54,7 +54,10 @@ class GarageActivity : InsetAwareActivity() {
                     text = "Scan"
                     isAllCaps = false
                     setOnClickListener {
-                        startActivity(Intent(this@GarageActivity, VehicleDetectionActivity::class.java))
+                        startActivity(
+                            Intent(this@GarageActivity, VehicleDashboardActivity::class.java)
+                                .putExtra(VehicleDashboardActivity.EXTRA_START_CONNECTING, true)
+                        )
                     }
                 }, LinearLayout.LayoutParams(dp(86), dp(48)))
             }

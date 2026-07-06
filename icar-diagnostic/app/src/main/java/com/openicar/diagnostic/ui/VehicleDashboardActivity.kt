@@ -73,6 +73,42 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     @Volatile private var destroyed = false
     @Volatile private var pollInFlight = false
 
+    // Background connection, hosted here so status shows in the car panel and the app
+    // stays usable while connecting (no separate popup screen).
+    private lateinit var connectionController: ConnectionController
+    private var connecting = false
+    private var connectingStatus = ""
+    private var connectingDetail = ""
+
+    private val connectionListener = object : ConnectionController.Listener {
+        override fun onStatus(title: String, detail: String) {
+            connectingStatus = title
+            connectingDetail = detail
+            updateProjectVehiclePanel()
+        }
+
+        override fun onBusy(busy: Boolean) {
+            connecting = busy
+            findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility =
+                if (busy) View.VISIBLE else View.GONE
+            updateProjectVehiclePanel()
+        }
+
+        override fun onConnected() {
+            connecting = false
+            connectingStatus = ""
+            connectingDetail = ""
+            updateConnectionHeader()
+        }
+
+        override fun onFailed(friendly: String) {
+            connecting = false
+            connectingStatus = "Not connected"
+            connectingDetail = friendly
+            updateProjectVehiclePanel()
+        }
+    }
+
     private val locationListener = LocationListener { location ->
         latestLocation = location
     }
@@ -103,6 +139,8 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_vehicle_dashboard)
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
+        connectionController = ConnectionController(this, connectionListener)
+        connectionController.register()
         configureCharts()
         configureSessionControls()
         dashboardLayout = loadDashboardLayout()
@@ -151,6 +189,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     override fun onDestroy() {
         destroyed = true
         stopLocationTracking()
+        connectionController.unregister()
         super.onDestroy()
     }
 
@@ -402,24 +441,10 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             updateConnectionHeader()
             return
         }
-        findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.VISIBLE
-        findViewById<TextView>(R.id.connectionText).text = "Trying to connect · Demo data visible"
+        // Real, non-blocking connect: the controller reports status into the car panel
+        // and the header; the rest of the dashboard stays usable throughout.
         findViewById<Button>(R.id.reconnectButton).text = "Options"
-        findViewById<TextView>(R.id.replitConnectionBadge).apply {
-            text = "◌  Connecting"
-            setTextColor(getColor(R.color.dashboard_warning))
-        }
-        handler.postDelayed({
-            if (!ObdConnectionManager.isConnected && !isFinishing) {
-                findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.GONE
-                findViewById<TextView>(R.id.connectionText).text = "Offline · Demo data"
-                findViewById<TextView>(R.id.replitConnectionBadge).apply {
-                    text = "●  Demo Data"
-                    setTextColor(getColor(R.color.dashboard_secondary_foreground))
-                }
-                showConnectionOptions()
-            }
-        }, 30_000L)
+        connectionController.start()
     }
 
     private fun updatePollButtons() {
@@ -814,6 +839,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (connectionController.onPermissionResult(requestCode, grantResults)) return
         if (requestCode == REQUEST_LOCATION && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
             startLocationTracking()
             toast("GPS recording enabled.")
@@ -1206,7 +1232,8 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     }
 
     private fun openReconnect(@Suppress("UNUSED_PARAMETER") view: View? = null) {
-        startActivity(Intent(this, VehicleDetectionActivity::class.java))
+        // Connect right here, in the background, with status shown in the car panel.
+        connectionController.start()
     }
 
     private fun showConnectionOptions() {
@@ -1257,11 +1284,16 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             identity != null -> identity.manufacturer
             else -> "Project vehicle"
         }
+        val reconnecting = ObdConnectionManager.reconnecting
+        val busy = !connected && (connecting || reconnecting)
         val status = when {
             connected -> "Connected · ${ObdConnectionManager.adapterName ?: "OBD adapter"}"
+            reconnecting -> "Reconnecting…"
+            connecting -> connectingStatus.ifBlank { "Connecting…" }
             else -> "Offline · Demo data"
         }
         val details = buildList {
+            if (busy && connectingDetail.isNotBlank()) add(connectingDetail)
             vin?.let { add("VIN $it") }
             decoded?.region?.let { add("Assembled in $it") }
             if (savedNotes.isNotBlank()) add(savedNotes)
@@ -1271,6 +1303,8 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         setText(R.id.projectVehicleStatus, status)
         setText(R.id.projectVehicleDetails, details)
         findViewById<VehicleHeroView>(R.id.projectVehicleHero)?.setVehicle(vin)
+        findViewById<ProgressBar>(R.id.projectConnectingBar)?.visibility =
+            if (busy) View.VISIBLE else View.GONE
     }
 
     private fun clearCharts() {

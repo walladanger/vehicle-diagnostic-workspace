@@ -132,7 +132,10 @@ class MainActivity : InsetAwareActivity() {
         if (!config.connectOnLaunch || launchedConnectionAttempt) return
         launchedConnectionAttempt = true
         findViewById<View>(R.id.rootLayout).postDelayed({
-            startActivity(Intent(this, VehicleDetectionActivity::class.java))
+            startActivity(
+                Intent(this, VehicleDashboardActivity::class.java)
+                    .putExtra(VehicleDashboardActivity.EXTRA_START_CONNECTING, true)
+            )
         }, 500L)
     }
 

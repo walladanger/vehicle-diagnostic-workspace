@@ -1,5 +1,6 @@
 package com.openicar.diagnostic.ui
 
+import android.app.AlertDialog
 import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableStringBuilder
@@ -35,6 +36,7 @@ class EcuScanActivity : InsetAwareActivity() {
     private lateinit var resultsView: TextView
     private lateinit var statusView: TextView
     private lateinit var scanButton: Button
+    private lateinit var clearButton: Button
     private var vehicleDesc = "car"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,6 +86,16 @@ class EcuScanActivity : InsetAwareActivity() {
             topMargin = dp(14)
         })
 
+        clearButton = Button(this).apply {
+            text = "Clear codes"
+            isAllCaps = false
+            visibility = View.GONE
+            setOnClickListener { confirmClear() }
+        }
+        root.addView(clearButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)).apply {
+            topMargin = dp(8)
+        })
+
         statusView = body("")
         statusView.visibility = View.GONE
         root.addView(statusView)
@@ -122,6 +134,7 @@ class EcuScanActivity : InsetAwareActivity() {
             return
         }
         scanButton.isEnabled = false
+        clearButton.visibility = View.GONE
         resultsView.text = ""
         statusView.visibility = View.VISIBLE
         statusView.text = "Starting scan…"
@@ -145,6 +158,7 @@ class EcuScanActivity : InsetAwareActivity() {
 
     private fun render(results: List<ObdConnectionManager.ModuleScanResult>) {
         val totalCodes = results.sumOf { it.codes.size }
+        clearButton.visibility = if (totalCodes > 0) View.VISIBLE else View.GONE
         AppLogger.info("scan", "ECU scan complete modules=${results.size} codes=$totalCodes")
         results.forEach { r ->
             AppLogger.info("scan", "  ${r.target.name}: " +
@@ -180,6 +194,45 @@ class EcuScanActivity : InsetAwareActivity() {
         sb.append("   ·   ")
         appendLink(sb, "Parts near me", nearMeUrl())
         sb.append("\n\n")
+    }
+
+    private fun confirmClear() {
+        if (!ObdConnectionManager.isConnected) {
+            toast("Connect to the adapter before clearing codes.")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Clear trouble codes?")
+            .setMessage(
+                "This sends the clear command (Mode 04) to the vehicle. It erases stored " +
+                    "codes and freeze-frame data and resets readiness monitors. Save or note " +
+                    "anything you need first. Continue?"
+            )
+            .setPositiveButton("Clear codes") { _, _ -> clearCodes() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun clearCodes() {
+        clearButton.isEnabled = false
+        statusView.visibility = View.VISIBLE
+        statusView.text = "Clearing codes…"
+        AppLogger.info("scan", "Clear trouble codes requested from scan screen")
+        Thread {
+            val result = runCatching { ObdConnectionManager.clearTroubleCodes() }
+            runOnUiThread {
+                clearButton.isEnabled = true
+                statusView.visibility = View.GONE
+                result.onSuccess {
+                    AppLogger.info("scan", "Clear command sent")
+                    toast("Clear command sent. Re-scanning to confirm…")
+                    startScan()
+                }.onFailure {
+                    AppLogger.error("scan", "Clear codes failed", it)
+                    toast("Unable to clear: ${it.message ?: "no response"}")
+                }
+            }
+        }.start()
     }
 
     private fun appendLink(sb: SpannableStringBuilder, label: String, url: String) {
