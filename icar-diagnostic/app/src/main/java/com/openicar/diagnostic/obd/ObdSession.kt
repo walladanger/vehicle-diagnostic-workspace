@@ -77,6 +77,23 @@ class ObdSession(
         }
     }
 
+    /**
+     * Read everything about the car the app can get over standard OBD-II: VIN (Mode 09),
+     * odometer (Mode 01 PID A6, newer cars only), fuel type, ECU name, calibration ID and
+     * CVN. Every field is best-effort - anything the car doesn't answer is left null.
+     */
+    fun readVehicleInfo(knownVin: String? = null): VehicleInfo {
+        ensureInitialized()
+        val vin = knownVin?.takeIf { it.isNotBlank() }
+            ?: runCatching { VehicleIdentityDecoder.decodeMode09Vin(queue.execute("0902", 10_000))?.vin }.getOrNull()
+        val odometer = runCatching { VehicleInfoDecoder.odometerKm(queue.execute("01A6", 5_000)) }.getOrNull()
+        val fuel = runCatching { VehicleInfoDecoder.fuelType(queue.execute("0151", 5_000)) }.getOrNull()
+        val ecuName = runCatching { VehicleInfoDecoder.ascii(queue.execute("090A", 8_000), 0x0A) }.getOrNull()
+        val calibration = runCatching { VehicleInfoDecoder.ascii(queue.execute("0904", 8_000), 0x04) }.getOrNull()
+        val cvn = runCatching { VehicleInfoDecoder.hex(queue.execute("0906", 8_000), 0x06) }.getOrNull()
+        return VehicleInfo(vin, odometer, fuel, ecuName, calibration, cvn)
+    }
+
     /** Release the per-ECU receive filter so ordinary live polling works again. */
     fun finishModuleScan() {
         runCatching { queue.execute("ATAR") }

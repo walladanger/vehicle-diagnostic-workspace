@@ -77,8 +77,13 @@ object ObdConnectionManager {
         private set
     var vehicleIdentity: VehicleIdentity? = null
         private set
+    @Volatile var vehicleInfo: VehicleInfo? = null
+        private set
 
     val isConnected: Boolean get() = session != null
+
+    /** Store the full vehicle-info read taken right after connecting. */
+    fun recordVehicleInfo(info: VehicleInfo) = lock.withLock { vehicleInfo = info }
 
     data class ConnectionResult(
         val endpoint: String,
@@ -114,6 +119,7 @@ object ObdConnectionManager {
         endpoint = activeEndpoint
         adapterName = activeAdapterName
         vehicleIdentity = identity
+        vehicleInfo = null
         if (config.requestSleepLock && context != null) {
             val powerManager = context.applicationContext
                 .getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -245,6 +251,7 @@ object ObdConnectionManager {
         endpoint = null
         adapterName = null
         vehicleIdentity = null
+        vehicleInfo = null
         pidFailures.clear()
         pidSkipUntil.clear()
     }
@@ -301,6 +308,7 @@ object ObdConnectionManager {
         endpoint = null
         adapterName = null
         vehicleIdentity = null
+        vehicleInfo = null
         pidFailures.clear()
         pidSkipUntil.clear()
     }

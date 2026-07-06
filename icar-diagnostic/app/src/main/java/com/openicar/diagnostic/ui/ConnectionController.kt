@@ -32,6 +32,7 @@ import com.openicar.diagnostic.obd.ObdConnectionMode
 import com.openicar.diagnostic.obd.ObdConnectionPreferences
 import com.openicar.diagnostic.obd.ObdSession
 import com.openicar.diagnostic.obd.UsbElmTransport
+import com.openicar.diagnostic.obd.VehicleInfo
 import com.openicar.diagnostic.obd.WifiElmTransport
 import java.util.UUID
 
@@ -306,9 +307,14 @@ class ConnectionController(
             runOnUiThread { status("Connecting", "ELM327 ${phase.name.lowercase()}…") }
         }
         val identity = session.identifyVehicle()
+        // Read the rest of the car's info (odometer, fuel, ECU/calibration) while we're here.
+        runOnUiThread { status("Connecting", "Reading vehicle information…") }
+        pendingInfo = runCatching { session.readVehicleInfo(identity?.vin) }.getOrNull()
         activeSession = session
         return ObdConnectionManager.ConnectionResult(transport.endpoint, adapterInfo.identity, identity)
     }
+
+    @Volatile private var pendingInfo: VehicleInfo? = null
 
     private fun connectClassicBlocking(address: String): ObdConnectionManager.ConnectionResult? {
         if (address.isBlank() || !hasBluetoothPermissions()) return null
@@ -363,6 +369,18 @@ class ConnectionController(
             } else {
                 AppLogger.info("connection", "Adapter connected without vehicle identity endpoint=${result.endpoint}")
             }
+            // Record + persist the full vehicle-info read so it shows on the dashboard and
+            // survives offline, keyed by VIN.
+            pendingInfo?.takeUnless { it.isEmpty() }?.let { info ->
+                ObdConnectionManager.recordVehicleInfo(info)
+                AppLogger.info("connection", "Vehicle info read: ${info.displayLines().joinToString(" | ")}")
+                val vin = info.vin ?: result.identity?.vin
+                if (!vin.isNullOrBlank()) {
+                    activity.getSharedPreferences(VEHICLE_INFO_PREFS, Context.MODE_PRIVATE)
+                        .edit().putString(vin, info.encode()).apply()
+                }
+            }
+            pendingInfo = null
             listener.onConnected()
         }
     }
@@ -540,5 +558,7 @@ class ConnectionController(
         private const val REQUEST_USB_PERMISSION = 812
         private const val ACTION_USB_PERMISSION = "com.openicar.diagnostic.USB_PERMISSION"
         private const val BLE_SCAN_MILLIS = 8_000L
+        /** SharedPreferences file holding the last vehicle-info read, keyed by VIN. */
+        const val VEHICLE_INFO_PREFS = "vehicle-info"
     }
 }

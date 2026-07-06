@@ -1295,10 +1295,19 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             connecting -> connectingStatus.ifBlank { "Connecting…" }
             else -> "Offline · Demo data"
         }
+        // Read vehicle info: live from the manager when connected, else the last saved read
+        // for this VIN. Drop the VIN line since the panel already shows the VIN above.
+        val infoLines = (ObdConnectionManager.vehicleInfo?.displayLines()
+            ?: vin?.let {
+                getSharedPreferences(ConnectionController.VEHICLE_INFO_PREFS, MODE_PRIVATE)
+                    .getString(it, null)?.split("\n")
+            }
+            ?: emptyList()).filterNot { it.startsWith("VIN") || it.isBlank() }
         val details = buildList {
             if (busy && connectingDetail.isNotBlank()) add(connectingDetail)
             vin?.let { add("VIN $it") }
             decoded?.region?.let { add("Assembled in $it") }
+            addAll(infoLines)
             if (savedNotes.isNotBlank()) add(savedNotes)
             if (isEmpty()) add("Open Garage to add the car name, notes, and vehicle details.")
         }.joinToString("\n")
