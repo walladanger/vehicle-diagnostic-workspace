@@ -145,6 +145,9 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         configureSessionControls()
         dashboardLayout = loadDashboardLayout()
         findViewById<Button>(R.id.homeButton).setOnClickListener { finish() }
+        findViewById<Button>(R.id.settingsButton).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
         findViewById<Button>(R.id.reconnectButton).setOnClickListener(::openReconnect)
         findViewById<TextView>(R.id.dataModeBadge).setOnClickListener { toggleDemoData() }
         findViewById<Button>(R.id.dashboardTab).setOnClickListener { showDashboard() }

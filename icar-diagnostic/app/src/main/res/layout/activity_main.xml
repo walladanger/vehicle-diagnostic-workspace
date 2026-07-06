@@ -142,15 +142,7 @@
                     style="@style/TileDetail"
                     android:gravity="start"
                     android:maxLines="3"
-                    android:text="Open the current vehicle workspace, review saved details, or start a new project." />
-
-                <Button
-                    android:id="@+id/newProjectButton"
-                    style="@style/ActionButton"
-                    android:layout_width="match_parent"
-                    android:layout_marginTop="14dp"
-                    android:minWidth="0dp"
-                    android:text="Start new project" />
+                    android:text="Open the current vehicle workspace and review saved details." />
             </LinearLayout>
         </LinearLayout>
 

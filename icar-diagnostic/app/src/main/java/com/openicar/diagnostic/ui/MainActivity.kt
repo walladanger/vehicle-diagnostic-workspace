@@ -38,13 +38,6 @@ class MainActivity : InsetAwareActivity() {
         findViewById<View>(R.id.previousProjectCard).setOnClickListener {
             startActivity(Intent(this, VehicleDashboardActivity::class.java))
         }
-        findViewById<Button>(R.id.newProjectButton).setOnClickListener {
-            startActivity(
-                Intent(this, VehicleDashboardActivity::class.java)
-                    .putExtra(VehicleDashboardActivity.EXTRA_NEW_PROJECT, true)
-                    .putExtra(VehicleDashboardActivity.EXTRA_OPEN_GARAGE, true)
-            )
-        }
         findViewById<View>(R.id.scanObdCard).setOnClickListener {
             startActivity(
                 Intent(this, VehicleDashboardActivity::class.java)
