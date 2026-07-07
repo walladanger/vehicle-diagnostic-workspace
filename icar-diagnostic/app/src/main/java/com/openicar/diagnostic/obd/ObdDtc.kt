@@ -16,7 +16,19 @@ object ObdDtcDecoder {
         val expectedMode = if (status == DtcStatus.STORED) 0x43 else 0x47
         val modeIndex = payload.indexOfFirst { (it.toInt() and 0xff) == expectedMode }
         if (modeIndex < 0) return emptyList()
-        return payload.copyOfRange(modeIndex + 1, payload.size)
+        var body = payload.copyOfRange(modeIndex + 1, payload.size)
+        // On CAN (ISO 15765-4) mode 03/07 replies are "43 <count> <2 bytes per DTC>",
+        // e.g. the VW CC returns "43 01 02 99" for a single P0299. If the byte right
+        // after the marker is a count that exactly matches the number of DTC bytes
+        // that follow, treat it as the count byte and skip it. We only skip on an
+        // exact length match so pre-CAN frames (no count byte) still decode correctly.
+        if (body.isNotEmpty()) {
+            val count = body[0].toInt() and 0xff
+            if (count in 1..0x7f && body.size - 1 == count * 2) {
+                body = body.copyOfRange(1, body.size)
+            }
+        }
+        return body
             .toList()
             .chunked(2)
             .mapNotNull { pair ->

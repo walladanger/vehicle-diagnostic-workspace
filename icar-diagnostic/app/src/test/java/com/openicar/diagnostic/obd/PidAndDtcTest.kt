@@ -44,6 +44,35 @@ class PidAndDtcTest {
         assertNull(FaultCodeTables.description("P9999"))
     }
 
+    // --- Real-hardware framing: headers on (ATH1), spaces off (ATS0) ---
+    // The ELM327 prefixes replies with the 11-bit CAN id (e.g. 7E8) and packs
+    // in the ISO-TP length byte. These are the exact strings the VW CC returned
+    // in the field logs; before the header/count-byte fixes they decoded to
+    // nothing (live data blank) or the wrong code.
+
+    @Test
+    fun decodesHeaderedRpm() {
+        val measurement = ObdPids.decode(ElmResponse.parse("010C", "7E804410C1AF8\r>")).single()
+        assertEquals(1726.0, measurement.value, 0.0001)
+        assertEquals("rpm", measurement.unit)
+    }
+
+    @Test
+    fun decodesHeaderedStoredCodeWithCountByte() {
+        val response = ElmResponse.parse("03", "7E80443010299\r>")
+        val code = ObdDtcDecoder.decode(response, DtcStatus.STORED).single()
+        assertEquals("P0299", code.code)
+        assertEquals("Turbocharger or supercharger underboost", code.description)
+    }
+
+    @Test
+    fun decodesHeaderedPendingCodeWithCountByte() {
+        val response = ElmResponse.parse("07", "7E80447010299\r>")
+        val code = ObdDtcDecoder.decode(response, DtcStatus.PENDING).single()
+        assertEquals("P0299", code.code)
+        assertEquals(DtcStatus.PENDING, code.status)
+    }
+
     @Test
     fun definitionsContainCoreLiveData() {
         assertTrue(listOf(0x05, 0x0C, 0x0D, 0x10, 0x11, 0x14, 0x42).all(ObdPids.definitions::containsKey))

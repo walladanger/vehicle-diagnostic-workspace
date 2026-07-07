@@ -50,8 +50,18 @@ data class ElmResponse(
     val isSuccess: Boolean get() = error == null && lines.isNotEmpty()
 
     fun hexPayloads(): List<ByteArray> = lines.mapNotNull { line ->
-        val compact = line.filter { it.digitToIntOrNull(16) != null }
-        if (compact.length < 2 || compact.length % 2 != 0) null
+        var compact = line.filter { it.digitToIntOrNull(16) != null }
+        // With headers on (ATH1) the ELM327 prefixes each reply with the 11-bit
+        // CAN id (e.g. "7E8") — three nibbles, which makes the whole line an odd
+        // number of nibbles. Strip that 3-nibble header so the remaining payload
+        // bytes stay byte-aligned; downstream decoders scan for their own mode
+        // marker (41 / 43 / 47 / 49 / 62) so any leading header/PCI bytes are
+        // harmless. Without this, headered replies were dropped entirely, which
+        // silently killed live-data and trouble-code decoding.
+        if (compact.length % 2 != 0 && compact.length >= 3) {
+            compact = compact.substring(3)
+        }
+        if (compact.length < 2) null
         else compact.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
     }
 
