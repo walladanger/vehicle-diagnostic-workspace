@@ -36,6 +36,18 @@ class VehicleAndVagTest {
     }
 
     @Test
+    fun decodesMode09VinAcrossHeaderedMultiFrame() {
+        // How a real CAN car answers 0902 with headers on (ATH1): the 17-char VIN spans
+        // three ISO-TP frames, each prefixed with the 7E8 CAN id. Before multi-frame
+        // reassembly only the first frame decoded, so the VIN never completed.
+        val response = ElmResponse.parse(
+            "0902",
+            "7E81014490201575657\r7E8215A5A5A314B5A45\r7E82257313233343536\r>"
+        )
+        assertEquals("WVWZZZ1KZEW123456", VehicleIdentityDecoder.decodeMode09Vin(response)?.vin)
+    }
+
+    @Test
     fun decodesUdsVin() {
         val response = ElmResponse.parse(
             "22F190",

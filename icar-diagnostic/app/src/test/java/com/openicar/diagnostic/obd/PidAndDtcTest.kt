@@ -34,6 +34,15 @@ class PidAndDtcTest {
     }
 
     @Test
+    fun decodesPermanentCode() {
+        // Mode 0A permanent codes use the 4A marker; headered + count-byte framing as on CAN.
+        val response = ElmResponse.parse("0A", "7E804 4A 01 02 99\r>")
+        val code = ObdDtcDecoder.decode(response, DtcStatus.PERMANENT).single()
+        assertEquals("P0299", code.code)
+        assertEquals(DtcStatus.PERMANENT, code.status)
+    }
+
+    @Test
     fun ignoresZeroPaddingAndDuplicates() {
         val response = ElmResponse.parse("03", "43 01 71 00 00\r43 01 71\r>")
         assertEquals(1, ObdDtcDecoder.decode(response, DtcStatus.STORED).size)

@@ -58,6 +58,13 @@ class ObdSession(
         return ObdDtcDecoder.decode(queue.execute("07"), DtcStatus.PENDING)
     }
 
+    /** Permanent codes (Mode 0A): confirmed faults the user cannot clear — they only
+     *  clear once the car re-runs and passes the related monitor. */
+    fun readPermanentDtcs(): List<DiagnosticTroubleCode> {
+        ensureInitialized()
+        return ObdDtcDecoder.decode(queue.execute("0A"), DtcStatus.PERMANENT)
+    }
+
     /**
      * Read trouble codes from ONE specific ECU by pointing the adapter's CAN headers at it.
      * Powertrain ECUs (7E0-7E7) answer standard OBD mode 03/07; other modules (ABS, airbag,
@@ -71,7 +78,8 @@ class ObdSession(
         runCatching { queue.execute("ATCRA${target.responseId.toString(16).padStart(3, '0').uppercase()}") }
         return if (target.requestId in 0x7E0..0x7E7) {
             (ObdDtcDecoder.decode(queue.execute("03"), DtcStatus.STORED) +
-                ObdDtcDecoder.decode(queue.execute("07"), DtcStatus.PENDING)).distinctBy { it.code }
+                ObdDtcDecoder.decode(queue.execute("07"), DtcStatus.PENDING) +
+                ObdDtcDecoder.decode(queue.execute("0A"), DtcStatus.PERMANENT)).distinctBy { it.code }
         } else {
             UdsDtcDecoder.decode(queue.execute("1902FF", 10_000))
         }

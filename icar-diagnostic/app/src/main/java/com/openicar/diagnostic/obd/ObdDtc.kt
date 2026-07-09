@@ -6,14 +6,19 @@ data class DiagnosticTroubleCode(
     val status: DtcStatus
 )
 
-enum class DtcStatus { STORED, PENDING }
+enum class DtcStatus { STORED, PENDING, PERMANENT }
 
 object ObdDtcDecoder {
     fun decode(response: ElmResponse, status: DtcStatus): List<DiagnosticTroubleCode> =
         response.hexPayloads().flatMap { decodePayload(it, status) }.distinctBy { it.code }
 
     fun decodePayload(payload: ByteArray, status: DtcStatus): List<DiagnosticTroubleCode> {
-        val expectedMode = if (status == DtcStatus.STORED) 0x43 else 0x47
+        // The positive-response marker is the request mode + 0x40: 03->43, 07->47, 0A->4A.
+        val expectedMode = when (status) {
+            DtcStatus.STORED -> 0x43
+            DtcStatus.PENDING -> 0x47
+            DtcStatus.PERMANENT -> 0x4A
+        }
         val modeIndex = payload.indexOfFirst { (it.toInt() and 0xff) == expectedMode }
         if (modeIndex < 0) return emptyList()
         var body = payload.copyOfRange(modeIndex + 1, payload.size)

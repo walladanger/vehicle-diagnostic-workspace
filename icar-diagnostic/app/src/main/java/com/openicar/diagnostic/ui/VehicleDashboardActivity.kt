@@ -814,8 +814,9 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private fun finishRecording(message: String) {
         recording = false
         stopLocationTracking()
+        val vin = activeVinTag()
         val session = TelemetrySession(
-            title = "Vehicle telemetry",
+            title = if (vin.isNotBlank()) "Vehicle telemetry — $vin" else "Vehicle telemetry",
             recordedAt = Instant.now().toString(),
             source = if (ObdConnectionManager.isConnected) "adapter" else "demo",
             samples = recordingSamples.toList()
@@ -1039,7 +1040,17 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         }.getOrElse {
             TELEMETRY_FILE_FORMAT.format(Instant.now())
         }
-        return "telemetry-v${ExportNaming.appVersion(this)}-$timestamp"
+        val vin = activeVinTag()
+        val vinPart = if (vin.isNotBlank()) "-$vin" else ""
+        return "telemetry-v${ExportNaming.appVersion(this)}$vinPart-$timestamp"
+    }
+
+    /** The connected car's VIN, sanitised for use in a filename ("" if unknown). Stamping
+     *  it into every recording ties the saved data to the exact vehicle it came from. */
+    private fun activeVinTag(): String {
+        val vin = ObdConnectionManager.vehicleInfo?.vin?.takeIf { it.isNotBlank() }
+            ?: ObdConnectionManager.vehicleIdentity?.vin
+        return vin?.filter { it.isLetterOrDigit() }?.uppercase().orEmpty()
     }
 
     private fun telemetryFolderSummary(): String {
