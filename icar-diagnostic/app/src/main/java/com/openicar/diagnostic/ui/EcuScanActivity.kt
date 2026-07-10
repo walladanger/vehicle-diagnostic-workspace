@@ -20,6 +20,7 @@ import com.openicar.diagnostic.obd.DiagnosticTroubleCode
 import com.openicar.diagnostic.obd.EcuCategory
 import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.EcuTarget
+import com.openicar.diagnostic.obd.FreezeFrame
 import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.obd.VinDecoder
 
@@ -146,17 +147,27 @@ class EcuScanActivity : InsetAwareActivity() {
                     runOnUiThread { statusView.text = "Scanning ${target.name}…" }
                 }
             }
+            // Freeze frame only exists when a code is stored, so only bother reading it then.
+            val freeze = results.getOrNull()
+                ?.takeIf { list -> list.sumOf { it.codes.size } > 0 }
+                ?.let {
+                    runOnUiThread { statusView.text = "Reading freeze frame…" }
+                    runCatching { ObdConnectionManager.readFreezeFrame() }.getOrNull()
+                }
             runOnUiThread {
                 scanButton.isEnabled = true
                 statusView.visibility = View.GONE
-                results.onSuccess { render(it) }.onFailure {
+                results.onSuccess { render(it, freeze) }.onFailure {
                     resultsView.text = "Scan could not run.\n\n${it.message ?: "The adapter did not respond."}"
                 }
             }
         }.start()
     }
 
-    private fun render(results: List<ObdConnectionManager.ModuleScanResult>) {
+    private fun render(
+        results: List<ObdConnectionManager.ModuleScanResult>,
+        freeze: FreezeFrame? = null
+    ) {
         val totalCodes = results.sumOf { it.codes.size }
         clearButton.visibility = if (totalCodes > 0) View.VISIBLE else View.GONE
         AppLogger.info("scan", "ECU scan complete modules=${results.size} codes=$totalCodes")
@@ -179,8 +190,31 @@ class EcuScanActivity : InsetAwareActivity() {
                 }
             }
         }
+        appendFreezeFrame(sb, freeze)
         resultsView.text = sb
         resultsView.movementMethod = LinkMovementMethod.getInstance()
+    }
+
+    private fun appendFreezeFrame(sb: SpannableStringBuilder, freeze: FreezeFrame?) {
+        if (freeze == null || freeze.isEmpty) return
+        val heading = freeze.triggerCode
+            ?.let { "❄ Freeze frame (captured when $it set)\n" }
+            ?: "❄ Freeze frame (snapshot when the code set)\n"
+        sb.append(heading)
+        sb.append("   What the engine was doing at the moment the fault happened:\n")
+        if (freeze.values.isEmpty()) {
+            sb.append("   (No sensor values stored in the freeze frame.)\n\n")
+        } else {
+            freeze.values.forEach { v ->
+                sb.append("   • ${v.name}: ${"%.1f".format(v.value)} ${v.unit}\n")
+            }
+            sb.append("\n")
+        }
+        AppLogger.info(
+            "scan",
+            "Freeze frame trigger=${freeze.triggerCode ?: "?"} " +
+                freeze.values.joinToString { "${it.name}=${"%.1f".format(it.value)}${it.unit}" }
+        )
     }
 
     private fun appendCode(sb: SpannableStringBuilder, code: DiagnosticTroubleCode) {

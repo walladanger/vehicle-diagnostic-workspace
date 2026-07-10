@@ -53,6 +53,30 @@ class PidAndDtcTest {
         assertNull(FaultCodeTables.description("P9999"))
     }
 
+    // --- Freeze frame (Mode 02): marker 42, PID, frame#, then data ---
+
+    @Test
+    fun decodesFreezeFrameValue() {
+        val rpm = FreezeFrameDecoder.decodeValue(ElmResponse.parse("020C00", "42 0C 00 1A F8\r>"), 0x0C)
+        assertEquals(1726.0, rpm!!.value, 0.0001)
+        val coolant = FreezeFrameDecoder.decodeValue(ElmResponse.parse("020500", "42 05 00 7B\r>"), 0x05)
+        assertEquals(83.0, coolant!!.value, 0.0001)
+    }
+
+    @Test
+    fun decodesHeaderedFreezeFrameValue() {
+        val rpm = FreezeFrameDecoder.decodeValue(ElmResponse.parse("020C00", "7E80742 0C 00 1A F8\r>"), 0x0C)
+        assertEquals(1726.0, rpm!!.value, 0.0001)
+    }
+
+    @Test
+    fun decodesFreezeFrameTriggerCode() {
+        assertEquals(
+            "P0299",
+            FreezeFrameDecoder.decodeTriggerCode(ElmResponse.parse("020200", "7E80542 02 00 02 99\r>"))
+        )
+    }
+
     // --- Real-hardware framing: headers on (ATH1), spaces off (ATS0) ---
     // The ELM327 prefixes replies with the 11-bit CAN id (e.g. 7E8) and packs
     // in the ISO-TP length byte. These are the exact strings the VW CC returned

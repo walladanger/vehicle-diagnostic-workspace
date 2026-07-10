@@ -66,6 +66,23 @@ class ObdSession(
     }
 
     /**
+     * Freeze frame (Mode 02, frame 0): the sensor snapshot captured when a code set. Reads the
+     * trigger DTC (PID 02) plus a standard set of live values. Every read is best-effort — any
+     * PID the car doesn't store in its freeze frame is simply omitted.
+     */
+    fun readFreezeFrame(): FreezeFrame {
+        ensureInitialized()
+        val trigger = runCatching {
+            FreezeFrameDecoder.decodeTriggerCode(queue.execute("020200", 5_000))
+        }.getOrNull()
+        val values = FreezeFrameDecoder.STANDARD_PIDS.mapNotNull { pid ->
+            val command = "02${pid.toString(16).padStart(2, '0')}00"
+            runCatching { FreezeFrameDecoder.decodeValue(queue.execute(command, 5_000), pid) }.getOrNull()
+        }
+        return FreezeFrame(trigger, values)
+    }
+
+    /**
      * Read trouble codes from ONE specific ECU by pointing the adapter's CAN headers at it.
      * Powertrain ECUs (7E0-7E7) answer standard OBD mode 03/07; other modules (ABS, airbag,
      * cluster …) answer UDS service 19 02. Call [finishModuleScan] once after a set of scans.

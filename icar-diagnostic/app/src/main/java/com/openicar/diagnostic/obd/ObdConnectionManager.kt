@@ -296,6 +296,12 @@ object ObdConnectionManager {
         active.clearTroubleCodes()
     }
 
+    /** Read the freeze-frame snapshot (Mode 02) captured when a code set. */
+    fun readFreezeFrame(): FreezeFrame = lock.withLock {
+        val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
+        active.readFreezeFrame()
+    }
+
     fun disconnect() = lock.withLock {
         // User-initiated: stop any reconnect loop and tear everything down for good.
         stopReconnect = true

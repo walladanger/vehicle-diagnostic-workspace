@@ -12,6 +12,15 @@ object ObdDtcDecoder {
     fun decode(response: ElmResponse, status: DtcStatus): List<DiagnosticTroubleCode> =
         response.hexPayloads().flatMap { decodePayload(it, status) }.distinctBy { it.code }
 
+    /** Turn two raw DTC bytes into a code string like "P0299". Shared with freeze-frame decoding. */
+    fun codeFromBytes(first: Int, second: Int): String = buildString {
+        append("PCBU"[first shr 6])
+        append((first shr 4) and 0x03)
+        append((first and 0x0f).toString(16))
+        append((second shr 4).toString(16))
+        append((second and 0x0f).toString(16))
+    }.uppercase()
+
     fun decodePayload(payload: ByteArray, status: DtcStatus): List<DiagnosticTroubleCode> {
         // The positive-response marker is the request mode + 0x40: 03->43, 07->47, 0A->4A.
         val expectedMode = when (status) {
