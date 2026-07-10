@@ -98,20 +98,7 @@ class CustomDashboardActivity : InsetAwareActivity() {
             setPadding(dp(16), dp(10), dp(16), dp(10))
         })
         canvas = CustomWidgetDashboardView(this).apply {
-            onAssignMetric = { widgetId, current ->
-                val metrics = LiveMetric.entries
-                AlertDialog.Builder(this@CustomDashboardActivity)
-                    .setTitle("Assign live value")
-                    .setSingleChoiceItems(
-                        metrics.map { "${it.label} (${it.unit})" }.toTypedArray(),
-                        metrics.indexOf(current)
-                    ) { dialog, which ->
-                        assignMetric(widgetId, metrics[which])
-                        dialog.dismiss()
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
-            }
+            onConfigure = { widget -> showConfigure(widget) }
         }
         root.addView(
             canvas,
@@ -122,6 +109,50 @@ class CustomDashboardActivity : InsetAwareActivity() {
             )
         )
         return root
+    }
+
+    private fun showConfigure(widget: DashboardWidget) {
+        AlertDialog.Builder(this)
+            .setTitle("Configure widget")
+            .setItems(
+                arrayOf(
+                    "Change value  (${widget.metric.label})",
+                    "Change gauge style  (${styleLabel(widget.style)})"
+                )
+            ) { _, which -> if (which == 0) chooseMetric(widget) else chooseStyle(widget) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun chooseMetric(widget: DashboardWidget) {
+        val metrics = LiveMetric.entries
+        AlertDialog.Builder(this)
+            .setTitle("Assign live value")
+            .setSingleChoiceItems(
+                metrics.map { "${it.label} (${it.unit})" }.toTypedArray(),
+                metrics.indexOf(widget.metric)
+            ) { dialog, which -> canvas.assignMetric(widget.id, metrics[which]); dialog.dismiss() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun chooseStyle(widget: DashboardWidget) {
+        val styles = GaugeStyle.entries
+        AlertDialog.Builder(this)
+            .setTitle("Gauge style")
+            .setSingleChoiceItems(
+                styles.map(::styleLabel).toTypedArray(),
+                styles.indexOf(widget.style)
+            ) { dialog, which -> canvas.assignStyle(widget.id, styles[which]); dialog.dismiss() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun styleLabel(style: GaugeStyle): String = when (style) {
+        GaugeStyle.NUMBER -> "Number"
+        GaugeStyle.PERCENT_ARC -> "Percentage dial"
+        GaugeStyle.TACHOMETER -> "Tachometer"
+        GaugeStyle.BAR -> "Progress bar"
     }
 
     private fun demoData(): LiveObdData {
