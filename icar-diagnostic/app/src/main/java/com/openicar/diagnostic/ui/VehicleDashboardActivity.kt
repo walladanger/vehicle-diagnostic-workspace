@@ -523,8 +523,8 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             AppLogger.info("telemetry", "Recording started connected=${ObdConnectionManager.isConnected}")
             findViewById<Button>(R.id.recordButton).apply {
-                text = "Stop recording"
-                backgroundTintList = getColorStateList(R.color.danger)
+                text = "⏹ Stop recording"
+                backgroundTintList = getColorStateList(R.color.brand_dark)
             }
             setText(R.id.recordingStatusText, "Recording  •  0:00  •  0 samples")
             toast("Telemetry recording started. GPS is recorded when permission is available.")
@@ -836,7 +836,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         activeSession = session
         AppLogger.info("telemetry", "Recording stopped samples=${recordingSamples.size}")
         findViewById<Button>(R.id.recordButton).apply {
-            text = "Record live data"
+            text = "🔴 Record live data"
             backgroundTintList = getColorStateList(R.color.brand)
         }
         setText(

@@ -189,7 +189,7 @@
 
                 <HorizontalScrollView android:layout_width="match_parent" android:layout_height="56dp" android:scrollbars="none">
                     <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal">
-                        <Button android:id="@+id/recordButton" style="@style/ActionButton" android:minWidth="150dp" android:text="Record live data" />
+                        <Button android:id="@+id/recordButton" style="@style/ActionButton" android:minWidth="150dp" android:text="🔴 Record live data" />
                         <Button android:id="@+id/scanCodesButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="150dp" android:text="Scan OBD codes" />
                         <Button android:id="@+id/analyticsButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="120dp" android:text="Analytics" />
                         <Button android:id="@+id/viewButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/accent" android:minWidth="110dp" android:text="View" />
