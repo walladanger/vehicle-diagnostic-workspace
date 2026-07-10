@@ -20,6 +20,34 @@ class TelemetrySessionTest {
     }
 
     @Test
+    fun jsonRoundTripPreservesExtraPids() {
+        val rich = TelemetrySample(
+            0, 900.0, 10.0, 88.0, 14.0, 12.0, 30.0, 5.0, -2.0,
+            fuelTrimLongTerm = 3.5, intakeManifoldPressure = 101.3,
+            timingAdvance = 14.0, intakeAirTemp = 27.0, oxygenSensor = 0.45, oilTemp = 96.0
+        )
+        val session = TelemetrySession("Rich", "2026-06-24T12:00:00Z", "adapter", listOf(rich))
+        val decoded = TelemetrySessionCodec.decode(TelemetrySessionCodec.encode(session))
+        assertEquals(session, decoded)
+        assertEquals(101.3, decoded.samples[0].intakeManifoldPressure, 0.0001)
+        assertEquals(96.0, decoded.samples[0].oilTemp, 0.0001)
+    }
+
+    @Test
+    fun decodesLegacyJsonWithoutExtraPids() {
+        // A telemetry file written before the extra PIDs existed must still load,
+        // with the new fields defaulting to 0.0.
+        val legacy = """{"format":"open-vehicle-telemetry","version":1,"title":"old",""" +
+            """"recordedAt":"now","source":"demo","samples":[{"elapsedMillis":0,"rpm":800.0,""" +
+            """"speed":0.0,"coolant":85.0,"voltage":13.8,"throttle":8.0,"engineLoad":18.0,""" +
+            """"maf":3.4,"fuelTrim":-1.0}]}"""
+        val decoded = TelemetrySessionCodec.decode(legacy.toByteArray())
+        assertEquals(1, decoded.samples.size)
+        assertEquals(0.0, decoded.samples[0].oilTemp, 0.0001)
+        assertEquals(0.0, decoded.samples[0].intakeManifoldPressure, 0.0001)
+    }
+
+    @Test
     fun csvContainsHeaderAndEverySample() {
         val csv = TelemetrySessionCodec.encodeCsv(
             TelemetrySession("Road test", "now", "demo", samples)

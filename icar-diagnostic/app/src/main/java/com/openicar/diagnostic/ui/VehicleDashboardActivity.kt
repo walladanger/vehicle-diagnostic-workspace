@@ -258,9 +258,6 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         } else {
             sampleIndex * SAMPLE_INTERVAL_MS
         }
-        val sample = withLatestLocation(TelemetrySample(
-            elapsed, rpm, speed, coolant, voltage, throttle, engineLoad, maf, fuelTrim
-        ))
         liveObdData = LiveObdData(
             rpm = rpm,
             speed = speed,
@@ -277,6 +274,15 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             intakeAirTemp = 28 + sin(phase * 0.1) * 3,
             oilTemp = 95 + sin(phase * 0.07) * 4
         )
+        val sample = withLatestLocation(TelemetrySample(
+            elapsed, rpm, speed, coolant, voltage, throttle, engineLoad, maf, fuelTrim,
+            fuelTrimLongTerm = liveObdData.fuelTrimLongTerm,
+            intakeManifoldPressure = liveObdData.intakeManifoldPressure,
+            timingAdvance = liveObdData.timingAdvance,
+            intakeAirTemp = liveObdData.intakeAirTemp,
+            oxygenSensor = liveObdData.oxygenSensor,
+            oilTemp = liveObdData.oilTemp
+        ))
         findViewById<ReplitGaugeDashboardView>(R.id.replitGaugeDashboard)
             .setData(liveObdData, false)
         recentSamples.addLast(sample)
@@ -322,7 +328,13 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                     next.throttlePosition,
                     next.engineLoad,
                     next.airflowRate,
-                    next.fuelTrimShortTerm
+                    next.fuelTrimShortTerm,
+                    fuelTrimLongTerm = next.fuelTrimLongTerm,
+                    intakeManifoldPressure = next.intakeManifoldPressure,
+                    timingAdvance = next.timingAdvance,
+                    intakeAirTemp = next.intakeAirTemp,
+                    oxygenSensor = next.oxygenSensor,
+                    oilTemp = next.oilTemp
                 ))
                 recentSamples.addLast(sample)
                 while (recentSamples.size > RECENT_SAMPLE_LIMIT) recentSamples.removeFirst()
@@ -1006,8 +1018,12 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                 AppLogger.info("telemetry", "Telemetry auto-saved files=${fileNames.joinToString()} samples=${session.samples.size}")
                 runOnUiThread {
                     val label = if (fileNames.size == 1) fileNames.first() else "${fileNames.size} files"
-                    setText(R.id.recordingStatusText, "Recorded ${session.samples.size} samples  •  Saved to $label")
-                    toast("Telemetry saved: ${fileNames.joinToString()}")
+                    val folderName = DocumentFile.fromTreeUri(this, folderUri)?.name ?: "the chosen folder"
+                    setText(
+                        R.id.recordingStatusText,
+                        "Recorded ${session.samples.size} samples  •  Saved to \"$folderName\":  $label"
+                    )
+                    toast("Telemetry saved to \"$folderName\": ${fileNames.joinToString()}")
                 }
             }.onFailure { error ->
                 AppLogger.error("telemetry", "Telemetry auto-save failed", error)
@@ -1072,7 +1088,20 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         findViewById<View>(R.id.liveContent).visibility = View.VISIBLE
         findViewById<View>(R.id.dataModeBadge).visibility = View.VISIBLE
         findViewById<View>(R.id.clearCodesButton).visibility = View.GONE
+        if (!recording) setText(R.id.recordingStatusText, telemetrySaveLocationLine())
         applyDashboardLayout()
+    }
+
+    /** One-line, always-visible reminder of where recordings are written, shown on the
+     *  dashboard when idle so the save location isn't hidden inside a settings dialog. */
+    private fun telemetrySaveLocationLine(): String {
+        val folder = TelemetryFolderPreferences.get(this)?.let { DocumentFile.fromTreeUri(this, it) }
+        val format = TelemetryFolderPreferences.saveFormat(this).name
+        return if (folder?.name != null) {
+            "Recordings save to \"${folder.name}\" ($format). Change it in Auto-save settings."
+        } else {
+            "No save folder chosen yet — you'll be asked to pick one the first time you record."
+        }
     }
 
     private fun showScan() {

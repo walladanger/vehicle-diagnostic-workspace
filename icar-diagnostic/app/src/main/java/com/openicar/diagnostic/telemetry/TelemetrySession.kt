@@ -20,7 +20,16 @@ data class TelemetrySample(
     val gpsSpeedMetersPerSecond: Double? = null,
     val bearingDegrees: Double? = null,
     val altitudeMeters: Double? = null,
-    val gpsAccuracyMeters: Double? = null
+    val gpsAccuracyMeters: Double? = null,
+    // Extra PIDs the app already polls for the gauges but historically didn't record.
+    // Capturing them adds no bus traffic. Default 0.0 so telemetry files written before
+    // these existed still decode cleanly. `fuelTrim` above stays short-term for back-compat.
+    val fuelTrimLongTerm: Double = 0.0,
+    val intakeManifoldPressure: Double = 0.0,
+    val timingAdvance: Double = 0.0,
+    val intakeAirTemp: Double = 0.0,
+    val oxygenSensor: Double = 0.0,
+    val oilTemp: Double = 0.0
 )
 
 data class TelemetrySession(
@@ -49,6 +58,12 @@ data class TelemetryAnalytics(
     val engineLoad: MetricSummary,
     val maf: MetricSummary,
     val fuelTrim: MetricSummary,
+    val fuelTrimLongTerm: MetricSummary,
+    val intakeManifoldPressure: MetricSummary,
+    val timingAdvance: MetricSummary,
+    val intakeAirTemp: MetricSummary,
+    val oxygenSensor: MetricSummary,
+    val oilTemp: MetricSummary,
     val eventNotes: List<String>
 ) {
     fun verboseText(): String = buildString {
@@ -64,7 +79,13 @@ data class TelemetryAnalytics(
         appendMetric("Throttle position", throttle, "%")
         appendMetric("Calculated engine load", engineLoad, "%")
         appendMetric("Mass air flow", maf, "g/s")
-        appendMetric("Fuel trim", fuelTrim, "%")
+        appendMetric("Short-term fuel trim", fuelTrim, "%")
+        appendMetric("Long-term fuel trim", fuelTrimLongTerm, "%")
+        appendMetric("Intake manifold pressure", intakeManifoldPressure, "kPa")
+        appendMetric("Timing advance", timingAdvance, "°")
+        appendMetric("Intake air temperature", intakeAirTemp, "°C")
+        appendMetric("Oxygen sensor", oxygenSensor, "V")
+        appendMetric("Engine oil temperature", oilTemp, "°C")
         appendLine()
         appendLine("EVENT ANALYSIS")
         eventNotes.forEach { appendLine("• $it") }
@@ -109,6 +130,12 @@ object TelemetrySessionCodec {
                     .put("engineLoad", sample.engineLoad)
                     .put("maf", sample.maf)
                     .put("fuelTrim", sample.fuelTrim)
+                    .put("fuelTrimLongTerm", sample.fuelTrimLongTerm)
+                    .put("intakeManifoldPressure", sample.intakeManifoldPressure)
+                    .put("timingAdvance", sample.timingAdvance)
+                    .put("intakeAirTemp", sample.intakeAirTemp)
+                    .put("oxygenSensor", sample.oxygenSensor)
+                    .put("oilTemp", sample.oilTemp)
                     .putOptional("latitude", sample.latitude)
                     .putOptional("longitude", sample.longitude)
                     .putOptional("gpsSpeedMetersPerSecond", sample.gpsSpeedMetersPerSecond)
@@ -148,7 +175,13 @@ object TelemetrySessionCodec {
                     item.optNullableDouble("gpsSpeedMetersPerSecond"),
                     item.optNullableDouble("bearingDegrees"),
                     item.optNullableDouble("altitudeMeters"),
-                    item.optNullableDouble("gpsAccuracyMeters")
+                    item.optNullableDouble("gpsAccuracyMeters"),
+                    item.optDouble("fuelTrimLongTerm", 0.0),
+                    item.optDouble("intakeManifoldPressure", 0.0),
+                    item.optDouble("timingAdvance", 0.0),
+                    item.optDouble("intakeAirTemp", 0.0),
+                    item.optDouble("oxygenSensor", 0.0),
+                    item.optDouble("oilTemp", 0.0)
                 )
             }
         )
@@ -157,14 +190,17 @@ object TelemetrySessionCodec {
     fun encodeCsv(session: TelemetrySession): ByteArray = buildString {
         appendLine(
             "elapsed_ms,rpm,speed_kmh,coolant_c,voltage_v,throttle_pct," +
-                "engine_load_pct,maf_gps,fuel_trim_pct,latitude,longitude,gps_speed_mps," +
-                "bearing_deg,altitude_m,gps_accuracy_m"
+                "engine_load_pct,maf_gps,fuel_trim_short_pct,fuel_trim_long_pct," +
+                "intake_manifold_kpa,timing_advance_deg,intake_air_temp_c,o2_v,oil_temp_c," +
+                "latitude,longitude,gps_speed_mps,bearing_deg,altitude_m,gps_accuracy_m"
         )
         session.samples.forEach {
             appendLine(
                 listOf(
                     it.elapsedMillis, it.rpm, it.speed, it.coolant, it.voltage,
-                    it.throttle, it.engineLoad, it.maf, it.fuelTrim,
+                    it.throttle, it.engineLoad, it.maf, it.fuelTrim, it.fuelTrimLongTerm,
+                    it.intakeManifoldPressure, it.timingAdvance, it.intakeAirTemp,
+                    it.oxygenSensor, it.oilTemp,
                     it.latitude.orEmptyCsv(), it.longitude.orEmptyCsv(),
                     it.gpsSpeedMetersPerSecond.orEmptyCsv(), it.bearingDegrees.orEmptyCsv(),
                     it.altitudeMeters.orEmptyCsv(), it.gpsAccuracyMeters.orEmptyCsv()
@@ -203,6 +239,12 @@ object TelemetryAnalyzer {
             engineLoad = summary(session.samples.map(TelemetrySample::engineLoad)),
             maf = summary(session.samples.map(TelemetrySample::maf)),
             fuelTrim = summary(session.samples.map(TelemetrySample::fuelTrim)),
+            fuelTrimLongTerm = summary(session.samples.map(TelemetrySample::fuelTrimLongTerm)),
+            intakeManifoldPressure = summary(session.samples.map(TelemetrySample::intakeManifoldPressure)),
+            timingAdvance = summary(session.samples.map(TelemetrySample::timingAdvance)),
+            intakeAirTemp = summary(session.samples.map(TelemetrySample::intakeAirTemp)),
+            oxygenSensor = summary(session.samples.map(TelemetrySample::oxygenSensor)),
+            oilTemp = summary(session.samples.map(TelemetrySample::oilTemp)),
             eventNotes = eventNotes(session.samples)
         )
         return analytics
