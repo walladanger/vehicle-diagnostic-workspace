@@ -1,6 +1,4 @@
-.tools/
 .idea/
-analysis/
 device-pulls/
 *.apk
 *.aab

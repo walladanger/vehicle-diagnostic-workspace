@@ -1,71 +1,42 @@
-# Authorized Android APK analysis pipeline
+# Open Vehicle Diagnostic
 
-Project-specific visual documentation is in [APP_MAP.md](APP_MAP.md), with deeper
-architecture notes in [ANALYSIS.md](ANALYSIS.md).
+An Android OBD-II diagnostic app for the home mechanic. Connect a cheap
+ELM327 adapter (Bluetooth, BLE, Wi-Fi, or USB) and read what the car is
+actually telling you.
 
-This workspace contains a repeatable Windows PowerShell pipeline for recovering:
+The app lives in [`icar-diagnostic/`](icar-diagnostic/) (Kotlin, classic
+Android Views — no Compose).
 
-- Android layouts, drawables, menus, navigation resources, strings, and manifest data
-- Java-like decompiled source and smali for tracing UI events into application logic
-- Candidate network endpoints, Bluetooth/USB/socket integrations, and API bindings
-- Candidate automotive service actions such as maintenance reset, EPB, DPF, ABS,
-  actuator, adaptation, and calibration routines
-- Native library and multidex inventories
+## What it does
 
-Use it only with applications you own or are authorized and licensed to analyze.
-Open source still has license and attribution requirements. Decompiler output is not
-equivalent to the original source repository, build files, comments, or signing keys.
+- **Connect** over Bluetooth Classic, Bluetooth LE, Wi-Fi, or USB, with
+  auto-reconnect and adapter tuning for cheap ELM327 clones.
+- **Live data** — real-time gauges for the core engine values, with recording
+  to JSON/CSV (version- and VIN-stamped) plus playback and analytics.
+- **Trouble codes** — scan stored, pending, and permanent codes across modules,
+  read the freeze-frame snapshot captured when a code set, and clear codes
+  (only ever with explicit confirmation).
+- **Vehicle info** — decode and save the VIN, make/model, and calibration IDs
+  per car in a local garage.
+- **Terminal & tools** — send raw ELM327/OBD commands, watch passive CAN
+  traffic, and build custom PIDs.
+- **Never-delete logs** — app and adapter logs are kept and exportable, and the
+  app saves a log on crash.
 
-## Run
+## Build & test
 
-1. Put the APK anywhere convenient.
-2. Open PowerShell in this folder.
-3. Run:
-
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\analyze-apk.ps1 -ApkPath "C:\full\path\to\your-app.apk"
+```
+cd icar-diagnostic
+./gradlew testDebugUnitTest assembleDebug --console=plain
 ```
 
-To include a directory of external Android `.so` modules:
+Every push to `main` is built and tested by GitHub Actions
+([`.github/workflows/android.yml`](.github/workflows/android.yml)), which
+publishes the installable debug APK to a rolling "latest build" release.
 
-```powershell
-.\analyze-apk.ps1 `
-  -ApkPath "C:\full\path\to\your-app.apk" `
-  -NativeLibraryRoot "C:\full\path\to\manufacturer-libraries"
-```
+## For contributors (including AI assistants)
 
-The first run downloads official Jadx and Apktool release assets into `.tools`.
-Later runs reuse them. Each APK gets a timestamped directory under `analysis`.
-
-For a fully offline repeat run after tools have been downloaded:
-
-```powershell
-.\analyze-apk.ps1 -ApkPath "C:\full\path\to\your-app.apk" -SkipDownloads
-```
-
-## Output
-
-Start with `analysis\<app>-<timestamp>\START-HERE.txt`. The most useful reports are:
-
-- `ui-files.csv`: screen layouts, menus, navigation graphs, and XML resources
-- `ui-binding-hits.csv`: likely click handlers and screen-to-code connections
-- `network-and-backend-hits.csv`: endpoints and transport/client integrations
-- `service-action-hits.csv`: candidate vehicle service and diagnostic routines
-- `possible-secrets-review-do-not-reuse.csv`: credentials that must not be copied
-- `external-native-libraries`: hashes, ELF architecture, printable strings, and
-  service-related string hits from standalone manufacturer modules
-
-The `apktool` directory contains decoded resources and smali. The `jadx` directory
-contains Java-like source. Neither should be treated as clean, buildable source.
-
-## Safe reconstruction workflow
-
-1. Confirm the upstream repository and its license before copying implementation.
-2. Build a fresh Android project and recreate the UI from licensed resources.
-3. Turn the service-action report into a documented command catalog.
-4. Implement transports behind interfaces and test against recorded/simulated data.
-5. Validate hazardous routines on a bench rig before considering a real vehicle.
-
-The pipeline intentionally performs static analysis only. It does not connect to a
-vehicle or transmit diagnostic, parking-brake, actuator, coding, or reset commands.
+- [`CLAUDE.md`](CLAUDE.md) — build commands, layout, and engine invariants.
+- [`READ_FIRST_AGENT.md`](READ_FIRST_AGENT.md) — how the owner likes to work.
+- [`HANDOVER.md`](HANDOVER.md) — version-numbering and version-stamped-file rules.
+- [`DEEPSCAN_FEATURE_PLAN.md`](DEEPSCAN_FEATURE_PLAN.md) — feature roadmap.
