@@ -7,8 +7,12 @@ import android.widget.Button
 import android.widget.TextView
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.vag.VagDataPack
+import com.openicar.diagnostic.vag.VagDataPackInspector
 import com.openicar.diagnostic.vag.VagDataPackRepository
 import com.openicar.diagnostic.vag.VagNativeCapabilities
+import com.openicar.diagnostic.vag.VagPackDecoder
+import com.openicar.diagnostic.vag.ZipVagDataSource
+import java.io.File
 import java.util.Locale
 
 class VagDataPackActivity : InsetAwareActivity() {
@@ -24,7 +28,41 @@ class VagDataPackActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
         findViewById<Button>(R.id.folderButton).setOnClickListener { chooseFolder() }
 
-        preferences().getString(KEY_URI, null)?.let { inspect(Uri.parse(it)) }
+        // A folder the user picked wins; otherwise inspect the pack bundled in the app.
+        preferences().getString(KEY_URI, null)?.let { inspect(Uri.parse(it)) } ?: inspectBundled()
+    }
+
+    /**
+     * Inspect the VAG pack shipped inside the app (assets/vag/VAG.zip), reading it straight
+     * from the zip so nothing has to be unpacked. Also decodes a short sample of the English
+     * text database as proof the content is readable.
+     */
+    private fun inspectBundled() {
+        statusText.text = "Inspecting bundled data pack..."
+        detailText.text = ""
+        Thread {
+            try {
+                val zip = File(cacheDir, "vag-pack.zip")
+                if (!zip.exists() || zip.length() == 0L) {
+                    assets.open("vag/VAG.zip").use { input ->
+                        zip.outputStream().use { output -> input.copyTo(output) }
+                    }
+                }
+                ZipVagDataSource(zip).use { source ->
+                    val pack = VagDataPackInspector.inspect(source)
+                    val sample = VagPackDecoder
+                        .extractStrings(source.readPrefix("VAG_EN.vdb", 262_144), minLength = 6)
+                        .filter { s -> s.any(Char::isLetter) }
+                        .take(8)
+                    runOnUiThread { render(pack, sample) }
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    statusText.text = "Bundled data pack unavailable"
+                    detailText.text = error.message ?: "Unable to read the bundled VAG pack."
+                }
+            }
+        }.start()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -66,7 +104,7 @@ class VagDataPackActivity : InsetAwareActivity() {
         }.start()
     }
 
-    private fun render(pack: VagDataPack) {
+    private fun render(pack: VagDataPack, sample: List<String> = emptyList()) {
         statusText.text = if (pack.isComplete) {
             "${pack.version} data pack ready"
         } else {
@@ -77,7 +115,11 @@ class VagDataPackActivity : InsetAwareActivity() {
         } else {
             "Missing: ${pack.missingFiles.joinToString()}"
         }
-        detailText.text = """
+        val decoded = if (sample.isEmpty()) "" else buildString {
+            append("\n\nDecoded text sample (from VAG_EN)\n")
+            sample.forEach { append("• ").append(it).append('\n') }
+        }
+        detailText.text = ("""
             Folder: ${pack.folderName}
             Files: ${pack.files.size}
             Size: ${String.format(Locale.US, "%.2f MiB", pack.totalBytes / 1048576.0)}
@@ -93,7 +135,7 @@ class VagDataPackActivity : InsetAwareActivity() {
             Native protocols: ${VagNativeCapabilities.protocols.joinToString()}
             Candidate adapter endpoints: ${VagNativeCapabilities.candidateEndpoints.joinToString()}
             Safety gate: identification, DTC reads, data reads, and tester-present only
-        """.trimIndent()
+        """.trimIndent() + decoded)
     }
 
     private fun preferences() =

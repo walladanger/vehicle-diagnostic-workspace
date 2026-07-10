@@ -447,6 +447,9 @@ class SettingsActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.elmErrorsButton).setOnClickListener {
             startActivity(Intent(this, ElmErrorsActivity::class.java))
         }
+        findViewById<Button>(R.id.vagDataPackButton).setOnClickListener {
+            startActivity(Intent(this, VagDataPackActivity::class.java))
+        }
     }
 
     // ------------------------------------------------------------- account
