@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** How a widget draws its live value. */
-enum class GaugeStyle { NUMBER, PERCENT_ARC, TACHOMETER, BAR }
+enum class GaugeStyle { NUMBER, PERCENT_ARC, TACHOMETER, BAR, LINE }
 
 data class DashboardWidget(
     val id: Int,
@@ -32,7 +32,10 @@ data class DashboardWidget(
     var y: Float,
     var width: Float,
     var height: Float,
-    var style: GaugeStyle = GaugeStyle.NUMBER
+    var style: GaugeStyle = GaugeStyle.NUMBER,
+    var family: GaugeFamily = GaugeFamily.CLASSIC,
+    /** Rolling 0..1 history for the LINE style (not persisted). */
+    val history: ArrayDeque<Float> = ArrayDeque()
 )
 
 class CustomWidgetDashboardView(context: Context) : View(context) {
@@ -145,6 +148,10 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
     fun setLiveData(value: LiveObdData, isLive: Boolean) {
         data = value
         live = isLive
+        widgets.forEach { w ->
+            w.history.addLast(GaugeMath.fraction(value.value(w.metric), w.metric.minimum, w.metric.maximum))
+            while (w.history.size > LINE_POINTS) w.history.removeFirst()
+        }
         invalidate()
     }
 
@@ -175,6 +182,12 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
         invalidate()
     }
 
+    fun assignFamily(widgetId: Int, family: GaugeFamily) {
+        widgets.firstOrNull { it.id == widgetId }?.family = family
+        saveLayout()
+        invalidate()
+    }
+
     fun resetLayout() {
         widgets.clear()
         defaultWidgets()
@@ -198,6 +211,14 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
                     event.x in it.x..(it.x + it.width) && event.y in it.y..(it.y + it.height)
                 } ?: return false
                 val widget = active ?: return false
+                // Tapping the ⋯ menu button (top-right) opens the widget's config menu.
+                if (event.x >= widget.x + widget.width - MENU_HIT_DP * density &&
+                    event.y <= widget.y + MENU_HIT_DP * density
+                ) {
+                    active = null
+                    onConfigure?.invoke(widget)
+                    return true
+                }
                 widgets.remove(widget)
                 widgets += widget
                 downX = event.x
@@ -267,128 +288,194 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
         }
     }
 
+    private data class Tone(
+        val card: Int, val label: Int, val ink: Int, val track: Int,
+        val tick: Int, val needle: Int, val metal: Boolean
+    )
+
+    private fun tone(family: GaugeFamily): Tone = when (family) {
+        GaugeFamily.NEON -> Tone(
+            0xFF0B1226.toInt(), 0xFF5FD8FF.toInt(), 0xFFDFF3FF.toInt(), 0xFF16233F.toInt(),
+            0xFF3A6DA0.toInt(), 0xFFEAFFFF.toInt(), false
+        )
+        GaugeFamily.ANALOG -> Tone(
+            0xFF262A31.toInt(), 0xFFB9BEC7.toInt(), 0xFFF0F0F0.toInt(), 0xFF0E1013.toInt(),
+            0xFFC8C8C8.toInt(), 0xFFE23B3B.toInt(), true
+        )
+        GaugeFamily.CLASSIC -> Tone(
+            context.getColor(R.color.dashboard_card), context.getColor(R.color.dashboard_muted),
+            context.getColor(R.color.dashboard_foreground), context.getColor(R.color.dashboard_secondary),
+            context.getColor(R.color.dashboard_muted), context.getColor(R.color.dashboard_foreground), false
+        )
+    }
+
     private fun drawWidget(canvas: Canvas, widget: DashboardWidget) {
         val bounds = RectF(widget.x, widget.y, widget.x + widget.width, widget.y + widget.height)
         val radius = 12f * density
+        val t = tone(widget.family)
         val shadow = RectF(bounds).apply { offset(0f, 3f * density) }
         canvas.drawRoundRect(shadow, radius, radius, shadowPaint)
-        canvas.drawRoundRect(bounds, radius, radius, cardPaint)
+        if (t.metal) {
+            metalPaint.shader = LinearGradient(
+                bounds.left, bounds.top, bounds.left, bounds.bottom,
+                intArrayOf(0xFF2B3038.toInt(), 0xFF1B1E24.toInt()), null, Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(bounds, radius, radius, metalPaint)
+            metalPaint.shader = null
+        } else {
+            cardPaint.color = t.card
+            canvas.drawRoundRect(bounds, radius, radius, cardPaint)
+        }
         if (widget === active) canvas.drawRoundRect(bounds, radius, radius, activeFillPaint)
         canvas.drawRoundRect(bounds, radius, radius, borderPaint)
         if (widget === active) canvas.drawRoundRect(bounds, radius, radius, activeBorderPaint)
 
         val inset = 14f * density
+        labelPaint.color = t.label
         canvas.drawText(widget.metric.label.uppercase(), bounds.left + inset, bounds.top + 26f * density, labelPaint)
         val value = data.value(widget.metric)
         val fraction = GaugeMath.fraction(value, widget.metric.minimum, widget.metric.maximum)
+        valuePaint.typeface = monoBold; bigValuePaint.typeface = monoBold
 
         when (widget.style) {
-            GaugeStyle.NUMBER -> drawNumberBody(canvas, widget, bounds, inset, value, fraction)
-            GaugeStyle.PERCENT_ARC -> drawArcGauge(canvas, widget, bounds, value, fraction, tach = false)
-            GaugeStyle.TACHOMETER -> drawArcGauge(canvas, widget, bounds, value, fraction, tach = true)
-            GaugeStyle.BAR -> drawBarGauge(canvas, widget, bounds, inset, value, fraction)
+            GaugeStyle.NUMBER -> drawNumberBody(canvas, widget, bounds, inset, value, fraction, t)
+            GaugeStyle.PERCENT_ARC -> drawArcGauge(canvas, widget, bounds, value, fraction, false, t)
+            GaugeStyle.TACHOMETER -> drawArcGauge(canvas, widget, bounds, value, fraction, true, t)
+            GaugeStyle.BAR -> drawBarGauge(canvas, widget, bounds, inset, value, fraction, t)
+            GaugeStyle.LINE -> drawLineGauge(canvas, widget, bounds, inset, value, fraction, t)
         }
 
-        drawResizeHandle(canvas, bounds, widget === active)
+        // live dot + ⋯ menu button (top-right)
         if (live) {
-            val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.dashboard_success) }
-            canvas.drawCircle(bounds.right - inset, bounds.top + inset, 3f * density, dot)
+            liveDotPaint.color = context.getColor(R.color.dashboard_success)
+            canvas.drawCircle(bounds.right - 40f * density, bounds.top + 16f * density, 3f * density, liveDotPaint)
         }
+        menuDotPaint.color = t.label
+        val mdx = bounds.right - 20f * density
+        for (d in -1..1) canvas.drawCircle(mdx + d * 5f * density, bounds.top + 16f * density, 1.8f * density, menuDotPaint)
+
+        drawResizeHandle(canvas, bounds, widget === active)
         drawFlash(canvas, widget, bounds, radius, fraction)
     }
 
-    /** Original look: big number + unit + a thin fill track. */
+    /** Big number + unit + a thin fill track. */
     private fun drawNumberBody(
-        canvas: Canvas, widget: DashboardWidget, bounds: RectF, inset: Float, value: Double, fraction: Float
+        canvas: Canvas, widget: DashboardWidget, bounds: RectF, inset: Float, value: Double, fraction: Float, t: Tone
     ) {
-        valuePaint.color = statusColor(widget, value)
+        valuePaint.color = t.ink
         val valueText = "%.${widget.metric.decimals}f".format(value)
         canvas.drawText(valueText, bounds.left + inset, bounds.top + 65f * density, valuePaint)
+        unitPaint.color = t.tick
         canvas.drawText(
             widget.metric.unit,
             bounds.left + inset + valuePaint.measureText(valueText) + 5f * density,
             bounds.top + 65f * density, unitPaint
         )
         val track = RectF(bounds.left + inset, bounds.bottom - 25f * density, bounds.right - inset, bounds.bottom - 21f * density)
-        canvas.drawRoundRect(track, 2f * density, 2f * density, trackPaint)
+        gaugeFillTrack.color = t.track
+        canvas.drawRoundRect(track, 2f * density, 2f * density, gaugeFillTrack)
         gaugeFill.shader = null
-        gaugeFill.color = GaugeMath.rampColor(fraction)
+        gaugeFill.color = GaugeMath.rampColor(widget.family, fraction)
         canvas.drawRoundRect(
             RectF(track.left, track.top, track.left + track.width() * fraction, track.bottom),
             2f * density, 2f * density, gaugeFill
         )
     }
 
-    /** Percentage arc (tach = false) or traditional tachometer (tach = true). */
+    /** Percentage dial (tach=false) or tachometer (tach=true), styled per family. */
     private fun drawArcGauge(
-        canvas: Canvas, widget: DashboardWidget, bounds: RectF, value: Double, fraction: Float, tach: Boolean
+        canvas: Canvas, widget: DashboardWidget, bounds: RectF, value: Double, fraction: Float, tach: Boolean, t: Tone
     ) {
+        val fam = widget.family
         val cx = bounds.centerX()
         val top = bounds.top + 30f * density
         val avail = min(bounds.width() - 20f * density, (bounds.bottom - 10f * density) - top)
         val r = avail / 2f - 4f * density
         if (r < 6f * density) return
         val cy = top + avail / 2f
-        val stroke = max(6f * density, r * 0.17f)
+        val stroke = max(6f * density, r * (if (fam == GaugeFamily.ANALOG) 0.10f else 0.17f))
         val oval = RectF(cx - r, cy - r, cx + r, cy + r)
 
-        gaugeTrackStroke.strokeWidth = stroke
+        if (fam == GaugeFamily.ANALOG) {
+            metalPaint.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r,
+                intArrayOf(0xFF6C7079.toInt(), 0xFF2C2F36.toInt(), 0xFF7D828C.toInt()),
+                floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, r + stroke + 6f * density, metalPaint)
+            metalPaint.shader = LinearGradient(cx - r, cy - r - stroke, cx + r, cy + r + stroke,
+                intArrayOf(0xFF41454D.toInt(), 0xFF22262D.toInt(), 0xFF3A3E46.toInt()),
+                floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, r + stroke, metalPaint)
+            metalPaint.shader = null
+        }
+
+        gaugeTrackStroke.color = t.track; gaugeTrackStroke.strokeWidth = stroke
         canvas.drawArc(oval, ARC_START, ARC_SWEEP, false, gaugeTrackStroke)
 
-        val filledSweep = if (tach) ARC_SWEEP else ARC_SWEEP * fraction
-        // glow halo (drawn under the coloured band)
-        val gi = GaugeMath.glowIntensity(fraction)
-        if (gi > 0f && filledSweep > 0f) {
+        val filled = if (tach) ARC_SWEEP else ARC_SWEEP * fraction
+        val gi = GaugeMath.glowIntensity(fam, fraction)
+        if (gi > 0f && filled > 0f) {
             glowPaint.style = Paint.Style.STROKE; glowPaint.strokeCap = Paint.Cap.ROUND
-            glowPaint.color = GaugeMath.rampColor(fraction)
+            glowPaint.color = GaugeMath.rampColor(fam, fraction)
             for (pass in 1..2) {
                 glowPaint.strokeWidth = stroke + pass * 5f * density
-                glowPaint.alpha = (gi * (55 - pass * 16)).toInt().coerceIn(0, 120)
-                canvas.drawArc(oval, ARC_START, filledSweep, false, glowPaint)
+                glowPaint.alpha = (gi * (55 - pass * 16)).toInt().coerceIn(0, 130)
+                canvas.drawArc(oval, ARC_START, filled, false, glowPaint)
             }
         }
-        // coloured gradient band, drawn as overlapping round-capped segments
+        // coloured band — neon = segmented, others = smooth
         gaugeStroke.strokeWidth = stroke
+        gaugeStroke.strokeCap = if (fam == GaugeFamily.NEON) Paint.Cap.BUTT else Paint.Cap.ROUND
+        val gapDeg = if (fam == GaugeFamily.NEON) (ARC_SWEEP / ARC_SEGMENTS) * 0.42f else -0.8f
         val segs = if (tach) ARC_SEGMENTS else (ARC_SEGMENTS * fraction).roundToInt()
         for (i in 0 until segs) {
-            gaugeStroke.color = GaugeMath.rampColor((i + 0.5f) / ARC_SEGMENTS)
-            canvas.drawArc(oval, ARC_START + ARC_SWEEP * (i.toFloat() / ARC_SEGMENTS), ARC_SWEEP / ARC_SEGMENTS + 0.8f, false, gaugeStroke)
+            gaugeStroke.color = GaugeMath.rampColor(fam, (i + 0.5f) / ARC_SEGMENTS)
+            canvas.drawArc(oval, ARC_START + ARC_SWEEP * (i.toFloat() / ARC_SEGMENTS), ARC_SWEEP / ARC_SEGMENTS - gapDeg, false, gaugeStroke)
+        }
+        gaugeStroke.strokeCap = Paint.Cap.ROUND
+
+        if (fam != GaugeFamily.NEON) {
+            tickPaint.color = t.tick
+            for (k in 0..8) {
+                val a = Math.toRadians((ARC_START + ARC_SWEEP * k / 8.0)); tickPaint.strokeWidth = 2f * density
+                canvas.drawLine(cx + (cos(a) * (r - stroke - 3f * density)).toFloat(), cy + (sin(a) * (r - stroke - 3f * density)).toFloat(),
+                    cx + (cos(a) * (r - stroke - 11f * density)).toFloat(), cy + (sin(a) * (r - stroke - 11f * density)).toFloat(), tickPaint)
+            }
+            for (k in 0 until 8) {
+                val a = Math.toRadians((ARC_START + ARC_SWEEP * (k + 0.5) / 8.0)); tickPaint.strokeWidth = 1f * density
+                canvas.drawLine(cx + (cos(a) * (r - stroke - 3f * density)).toFloat(), cy + (sin(a) * (r - stroke - 3f * density)).toFloat(),
+                    cx + (cos(a) * (r - stroke - 7f * density)).toFloat(), cy + (sin(a) * (r - stroke - 7f * density)).toFloat(), tickPaint)
+            }
+        } else {
+            gaugeTrackStroke.color = 0x405FD8FF.toInt(); gaugeTrackStroke.strokeWidth = 1.5f * density
+            val g = r + stroke * 0.7f
+            canvas.drawArc(RectF(cx - g, cy - g, cx + g, cy + g), ARC_START, ARC_SWEEP, false, gaugeTrackStroke)
         }
 
         if (tach) {
-            val inner = r - stroke - 2f * density
-            for (k in 0..8) {
-                val a = Math.toRadians((ARC_START + ARC_SWEEP * k / 8.0))
-                canvas.drawLine(
-                    cx + (cos(a) * inner).toFloat(), cy + (sin(a) * inner).toFloat(),
-                    cx + (cos(a) * (inner - 6f * density)).toFloat(), cy + (sin(a) * (inner - 6f * density)).toFloat(),
-                    tickPaint
-                )
-            }
             val na = Math.toRadians((ARC_START + ARC_SWEEP * fraction).toDouble())
             val nr = r - stroke - 8f * density
+            needlePaint.color = t.needle; needlePaint.strokeWidth = (if (fam == GaugeFamily.ANALOG) 4f else 3f) * density
             canvas.drawLine(cx, cy, cx + (cos(na) * nr).toFloat(), cy + (sin(na) * nr).toFloat(), needlePaint)
-            canvas.drawCircle(cx, cy, 5f * density, hubPaint)
-            bigValuePaint.textSize = r * 0.42f
+            hubPaint.color = t.needle; canvas.drawCircle(cx, cy, (if (fam == GaugeFamily.ANALOG) 7f else 5f) * density, hubPaint)
+            bigValuePaint.color = t.ink; bigValuePaint.textSize = r * 0.42f
             canvas.drawText("%.${widget.metric.decimals}f".format(value), cx, bounds.bottom - 14f * density, bigValuePaint)
         } else {
-            bigValuePaint.textSize = r * 0.6f
+            bigValuePaint.color = t.ink; bigValuePaint.textSize = r * 0.6f
             canvas.drawText("${(fraction * 100).roundToInt()}%", cx, cy + r * 0.22f, bigValuePaint)
         }
     }
 
     /** Progress bar that grows thicker AND longer, gradient fixed in place. */
     private fun drawBarGauge(
-        canvas: Canvas, widget: DashboardWidget, bounds: RectF, inset: Float, value: Double, fraction: Float
+        canvas: Canvas, widget: DashboardWidget, bounds: RectF, inset: Float, value: Double, fraction: Float, t: Tone
     ) {
-        valuePaint.color = statusColor(widget, value)
+        val fam = widget.family
+        valuePaint.color = t.ink
         val valueText = "%.${widget.metric.decimals}f".format(value)
         canvas.drawText(valueText, bounds.left + inset, bounds.top + 60f * density, valuePaint)
-        canvas.drawText(
-            widget.metric.unit,
-            bounds.left + inset + valuePaint.measureText(valueText) + 5f * density,
-            bounds.top + 60f * density, unitPaint
-        )
+        unitPaint.color = t.tick
+        canvas.drawText(widget.metric.unit,
+            bounds.left + inset + valuePaint.measureText(valueText) + 5f * density, bounds.top + 60f * density, unitPaint)
         val left = bounds.left + inset
         val right = bounds.right - inset
         val barTop = bounds.top + 74f * density
@@ -396,44 +483,85 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
         if (barBottom <= barTop || right <= left) return
         val rad = min(barBottom - barTop, right - left) / 2f
         val track = RectF(left, barTop, right, barBottom)
+        gaugeFillTrack.color = t.track
         canvas.drawRoundRect(track, rad, rad, gaugeFillTrack)
 
         val fillRight = left + (right - left) * fraction
-        gaugeFill.shader = LinearGradient(
-            left, 0f, right, 0f,
-            intArrayOf(
-                GaugeMath.rampColor(0f), GaugeMath.rampColor(0.32f), GaugeMath.rampColor(0.58f),
-                GaugeMath.rampColor(0.80f), GaugeMath.rampColor(1f)
-            ),
-            floatArrayOf(0f, 0.32f, 0.58f, 0.80f, 1f), Shader.TileMode.CLAMP
-        )
-        val gi = GaugeMath.glowIntensity(fraction)
+        gaugeFill.shader = LinearGradient(left, 0f, right, 0f,
+            intArrayOf(GaugeMath.rampColor(fam, 0f), GaugeMath.rampColor(fam, .32f), GaugeMath.rampColor(fam, .58f),
+                GaugeMath.rampColor(fam, .80f), GaugeMath.rampColor(fam, 1f)),
+            floatArrayOf(0f, .32f, .58f, .80f, 1f), Shader.TileMode.CLAMP)
+        val gi = GaugeMath.glowIntensity(fam, fraction)
         if (gi > 0f && fraction > 0f) {
-            glowPaint.style = Paint.Style.FILL
-            glowPaint.color = GaugeMath.rampColor(fraction)
+            glowPaint.style = Paint.Style.FILL; glowPaint.color = GaugeMath.rampColor(fam, fraction)
             for (pass in 1..2) {
-                glowPaint.alpha = (gi * (50 - pass * 16)).toInt().coerceIn(0, 110)
+                glowPaint.alpha = (gi * (50 - pass * 16)).toInt().coerceIn(0, 120)
                 val grow = pass * 3f * density
-                canvas.save()
-                canvas.clipRect(left, barTop - grow, fillRight + grow, barBottom + grow)
-                canvas.drawRoundRect(RectF(left - grow, barTop - grow, right, barBottom + grow), rad, rad, glowPaint)
-                canvas.restore()
+                canvas.save(); canvas.clipRect(left, barTop - grow, fillRight + grow, barBottom + grow)
+                canvas.drawRoundRect(RectF(left - grow, barTop - grow, right, barBottom + grow), rad, rad, glowPaint); canvas.restore()
             }
         }
-        canvas.save()
-        canvas.clipRect(left, barTop, fillRight, barBottom)
-        canvas.drawRoundRect(track, rad, rad, gaugeFill)
-        canvas.restore()
+        canvas.save(); canvas.clipRect(left, barTop, fillRight, barBottom)
+        canvas.drawRoundRect(track, rad, rad, gaugeFill); canvas.restore()
+        gaugeFill.shader = null
     }
 
-    private fun statusColor(widget: DashboardWidget, value: Double): Int {
-        val critical = widget.metric.critical
-        val warning = widget.metric.warning
-        return when {
-            critical != null && value >= critical -> context.getColor(R.color.dashboard_danger)
-            warning != null && value >= warning -> context.getColor(R.color.dashboard_warning)
-            else -> context.getColor(R.color.dashboard_foreground)
+    /** Scrolling line graph fed by the widget's value history. */
+    private fun drawLineGauge(
+        canvas: Canvas, widget: DashboardWidget, bounds: RectF, inset: Float, value: Double, fraction: Float, t: Tone
+    ) {
+        val fam = widget.family
+        valuePaint.color = t.ink
+        val valueText = "%.${widget.metric.decimals}f".format(value)
+        canvas.drawText(valueText, bounds.left + inset, bounds.top + 58f * density, valuePaint)
+        unitPaint.color = t.tick
+        canvas.drawText(widget.metric.unit,
+            bounds.left + inset + valuePaint.measureText(valueText) + 5f * density, bounds.top + 58f * density, unitPaint)
+        val left = bounds.left + inset
+        val right = bounds.right - inset
+        val top = bounds.top + 68f * density
+        val bot = bounds.bottom - inset
+        val pw = right - left; val ph = bot - top
+        if (ph < 12f * density || pw < 12f * density) return
+        // grid
+        tickPaint.color = t.tick; tickPaint.alpha = 40; tickPaint.strokeWidth = 1f * density
+        for (i in 0..4) { val y = top + ph * i / 4; canvas.drawLine(left, y, right, y, tickPaint) }
+        if (fam != GaugeFamily.CLASSIC) for (i in 1 until 6) { val x = left + pw * i / 6; canvas.drawLine(x, top, x, bot, tickPaint) }
+        tickPaint.alpha = 255
+        val hist = widget.history
+        if (hist.size < 2) return
+        val n = hist.size
+        fun px(i: Int) = left + pw * (i.toFloat() / (n - 1))
+        fun py(i: Int) = bot - ph * hist[i].coerceIn(0f, 1f)
+        val lineColor = if (fam == GaugeFamily.ANALOG) t.needle else GaugeMath.rampColor(fam, fraction)
+        // area fill (classic + neon)
+        if (fam != GaugeFamily.ANALOG) {
+            linePath.reset(); linePath.moveTo(left, bot)
+            for (i in 0 until n) linePath.lineTo(px(i), py(i))
+            linePath.lineTo(right, bot); linePath.close()
+            gaugeFill.shader = LinearGradient(0f, top, 0f, bot,
+                intArrayOf((lineColor and 0xFFFFFF) or 0x4D000000, (lineColor and 0xFFFFFF)),
+                floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawPath(linePath, gaugeFill); gaugeFill.shader = null
         }
+        // glow underlay
+        val gi = GaugeMath.glowIntensity(fam, fraction)
+        if (gi > 0f) {
+            glowPaint.style = Paint.Style.STROKE; glowPaint.strokeCap = Paint.Cap.ROUND; glowPaint.strokeJoin = Paint.Join.ROUND
+            glowPaint.color = lineColor; glowPaint.strokeWidth = 6f * density; glowPaint.alpha = (gi * 90).toInt().coerceIn(0, 120)
+            strokeHistory(canvas, n, ::px, ::py, glowPaint)
+        }
+        linePaint.color = lineColor; linePaint.strokeWidth = (if (fam == GaugeFamily.ANALOG) 1.6f else 2.4f) * density
+        strokeHistory(canvas, n, ::px, ::py, linePaint)
+        // head dot
+        hubPaint.color = lineColor
+        canvas.drawCircle(px(n - 1), py(n - 1), (if (fam == GaugeFamily.ANALOG) 3f else 4f) * density, hubPaint)
+    }
+
+    private fun strokeHistory(canvas: Canvas, n: Int, px: (Int) -> Float, py: (Int) -> Float, paint: Paint) {
+        linePath.reset()
+        for (i in 0 until n) { if (i == 0) linePath.moveTo(px(i), py(i)) else linePath.lineTo(px(i), py(i)) }
+        canvas.drawPath(linePath, paint)
     }
 
     /** Brief white camera-flash when a widget reaches the top of its range. */
@@ -455,6 +583,12 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
     }
 
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val metalPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val menuDotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val liveDotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val linePath = android.graphics.Path()
+    private val monoBold = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
 
     private fun drawResizeHandle(canvas: Canvas, bounds: RectF, selected: Boolean) {
         val size = HANDLE_ICON_SIZE_DP * density
@@ -499,7 +633,9 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
                     item.getDouble("width").toFloat() * density,
                     item.getDouble("height").toFloat() * density,
                     runCatching { GaugeStyle.valueOf(item.optString("style", "NUMBER")) }
-                        .getOrDefault(GaugeStyle.NUMBER)
+                        .getOrDefault(GaugeStyle.NUMBER),
+                    runCatching { GaugeFamily.valueOf(item.optString("family", "CLASSIC")) }
+                        .getOrDefault(GaugeFamily.CLASSIC)
                 )
             }
         }.onFailure {
@@ -520,6 +656,7 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
                     .put("width", it.width / density)
                     .put("height", it.height / density)
                     .put("style", it.style.name)
+                    .put("family", it.family.name)
             )
         }
         preferences.edit().putString(LAYOUT_KEY, array.toString()).apply()
@@ -556,5 +693,7 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
         private const val ARC_SWEEP = 270f
         private const val ARC_SEGMENTS = 56
         private const val FLASH_MS = 170L
+        private const val MENU_HIT_DP = 34f
+        private const val LINE_POINTS = 64
     }
 }

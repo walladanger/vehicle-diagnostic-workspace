@@ -116,12 +116,36 @@ class CustomDashboardActivity : InsetAwareActivity() {
             .setTitle("Configure widget")
             .setItems(
                 arrayOf(
-                    "Change value  (${widget.metric.label})",
-                    "Change gauge style  (${styleLabel(widget.style)})"
+                    "Value  (${widget.metric.label})",
+                    "Gauge type  (${styleLabel(widget.style)})",
+                    "Style family  (${familyLabel(widget.family)})"
                 )
-            ) { _, which -> if (which == 0) chooseMetric(widget) else chooseStyle(widget) }
+            ) { _, which ->
+                when (which) {
+                    0 -> chooseMetric(widget)
+                    1 -> chooseStyle(widget)
+                    else -> chooseFamily(widget)
+                }
+            }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private fun chooseFamily(widget: DashboardWidget) {
+        val families = GaugeFamily.entries
+        AlertDialog.Builder(this)
+            .setTitle("Style family")
+            .setSingleChoiceItems(
+                families.map(::familyLabel).toTypedArray(), families.indexOf(widget.family)
+            ) { dialog, which -> canvas.assignFamily(widget.id, families[which]); dialog.dismiss() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun familyLabel(family: GaugeFamily): String = when (family) {
+        GaugeFamily.CLASSIC -> "Classic"
+        GaugeFamily.NEON -> "Neon HUD"
+        GaugeFamily.ANALOG -> "Analog cluster"
     }
 
     private fun chooseMetric(widget: DashboardWidget) {
@@ -153,6 +177,7 @@ class CustomDashboardActivity : InsetAwareActivity() {
         GaugeStyle.PERCENT_ARC -> "Percentage dial"
         GaugeStyle.TACHOMETER -> "Tachometer"
         GaugeStyle.BAR -> "Progress bar"
+        GaugeStyle.LINE -> "Line graph"
     }
 
     private fun demoData(): LiveObdData {
