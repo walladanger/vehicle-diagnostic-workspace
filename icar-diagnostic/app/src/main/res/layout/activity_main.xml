@@ -63,11 +63,10 @@
             android:clipChildren="false"
             android:clipToPadding="false">
 
-            <com.openicar.diagnostic.ui.VehicleHeroView
+            <com.openicar.diagnostic.ui.GsapHeroView
                 android:id="@+id/homeHero"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:alpha="0.96" />
+                android:layout_height="match_parent" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -80,10 +79,10 @@
                     style="@style/Text.Eyebrow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:shadowColor="@color/canvas"
+                    android:shadowColor="@color/surface"
                     android:shadowDx="0"
                     android:shadowDy="2"
-                    android:shadowRadius="5"
+                    android:shadowRadius="12"
                     android:text="GARAGE WORKSPACE" />
 
                 <TextView
@@ -91,10 +90,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:shadowColor="@color/canvas"
+                    android:shadowColor="@color/surface"
                     android:shadowDx="0"
                     android:shadowDy="2"
-                    android:shadowRadius="6"
+                    android:shadowRadius="14"
                     android:text="Choose what you want to work on." />
 
                 <TextView
@@ -102,10 +101,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:shadowColor="@color/canvas"
+                    android:shadowColor="@color/surface"
                     android:shadowDx="0"
                     android:shadowDy="2"
-                    android:shadowRadius="5"
+                    android:shadowRadius="12"
                     android:text="Start from a saved project, create a new vehicle workspace, or connect to an OBD adapter." />
             </LinearLayout>
         </FrameLayout>
@@ -387,4 +386,11 @@
             android:text="Exit app" />
         </LinearLayout>
     </ScrollView>
+
+    <!-- GSAP particle bursts; touch-transparent, must stay the last child so the
+         effect draws on top of the whole page. -->
+    <com.openicar.diagnostic.ui.ParticleOverlayView
+        android:id="@+id/particleOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 </FrameLayout>

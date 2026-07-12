@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Project car slideshow</title>
+<style>
+  /* Colours mirror res/values/colors.xml — keep the two files in sync when retheming. */
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+  }
+  #stage {
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    overflow: hidden;
+    background: linear-gradient(160deg, #F9FFFF 0%, #EEF6F8 45%, #D8F1EE 100%);
+    border: 1px solid #CAD4DA;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  /* Soft light scrim so the native overlay text stays readable over the photos. */
+  #scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg,
+      rgba(238, 246, 248, 0.55) 0%,
+      rgba(238, 246, 248, 0.15) 45%,
+      rgba(238, 246, 248, 0.00) 75%);
+    pointer-events: none;
+  }
+  #dots {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 10px;
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    pointer-events: none;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #CAD4DA;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- The owner's VW CC, walk-around order: front, front 3/4, side, rear 3/4, rear, doors open. -->
+  <img class="slide" src="photos/cc-1.webp" alt="">
+  <img class="slide" src="photos/cc-2.webp" alt="">
+  <img class="slide" src="photos/cc-3.webp" alt="">
+  <img class="slide" src="photos/cc-4.webp" alt="">
+  <img class="slide" src="photos/cc-5.webp" alt="">
+  <img class="slide" src="photos/cc-6.webp" alt="">
+  <div id="scrim"></div>
+  <div id="dots"></div>
+</div>
+
+<script src="gsap.min.js"></script>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var dotsBox = document.getElementById("dots");
+  var dots = slides.map(function () {
+    var d = document.createElement("div");
+    d.className = "dot";
+    dotsBox.appendChild(d);
+    return d;
+  });
+
+  // No GSAP (should never happen — it's bundled): show the first photo statically.
+  if (typeof gsap === "undefined") {
+    slides[0].style.opacity = "1";
+    dots[0].style.background = "#118B7D";
+    return;
+  }
+
+  var reduceMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var HOLD = 5;      // seconds each photo stays before the next transition
+  var FADE = 1.2;    // crossfade duration
+  var current = 0;
+
+  gsap.set(slides[0], { opacity: 1 });
+  gsap.set(dots[0], { backgroundColor: "#118B7D", scale: 1.25 });
+
+  // Ken Burns: a slow zoom + drift for the photo currently on screen.
+  function kenBurns(el) {
+    if (reduceMotion) return;
+    gsap.fromTo(el,
+      { scale: 1.0, x: 0, y: 0 },
+      { scale: 1.07,
+        x: gsap.utils.random(-14, 14),
+        y: gsap.utils.random(-8, 8),
+        duration: HOLD + FADE * 2,
+        ease: "none",
+        overwrite: "auto" });
+  }
+
+  function show(next) {
+    var out = slides[current];
+    var inn = slides[next];
+    kenBurns(inn);
+    gsap.timeline()
+      .to(inn, { opacity: 1, duration: FADE, ease: "power2.inOut" })
+      .to(out, { opacity: 0, duration: FADE, ease: "power2.inOut" }, "<")
+      .to(dots[current], { backgroundColor: "#CAD4DA", scale: 1, duration: 0.4 }, "<")
+      .to(dots[next], { backgroundColor: "#118B7D", scale: 1.25, duration: 0.4 }, "<");
+    current = next;
+  }
+
+  kenBurns(slides[0]);
+  gsap.delayedCall(HOLD, function tick() {
+    show((current + 1) % slides.length);
+    gsap.delayedCall(HOLD + FADE, tick);
+  });
+})();
+</script>
+</body>
+</html>

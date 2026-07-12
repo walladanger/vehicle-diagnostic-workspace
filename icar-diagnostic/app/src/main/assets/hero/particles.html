@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Particle overlay</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+  }
+  .p {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+</style>
+</head>
+<body>
+<script src="gsap.min.js"></script>
+<script src="Physics2DPlugin.min.js"></script>
+<script>
+  // Theme palette from res/values/colors.xml — teal/blue only, never red/orange.
+  var COLORS = ["#118B7D", "#5FC9BD", "#52679F", "#D8F1EE", "#F9FFFF"];
+  var ready = typeof gsap !== "undefined" && typeof Physics2DPlugin !== "undefined";
+  if (ready) gsap.registerPlugin(Physics2DPlugin);
+
+  /**
+   * Fire a celebration burst at CSS-pixel coordinates. Called from Kotlin via
+   * ParticleOverlayView.burst() -> evaluateJavascript("burst(x, y)").
+   */
+  function burst(x, y) {
+    if (!ready) return;
+    for (var i = 0; i < 24; i++) {
+      var d = document.createElement("div");
+      var size = gsap.utils.random(4, 9);
+      d.className = "p";
+      d.style.width = size + "px";
+      d.style.height = size + "px";
+      d.style.background = COLORS[i % COLORS.length];
+      document.body.appendChild(d);
+      gsap.set(d, { x: x - size / 2, y: y - size / 2 });
+      gsap.to(d, {
+        duration: gsap.utils.random(0.7, 1.1),
+        physics2D: {
+          velocity: gsap.utils.random(140, 360),
+          angle: gsap.utils.random(200, 340), // mostly upward spray
+          gravity: 600
+        },
+        scale: 0,
+        opacity: 0,
+        ease: "none",
+        onComplete: function (el) { el.remove(); },
+        onCompleteParams: [d]
+      });
+    }
+  }
+</script>
+</body>
+</html>

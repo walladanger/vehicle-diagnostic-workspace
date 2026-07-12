@@ -1,7 +1,9 @@
 package com.openicar.diagnostic.ui
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
@@ -13,9 +15,14 @@ import com.openicar.diagnostic.obd.ObdConnectionMode
 import com.openicar.diagnostic.obd.ObdConnectionPreferences
 
 class MainActivity : InsetAwareActivity() {
+    private lateinit var particleOverlay: ParticleOverlayView
+    private var lastTouchX = -1f
+    private var lastTouchY = -1f
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        particleOverlay = findViewById(R.id.particleOverlay)
         findViewById<TextView>(R.id.profileText).text =
             "Signed in as ${AccountPreferences.displayName(this)}"
 
@@ -35,35 +42,35 @@ class MainActivity : InsetAwareActivity() {
                 .start()
         }
 
-        findViewById<View>(R.id.previousProjectCard).setOnClickListener {
+        clickWithBurst(findViewById(R.id.previousProjectCard)) {
             startActivity(Intent(this, VehicleDashboardActivity::class.java))
         }
-        findViewById<View>(R.id.scanObdCard).setOnClickListener {
+        clickWithBurst(findViewById(R.id.scanObdCard)) {
             startActivity(
                 Intent(this, VehicleDashboardActivity::class.java)
                     .putExtra(VehicleDashboardActivity.EXTRA_OPEN_SCAN, true)
                     .putExtra(VehicleDashboardActivity.EXTRA_START_CONNECTING, true)
             )
         }
-        findViewById<View>(R.id.liveDashboardCard).setOnClickListener {
+        clickWithBurst(findViewById(R.id.liveDashboardCard)) {
             startActivity(
                 Intent(this, VehicleDashboardActivity::class.java)
                     .putExtra(VehicleDashboardActivity.EXTRA_START_CONNECTING, true)
             )
         }
-        findViewById<View>(R.id.serviceTestsCard).setOnClickListener {
+        clickWithBurst(findViewById(R.id.serviceTestsCard)) {
             startActivity(Intent(this, ServiceCatalogActivity::class.java))
         }
-        findViewById<View>(R.id.recordsCard).setOnClickListener {
+        clickWithBurst(findViewById(R.id.recordsCard)) {
             startActivity(Intent(this, RecordsActivity::class.java))
         }
-        findViewById<View>(R.id.toolsCard).setOnClickListener {
+        clickWithBurst(findViewById(R.id.toolsCard)) {
             startActivity(Intent(this, DiagnosticToolsActivity::class.java))
         }
-        findViewById<View>(R.id.settingsCard).setOnClickListener {
+        clickWithBurst(findViewById(R.id.settingsCard)) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        findViewById<Button>(R.id.exitAppButton).setOnClickListener {
+        clickWithBurst(findViewById(R.id.exitAppButton), delayMs = 300L) {
             AppLogger.info("app", "Exit requested from home screen")
             com.openicar.diagnostic.obd.ObdConnectionManager.disconnect()
             finishAffinity()
@@ -88,7 +95,8 @@ class MainActivity : InsetAwareActivity() {
 
     private fun wireConnectionModeRow() {
         modeButtons.forEach { (id, mode) ->
-            findViewById<Button>(id).setOnClickListener {
+            // Chips stay on this page, so the burst is fully visible with no delay.
+            clickWithBurst(findViewById(id), delayMs = 0L) {
                 val current = ObdConnectionPreferences.load(this)
                 ObdConnectionPreferences.save(this, current.copy(mode = mode))
                 highlightConnectionMode(mode)
@@ -97,6 +105,42 @@ class MainActivity : InsetAwareActivity() {
             }
         }
         highlightConnectionMode(ObdConnectionPreferences.load(this).mode)
+    }
+
+    /**
+     * Wire [view] so a click fires a GSAP particle burst from under the finger,
+     * then runs [action]. Navigating clicks keep the default [delayMs] so the
+     * burst is visible before the next screen opens.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun clickWithBurst(view: View, delayMs: Long = 250L, action: () -> Unit) {
+        view.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                lastTouchX = event.rawX
+                lastTouchY = event.rawY
+            }
+            false // never consume — clicks and scrolling behave exactly as before
+        }
+        view.setOnClickListener {
+            burstAt(view)
+            if (delayMs > 0) view.postDelayed(action, delayMs) else action()
+        }
+    }
+
+    /** Fire the burst at the last touch point, or the view's centre for key presses. */
+    private fun burstAt(view: View) {
+        val overlay = IntArray(2)
+        particleOverlay.getLocationOnScreen(overlay)
+        if (lastTouchX >= 0f) {
+            particleOverlay.burst(lastTouchX - overlay[0], lastTouchY - overlay[1])
+        } else {
+            val loc = IntArray(2)
+            view.getLocationOnScreen(loc)
+            particleOverlay.burst(
+                loc[0] + view.width / 2f - overlay[0],
+                loc[1] + view.height / 2f - overlay[1]
+            )
+        }
     }
 
     private fun highlightConnectionMode(active: ObdConnectionMode) {
