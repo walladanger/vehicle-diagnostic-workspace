@@ -21,7 +21,6 @@
     overflow: hidden;
     background: linear-gradient(160deg, #F9FFFF 0%, #EEF6F8 45%, #D8F1EE 100%);
     border: 1px solid #CAD4DA;
-    perspective: 900px; /* depth for the 3D card-flip transition */
   }
   .slide {
     position: absolute;
@@ -96,37 +95,41 @@
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var HOLD = 5;      // seconds each photo stays before the next transition
-  var FLIP = 1.0;    // total card-flip time (out + in)
+  var FADE = 1.2;    // crossfade duration
   var current = 0;
 
   gsap.set(slides[0], { opacity: 1 });
   gsap.set(dots[0], { backgroundColor: "#118B7D", scale: 1.25 });
 
-  // 3D card flip: the current photo swings away to -90°, then the next one
-  // swings in from +90° — the banner turns over like a card.
+  // Ken Burns: a slow zoom + drift for the photo currently on screen.
+  function kenBurns(el) {
+    if (reduceMotion) return;
+    gsap.fromTo(el,
+      { scale: 1.0, x: 0, y: 0 },
+      { scale: 1.07,
+        x: gsap.utils.random(-14, 14),
+        y: gsap.utils.random(-8, 8),
+        duration: HOLD + FADE * 2,
+        ease: "none",
+        overwrite: "auto" });
+  }
+
   function show(next) {
     var out = slides[current];
     var inn = slides[next];
-    if (reduceMotion) {
-      gsap.set(out, { opacity: 0 });
-      gsap.set(inn, { opacity: 1 });
-    } else {
-      gsap.timeline()
-        .to(out, { rotationY: -90, transformOrigin: "50% 50%",
-                   duration: 0.45, ease: "power2.in" })
-        .set(out, { opacity: 0, rotationY: 0 })
-        .set(inn, { opacity: 1, rotationY: 90, transformOrigin: "50% 50%" })
-        .to(inn, { rotationY: 0, duration: 0.55, ease: "power2.out" });
-    }
+    kenBurns(inn);
     gsap.timeline()
-      .to(dots[current], { backgroundColor: "#CAD4DA", scale: 1, duration: 0.4 })
+      .to(inn, { opacity: 1, duration: FADE, ease: "power2.inOut" })
+      .to(out, { opacity: 0, duration: FADE, ease: "power2.inOut" }, "<")
+      .to(dots[current], { backgroundColor: "#CAD4DA", scale: 1, duration: 0.4 }, "<")
       .to(dots[next], { backgroundColor: "#118B7D", scale: 1.25, duration: 0.4 }, "<");
     current = next;
   }
 
+  kenBurns(slides[0]);
   gsap.delayedCall(HOLD, function tick() {
     show((current + 1) % slides.length);
-    gsap.delayedCall(HOLD + FLIP, tick);
+    gsap.delayedCall(HOLD + FADE, tick);
   });
 })();
 </script>
