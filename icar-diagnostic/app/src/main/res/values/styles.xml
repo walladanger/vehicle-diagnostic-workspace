@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ICarDiagnostic" parent="Theme.Material3.Light.NoActionBar">
+    <!-- DayNight base: the @color references below resolve against
+         values-night/colors.xml when night mode is active. The light/dark
+         status-bar icon flags are the only items that need a separate
+         values-night/styles.xml override. -->
+    <style name="Base.Theme.ICarDiagnostic" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/brand</item>
         <item name="colorOnPrimary">@color/on_brand</item>
         <item name="colorPrimaryContainer">@color/brand_container</item>
@@ -21,6 +25,8 @@
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowBackground">@color/canvas</item>
     </style>
+
+    <style name="Theme.ICarDiagnostic" parent="Base.Theme.ICarDiagnostic" />
 
     <!-- Dedicated detection theme: keeps the adapter detection screen opaque so
          the dashboard does not show through the modal card. -->
