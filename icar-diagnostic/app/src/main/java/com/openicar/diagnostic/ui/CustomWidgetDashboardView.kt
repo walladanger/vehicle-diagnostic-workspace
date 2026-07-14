@@ -290,22 +290,24 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
 
     private data class Tone(
         val card: Int, val label: Int, val ink: Int, val track: Int,
-        val tick: Int, val needle: Int, val metal: Boolean
+        val tick: Int, val needle: Int
     )
 
+    // All three families sit on white cards (owner preference); Neon and Analog keep
+    // their character through the arc colours, glow, bezel, and needle instead.
     private fun tone(family: GaugeFamily): Tone = when (family) {
         GaugeFamily.NEON -> Tone(
-            0xFF0B1226.toInt(), 0xFF5FD8FF.toInt(), 0xFFDFF3FF.toInt(), 0xFF16233F.toInt(),
-            0xFF3A6DA0.toInt(), 0xFFEAFFFF.toInt(), false
+            context.getColor(R.color.dashboard_card), 0xFF0E7490.toInt(), 0xFF0B1226.toInt(),
+            0xFFDCEDF7.toInt(), 0xFF6E9BBF.toInt(), 0xFF0E7490.toInt()
         )
         GaugeFamily.ANALOG -> Tone(
-            0xFF262A31.toInt(), 0xFFB9BEC7.toInt(), 0xFFF0F0F0.toInt(), 0xFF0E1013.toInt(),
-            0xFFC8C8C8.toInt(), 0xFFE23B3B.toInt(), true
+            context.getColor(R.color.dashboard_card), 0xFF4A4F57.toInt(), 0xFF1B1E24.toInt(),
+            0xFFD9DCE1.toInt(), 0xFF3A3E46.toInt(), 0xFFE23B3B.toInt()
         )
         GaugeFamily.CLASSIC -> Tone(
             context.getColor(R.color.dashboard_card), context.getColor(R.color.dashboard_muted),
             context.getColor(R.color.dashboard_foreground), context.getColor(R.color.dashboard_secondary),
-            context.getColor(R.color.dashboard_muted), context.getColor(R.color.dashboard_foreground), false
+            context.getColor(R.color.dashboard_muted), context.getColor(R.color.dashboard_foreground)
         )
     }
 
@@ -315,17 +317,8 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
         val t = tone(widget.family)
         val shadow = RectF(bounds).apply { offset(0f, 3f * density) }
         canvas.drawRoundRect(shadow, radius, radius, shadowPaint)
-        if (t.metal) {
-            metalPaint.shader = LinearGradient(
-                bounds.left, bounds.top, bounds.left, bounds.bottom,
-                intArrayOf(0xFF2B3038.toInt(), 0xFF1B1E24.toInt()), null, Shader.TileMode.CLAMP
-            )
-            canvas.drawRoundRect(bounds, radius, radius, metalPaint)
-            metalPaint.shader = null
-        } else {
-            cardPaint.color = t.card
-            canvas.drawRoundRect(bounds, radius, radius, cardPaint)
-        }
+        cardPaint.color = t.card
+        canvas.drawRoundRect(bounds, radius, radius, cardPaint)
         if (widget === active) canvas.drawRoundRect(bounds, radius, radius, activeFillPaint)
         canvas.drawRoundRect(bounds, radius, radius, borderPaint)
         if (widget === active) canvas.drawRoundRect(bounds, radius, radius, activeBorderPaint)
@@ -446,7 +439,7 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
                     cx + (cos(a) * (r - stroke - 7f * density)).toFloat(), cy + (sin(a) * (r - stroke - 7f * density)).toFloat(), tickPaint)
             }
         } else {
-            gaugeTrackStroke.color = 0x405FD8FF.toInt(); gaugeTrackStroke.strokeWidth = 1.5f * density
+            gaugeTrackStroke.color = 0x550E7490.toInt(); gaugeTrackStroke.strokeWidth = 1.5f * density
             val g = r + stroke * 0.7f
             canvas.drawArc(RectF(cx - g, cy - g, cx + g, cy + g), ARC_START, ARC_SWEEP, false, gaugeTrackStroke)
         }
