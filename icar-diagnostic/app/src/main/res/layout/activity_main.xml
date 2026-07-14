@@ -56,94 +56,21 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- The project-car slideshow doubles as the "Project car" button:
+             tapping it opens the vehicle workspace. -->
         <FrameLayout
+            android:id="@+id/projectCarHeroCard"
             android:layout_width="match_parent"
-            android:layout_height="272dp"
-            android:layout_marginTop="28dp"
-            android:clipChildren="false"
-            android:clipToPadding="false">
+            android:layout_height="340dp"
+            android:layout_marginTop="20dp"
+            android:clickable="true"
+            android:focusable="true">
 
             <com.openicar.diagnostic.ui.GsapHeroView
                 android:id="@+id/homeHero"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:padding="22dp">
-
-                <TextView
-                    style="@style/Text.Eyebrow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:shadowColor="@color/surface"
-                    android:shadowDx="0"
-                    android:shadowDy="2"
-                    android:shadowRadius="12"
-                    android:text="GARAGE WORKSPACE" />
-
-                <TextView
-                    style="@style/Text.Title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:shadowColor="@color/surface"
-                    android:shadowDx="0"
-                    android:shadowDy="2"
-                    android:shadowRadius="14"
-                    android:text="Choose what you want to work on." />
-
-                <TextView
-                    style="@style/Text.Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:shadowColor="@color/surface"
-                    android:shadowDx="0"
-                    android:shadowDy="2"
-                    android:shadowRadius="12"
-                    android:text="Start from a saved project, create a new vehicle workspace, or connect to an OBD adapter." />
-            </LinearLayout>
         </FrameLayout>
-
-        <LinearLayout
-            android:id="@+id/previousProjectCard"
-            style="@style/HomeTile"
-            android:layout_width="match_parent"
-            android:layout_height="190dp"
-            android:layout_marginTop="18dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="18dp">
-
-            <com.openicar.diagnostic.ui.VehicleHeroView
-                android:id="@+id/previousProjectHero"
-                android:layout_width="122dp"
-                android:layout_height="match_parent"
-                android:alpha="0.95" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    style="@style/TileTitle"
-                    android:layout_marginTop="0dp"
-                    android:text="Project car" />
-
-                <TextView
-                    style="@style/TileDetail"
-                    android:gravity="start"
-                    android:maxLines="3"
-                    android:text="Open the current vehicle workspace and review saved details." />
-            </LinearLayout>
-        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/scanObdCard"
@@ -180,31 +107,42 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Connection mode selector: single source of truth is ObdConnectionConfig.mode,
-             same value the Adapter settings page edits. -->
-        <TextView
-            style="@style/Text.Meta"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="CONNECTION" />
-        <HorizontalScrollView
+        <!-- Opens the Connection panel; the subtitle always shows which
+             connection type is currently selected. -->
+        <LinearLayout
+            android:id="@+id/connectionCard"
+            style="@style/HomeTile"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:scrollbars="none">
+            android:layout_height="116dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/TileSymbol"
+                android:text="C" />
+
             <LinearLayout
-                android:id="@+id/connectionModeRow"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <Button android:id="@+id/modeAutomaticButton" style="@style/ConnectionModeChip" android:text="Automatic" />
-                <Button android:id="@+id/modeWifiButton" style="@style/ConnectionModeChip" android:text="Wi-Fi" />
-                <Button android:id="@+id/modeUsbButton" style="@style/ConnectionModeChip" android:text="USB" />
-                <Button android:id="@+id/modeBluetoothButton" style="@style/ConnectionModeChip" android:text="Bluetooth" />
-                <Button android:id="@+id/modeBleButton" style="@style/ConnectionModeChip" android:text="Bluetooth LE" />
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TileTitle"
+                    android:layout_marginTop="0dp"
+                    android:text="Connection" />
+
+                <TextView
+                    android:id="@+id/connectionSummary"
+                    style="@style/TileDetail"
+                    android:gravity="start"
+                    android:maxLines="3"
+                    android:text="Selected: Automatic" />
             </LinearLayout>
-        </HorizontalScrollView>
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/liveDashboardCard"

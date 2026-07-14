@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/canvas"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:background="@color/chrome"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp">
+            <Button android:id="@+id/backButton" style="@style/ChromeButton" android:minWidth="72dp" android:text="‹ Back" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Connection" android:textColor="@color/chrome_text" android:textSize="19sp" android:textStyle="bold" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/Text.Section"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Connection type" />
+                <TextView
+                    android:id="@+id/connectionHelpText"
+                    style="@style/Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Pick how the app reaches your OBD adapter. The choice saves instantly and is used everywhere. Tap for details." />
+
+                <Button android:id="@+id/modeAutomaticButton" style="@style/ConnectionPanelButton" android:text="Automatic" />
+                <Button android:id="@+id/modeWifiButton" style="@style/ConnectionPanelButton" android:text="Wi-Fi" />
+                <Button android:id="@+id/modeUsbButton" style="@style/ConnectionPanelButton" android:text="USB" />
+                <Button android:id="@+id/modeBluetoothButton" style="@style/ConnectionPanelButton" android:text="Bluetooth" />
+                <Button android:id="@+id/modeBleButton" style="@style/ConnectionPanelButton" android:text="Bluetooth LE" />
+
+                <TextView
+                    style="@style/Text.Section"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:text="Demo data" />
+                <TextView
+                    style="@style/Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Opens the dashboard with simulated live values — no adapter or car needed. Demo data never starts on its own." />
+                <Button
+                    android:id="@+id/demoDataButton"
+                    style="@style/ActionButton.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="8dp"
+                    android:text="Start demo data" />
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- GSAP particle bursts; touch-transparent, must stay the last child so the
+         effect draws on top of the whole page. -->
+    <com.openicar.diagnostic.ui.ParticleOverlayView
+        android:id="@+id/particleOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

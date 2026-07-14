@@ -176,6 +176,13 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         if (intent.getBooleanExtra(EXTRA_START_CONNECTING, false)) showInlineConnecting()
         if (intent.getBooleanExtra(EXTRA_OPEN_GARAGE, false)) showGarage()
         if (intent.getBooleanExtra(EXTRA_CONNECTION_FAILED, false)) showConnectionOptions()
+        // Explicit user request from the Connection panel — demo never auto-starts,
+        // and a live adapter still wins (updateConnectionHeader kills demo on connect).
+        if (intent.getBooleanExtra(EXTRA_START_DEMO, false) &&
+            !demoEnabled && !ObdConnectionManager.isConnected
+        ) {
+            toggleDemoData()
+        }
     }
 
     override fun onResume() {
@@ -1392,6 +1399,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         const val EXTRA_OPEN_GARAGE = "openGarage"
         const val EXTRA_OPEN_SCAN = "openScan"
         const val EXTRA_START_CONNECTING = "startConnecting"
+        const val EXTRA_START_DEMO = "startDemo"
         const val EXTRA_NEW_PROJECT = "newProject"
         private const val SAMPLE_INTERVAL_MS = 650L
         private const val MAX_RECORDING_MILLIS = 30 * 60 * 1_000L

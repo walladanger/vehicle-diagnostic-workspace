@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Color
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -42,6 +43,45 @@ class ParticleOverlayView @JvmOverloads constructor(
         }
         if (!isInEditMode) {
             loadUrl("file:///android_asset/hero/particles.html")
+        }
+    }
+
+    private var lastTouchX = -1f
+    private var lastTouchY = -1f
+
+    /**
+     * Wire [view] so a click fires a burst from under the finger, then runs
+     * [action]. Clicks that navigate away keep the default [delayMs] so the
+     * burst is visible before the next screen opens; pass 0 for buttons that
+     * stay on the page.
+     */
+    fun wireClick(view: View, delayMs: Long = 250L, action: () -> Unit) {
+        view.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                lastTouchX = event.rawX
+                lastTouchY = event.rawY
+            }
+            false // never consume — clicks and scrolling behave exactly as before
+        }
+        view.setOnClickListener {
+            burstAt(view)
+            if (delayMs > 0) view.postDelayed(action, delayMs) else action()
+        }
+    }
+
+    /** Fire the burst at the last touch point, or the view's centre for key presses. */
+    private fun burstAt(view: View) {
+        val overlay = IntArray(2)
+        getLocationOnScreen(overlay)
+        if (lastTouchX >= 0f) {
+            burst(lastTouchX - overlay[0], lastTouchY - overlay[1])
+        } else {
+            val loc = IntArray(2)
+            view.getLocationOnScreen(loc)
+            burst(
+                loc[0] + view.width / 2f - overlay[0],
+                loc[1] + view.height / 2f - overlay[1]
+            )
         }
     }
 
