@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas"
+    android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:background="@color/chrome" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="14dp">
+        <Button android:id="@+id/backButton" style="@style/ChromeButton" android:minWidth="72dp" android:text="‹ Back" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Custom dashboard" android:textColor="@color/chrome_text" android:textSize="18sp" android:textStyle="bold" />
+        <Button android:id="@+id/addWidgetButton" style="@style/ChromeButton" android:minWidth="72dp" android:text="Add" />
+        <Button android:id="@+id/resetLayoutButton" style="@style/ChromeButton" android:layout_marginStart="8dp" android:minWidth="72dp" android:text="Reset" />
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+
+    <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:text="Drag dials to move. Drag the corner handle to resize. Tap a dial to change its value, style, or delete it." android:textSize="12sp" />
+
+    <FrameLayout
+        android:id="@+id/widgetCanvasContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+</LinearLayout>

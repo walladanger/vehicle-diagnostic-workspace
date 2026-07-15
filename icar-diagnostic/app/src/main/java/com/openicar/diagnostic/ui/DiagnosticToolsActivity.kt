@@ -3,6 +3,7 @@ package com.openicar.diagnostic.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -109,8 +110,23 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
     }
 
     private fun showPanel(panelId: Int) {
-        listOf(R.id.terminalPanel, R.id.protocolPanel, R.id.monitorPanel, R.id.pidPanel).forEach {
-            findViewById<View>(it).visibility = if (it == panelId) View.VISIBLE else View.GONE
+        val panelTabs = mapOf(
+            R.id.terminalPanel to R.id.terminalTab,
+            R.id.protocolPanel to R.id.protocolTab,
+            R.id.monitorPanel to R.id.monitorTab,
+            R.id.pidPanel to R.id.pidTab
+        )
+        panelTabs.forEach { (panel, tab) ->
+            val selected = panel == panelId
+            findViewById<View>(panel).visibility = if (selected) View.VISIBLE else View.GONE
+            // Same selected-tab treatment as the dashboard tabs so every tab row
+            // in the app looks and behaves identically.
+            findViewById<Button>(tab).apply {
+                setTextColor(getColor(if (selected) R.color.accent else R.color.ink))
+                setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+                backgroundTintList =
+                    getColorStateList(if (selected) R.color.selected else R.color.surface)
+            }
         }
     }
 

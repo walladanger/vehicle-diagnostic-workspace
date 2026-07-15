@@ -4,11 +4,8 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
-import android.view.View
 import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.widget.FrameLayout
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.LiveMetric
 import com.openicar.diagnostic.obd.LiveObdData
@@ -41,7 +38,14 @@ class CustomDashboardActivity : InsetAwareActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(buildContent())
+        setContentView(R.layout.activity_custom_dashboard)
+        findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
+        findViewById<Button>(R.id.addWidgetButton).setOnClickListener { canvas.addWidget() }
+        findViewById<Button>(R.id.resetLayoutButton).setOnClickListener { confirmReset() }
+        canvas = CustomWidgetDashboardView(this).apply {
+            onConfigure = { widget -> showConfigure(widget) }
+        }
+        findViewById<FrameLayout>(R.id.widgetCanvasContainer).addView(canvas)
     }
 
     override fun onResume() {
@@ -54,79 +58,42 @@ class CustomDashboardActivity : InsetAwareActivity() {
         super.onPause()
     }
 
-    private fun buildContent(): View {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(getColor(R.color.dashboard_background))
-        }
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            setBackgroundColor(getColor(R.color.dashboard_card))
-        }
-        header.addView(Button(this).apply {
-            text = "Back"
-            setTextColor(getColor(R.color.dashboard_foreground))
-            setBackgroundColor(getColor(R.color.dashboard_secondary))
-            setOnClickListener { finish() }
-        })
-        header.addView(TextView(this).apply {
-            text = "Custom Dashboard"
-            textSize = 20f
-            setTextColor(getColor(R.color.dashboard_foreground))
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(dp(14), 0, 0, 0)
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        header.addView(Button(this).apply {
-            text = "Add"
-            setTextColor(getColor(R.color.dashboard_primary_foreground))
-            setBackgroundColor(getColor(R.color.dashboard_primary))
-            setOnClickListener { canvas.addWidget() }
-        })
-        header.addView(Button(this).apply {
-            text = "Reset"
-            setTextColor(getColor(R.color.dashboard_foreground))
-            setBackgroundColor(getColor(R.color.dashboard_secondary))
-            setOnClickListener { canvas.resetLayout() }
-        })
-        root.addView(header, LinearLayout.LayoutParams.MATCH_PARENT, dp(64))
-        root.addView(TextView(this).apply {
-            text = "Drag widgets to move. Drag the corner handle to resize. Tap a widget to assign a value."
-            textSize = 12f
-            setTextColor(getColor(R.color.dashboard_muted))
-            setPadding(dp(16), dp(10), dp(16), dp(10))
-        })
-        canvas = CustomWidgetDashboardView(this).apply {
-            onConfigure = { widget -> showConfigure(widget) }
-        }
-        root.addView(
-            canvas,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
-        )
-        return root
+    private fun confirmReset() {
+        AlertDialog.Builder(this)
+            .setTitle("Reset layout?")
+            .setMessage("This replaces all your dials with the default layout.")
+            .setPositiveButton("Reset") { _, _ -> canvas.resetLayout() }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun showConfigure(widget: DashboardWidget) {
         AlertDialog.Builder(this)
-            .setTitle("Configure widget")
+            .setTitle("Configure dial")
             .setItems(
                 arrayOf(
                     "Value  (${widget.metric.label})",
                     "Gauge type  (${styleLabel(widget.style)})",
-                    "Style family  (${familyLabel(widget.family)})"
+                    "Style family  (${familyLabel(widget.family)})",
+                    "Delete this dial"
                 )
             ) { _, which ->
                 when (which) {
                     0 -> chooseMetric(widget)
                     1 -> chooseStyle(widget)
-                    else -> chooseFamily(widget)
+                    2 -> chooseFamily(widget)
+                    else -> confirmDelete(widget)
                 }
             }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun confirmDelete(widget: DashboardWidget) {
+        AlertDialog.Builder(this)
+            .setTitle("Delete dial?")
+            .setMessage("Remove the ${widget.metric.label} dial from the dashboard? You can add it back any time with Add.")
+            .setPositiveButton("Delete") { _, _ -> canvas.removeWidget(widget.id) }
             .setNegativeButton("Cancel", null)
             .show()
     }
@@ -199,6 +166,4 @@ class CustomDashboardActivity : InsetAwareActivity() {
             oilTemp = 95 + sin(phase * 0.07) * 4
         )
     }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

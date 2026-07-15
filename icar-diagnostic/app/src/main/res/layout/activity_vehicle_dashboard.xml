@@ -104,6 +104,42 @@
             </LinearLayout>
 
             <LinearLayout android:id="@+id/liveContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical">
+                <!-- Action row lives at the TOP so Record/Scan/View are reachable
+                     without scrolling past the gauge wall. -->
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="56dp" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal">
+                        <Button android:id="@+id/recordButton" style="@style/ActionButton" android:minWidth="150dp" android:text="🔴 Record live data" />
+                        <Button android:id="@+id/scanCodesButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="150dp" android:text="Scan OBD codes" />
+                        <Button android:id="@+id/analyticsButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="120dp" android:text="Analytics" />
+                        <Button android:id="@+id/viewButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/accent" android:minWidth="110dp" android:text="View" />
+                        <Button android:id="@+id/customDashboardButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/brand" android:minWidth="150dp" android:text="Custom dashboard" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/recordingStatusText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Ready to record live data"
+                        android:textColor="@color/muted"
+                        android:textSize="12sp" />
+                    <TextView
+                        android:id="@+id/viewLayoutText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="View: Full"
+                        android:textColor="@color/accent"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
                 <LinearLayout
                     android:id="@+id/replitDashboardSection"
                     android:layout_width="match_parent"
@@ -185,40 +221,6 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp" />
-                </LinearLayout>
-
-                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="56dp" android:scrollbars="none">
-                    <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal">
-                        <Button android:id="@+id/recordButton" style="@style/ActionButton" android:minWidth="150dp" android:text="🔴 Record live data" />
-                        <Button android:id="@+id/scanCodesButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="150dp" android:text="Scan OBD codes" />
-                        <Button android:id="@+id/analyticsButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="120dp" android:text="Analytics" />
-                        <Button android:id="@+id/viewButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/accent" android:minWidth="110dp" android:text="View" />
-                        <Button android:id="@+id/customDashboardButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/brand" android:minWidth="150dp" android:text="Custom dashboard" />
-                    </LinearLayout>
-                </HorizontalScrollView>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-                    <TextView
-                        android:id="@+id/recordingStatusText"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Ready to record live data"
-                        android:textColor="@color/muted"
-                        android:textSize="12sp" />
-                    <TextView
-                        android:id="@+id/viewLayoutText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="View: Full"
-                        android:textColor="@color/accent"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <LinearLayout

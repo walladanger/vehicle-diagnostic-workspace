@@ -188,6 +188,12 @@ class CustomWidgetDashboardView(context: Context) : View(context) {
         invalidate()
     }
 
+    fun removeWidget(widgetId: Int) {
+        widgets.removeAll { it.id == widgetId }
+        saveLayout()
+        invalidate()
+    }
+
     fun resetLayout() {
         widgets.clear()
         defaultWidgets()
