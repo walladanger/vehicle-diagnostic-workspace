@@ -10,6 +10,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -18,6 +19,7 @@ import android.text.Spanned
 import android.text.method.LinkMovementMethod
 import android.text.style.URLSpan
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.CheckBox
@@ -186,13 +188,24 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_vehicle_dashboard)
-        // Engine-bay hero, same shared asset as the home and Connection pages.
+        // Engine-bay hero fills the whole banner: blurred and slightly zoomed so
+        // the vehicle text reads clearly on top of it.
+        findViewById<View>(R.id.projectVehiclePanel).clipToOutline = true
         findViewById<ImageView>(R.id.projectVehicleHero).apply {
-            clipToOutline = true
             runCatching {
                 assets.open("hero/photos/cc-hero-enginebay.jpg").use(BitmapFactory::decodeStream)
             }.getOrNull()?.let(::setImageBitmap)
+            scaleX = 1.08f
+            scaleY = 1.08f
+            if (Build.VERSION.SDK_INT >= 31) {
+                setRenderEffect(
+                    android.graphics.RenderEffect.createBlurEffect(
+                        6f, 6f, android.graphics.Shader.TileMode.MIRROR
+                    )
+                )
+            }
         }
+        enablePanelHighlights()
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
         connectionController = ConnectionController(this, connectionListener)
         connectionController.register()
@@ -255,6 +268,24 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         stopLocationTracking()
         connectionController.unregister()
         super.onDestroy()
+    }
+
+    /**
+     * Data panels (charts and metric tiles) can be tapped to highlight: a tap
+     * flashes the thin red edge glow and keeps the panel glowing until it is
+     * tapped again.
+     */
+    private fun enablePanelHighlights() {
+        listOf(R.id.chartContent, R.id.primaryMetrics, R.id.secondaryMetrics).forEach { groupId ->
+            val group = findViewById<ViewGroup>(groupId)
+            for (index in 0 until group.childCount) {
+                val panel = group.getChildAt(index)
+                panel.setBackgroundResource(R.drawable.panel_glow_background)
+                panel.isClickable = true
+                panel.isFocusable = true
+                panel.setOnClickListener { it.isSelected = !it.isSelected }
+            }
+        }
     }
 
     private fun configureCharts() {

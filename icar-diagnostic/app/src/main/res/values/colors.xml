@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- shadcn/ui dark theme (zinc scale) with the owner's red as primary/accent:
      zinc surfaces separated by hairline #27272A borders, red #DC2626 for
-     primary actions, selection glow, and highlights; amber warns; green
-     confirms. The custom dials/graphs (rose_*, gauge internals) keep their
+     primary actions, selection glow, and highlights; amber/orange is the live/confirm tone. The custom dials/graphs (rose_*, gauge internals) keep their
      own colors. -->
 <resources>
     <color name="ink">#FAFAFA</color>
@@ -22,7 +21,7 @@
     <color name="on_accent_container">#FECACA</color>
     <color name="danger">#DC2626</color>
     <color name="danger_container">#450A0A</color>
-    <color name="success">#22C55E</color>
+    <color name="success">#F59E0B</color>
     <color name="info">#A1A1AA</color>
     <color name="chrome">#09090B</color>
     <color name="chrome_light">#27272A</color>
@@ -38,7 +37,7 @@
     <color name="metallic">#71717A</color>
     <color name="amber">#F59E0B</color>
     <color name="amber_fg">#492B04</color>
-    <color name="success_fg">#E6FAEE</color>
+    <color name="success_fg">#FDE9C8</color>
 
     <!-- Telemetry dashboard palette. -->
     <color name="dashboard_background">#09090B</color>
@@ -52,7 +51,7 @@
     <color name="dashboard_border">#27272A</color>
     <color name="dashboard_danger">#DC2626</color>
     <color name="dashboard_warning">#F59E0B</color>
-    <color name="dashboard_success">#22C55E</color>
+    <color name="dashboard_success">#F59E0B</color>
 
     <!-- Nightingale rose progress indicator — untouched by the shadcn port so
          the loader keeps its identity. setRoseColors() overrides per screen. -->

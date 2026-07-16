@@ -32,32 +32,33 @@
 
     <ScrollView android:id="@+id/dashboardScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
-            <LinearLayout
+            <!-- Hero banner: the engine-bay photo fills the whole panel
+                 (blurred + slightly zoomed in code) and the vehicle text sits
+                 on top of it over a dark scrim. -->
+            <FrameLayout
                 android:id="@+id/projectVehiclePanel"
                 android:layout_width="match_parent"
-                android:layout_height="190dp"
-                android:background="@drawable/panel_background"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_height="wrap_content"
+                android:background="@drawable/dashboard_card_background">
 
-                <!-- Engine-bay hero photo, shared asset with the home and
-                     Connection pages (loaded in onCreate). -->
                 <ImageView
                     android:id="@+id/projectVehicleHero"
-                    android:layout_width="150dp"
+                    android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/panel_background"
                     android:contentDescription="Project car engine bay"
                     android:scaleType="centerCrop" />
 
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/hero_text_scrim" />
+
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:minHeight="190dp"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
                     <TextView
                         android:id="@+id/projectVehicleName"
@@ -98,7 +99,7 @@
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
                         android:text="No saved vehicle details yet.\nOpen Garage to add the car name and notes."
-                        android:textColor="@color/muted"
+                        android:textColor="@color/gunmetal_fg"
                         android:textSize="12sp" />
 
                     <ProgressBar
@@ -110,7 +111,7 @@
                         android:indeterminate="true"
                         android:visibility="gone" />
                 </LinearLayout>
-            </LinearLayout>
+            </FrameLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center_vertical" android:orientation="horizontal">
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
