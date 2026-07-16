@@ -1,60 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CC Garage palette (see CC_GARAGE_COLOR_SCHEMA.md): dark graphite/gunmetal
-     base, red as accent only, amber for warnings, green for success. The app is
-     dark in both day and night modes; values-night deepens the blacks further. -->
+<!-- shadcn/ui dark theme (github.com/shadcn-ui/ui, zinc scale) ported to Android
+     tokens. Primary actions are light-on-dark (white buttons, near-black text);
+     red is reserved for destructive actions; amber warns; green confirms.
+     Surfaces separate with hairline #27272A borders instead of elevation.
+     The custom dials/graphs (rose_*, gauge internals) keep their own colors. -->
 <resources>
-    <color name="ink">#E8EAEE</color>
-    <color name="muted">#83878F</color>
-    <color name="muted_dim">#6B6F77</color>
-    <color name="surface">#181A20</color>
-    <color name="surface_variant">#1E2027</color>
-    <color name="canvas">#11131A</color>
-    <color name="line">#272A33</color>
-    <color name="brand">#DC2626</color>
-    <color name="brand_dark">#B91C1C</color>
-    <color name="on_brand">#FFFFFF</color>
-    <color name="brand_container">#33181B</color>
-    <color name="on_brand_container">#F0C1BF</color>
-    <color name="accent">#DC2626</color>
-    <color name="accent_container">#2A1517</color>
-    <color name="on_accent_container">#E8B9B7</color>
-    <color name="danger">#EF4444</color>
-    <color name="danger_container">#391418</color>
+    <color name="ink">#FAFAFA</color>
+    <color name="muted">#A1A1AA</color>
+    <color name="muted_dim">#71717A</color>
+    <color name="surface">#18181B</color>
+    <color name="surface_variant">#1F1F23</color>
+    <color name="canvas">#09090B</color>
+    <color name="line">#27272A</color>
+    <color name="brand">#FAFAFA</color>
+    <color name="brand_dark">#E4E4E7</color>
+    <color name="on_brand">#18181B</color>
+    <color name="brand_container">#52525B</color>
+    <color name="on_brand_container">#FAFAFA</color>
+    <color name="accent">#FAFAFA</color>
+    <color name="accent_container">#27272A</color>
+    <color name="on_accent_container">#FAFAFA</color>
+    <color name="danger">#DC2626</color>
+    <color name="danger_container">#450A0A</color>
     <color name="success">#22C55E</color>
-    <color name="info">#83878F</color>
-    <color name="chrome">#0D0F14</color>
-    <color name="chrome_light">#22252D</color>
-    <color name="chrome_text">#E8EAEE</color>
-    <color name="selected">#2A1517</color>
-    <color name="selected_lift">#351A1D</color>
-    <color name="selected_edge">#DC2626</color>
-    <color name="warning_surface">#492B04</color>
+    <color name="info">#A1A1AA</color>
+    <color name="chrome">#09090B</color>
+    <color name="chrome_light">#27272A</color>
+    <color name="chrome_text">#FAFAFA</color>
+    <color name="selected">#27272A</color>
+    <color name="selected_lift">#3F3F46</color>
+    <color name="selected_edge">#D4D4D8</color>
+    <color name="warning_surface">#3A2A10</color>
 
-    <!-- Automotive accents from the schema. -->
-    <color name="gunmetal">#2F333E</color>
-    <color name="gunmetal_fg">#BBBDC4</color>
-    <color name="metallic">#535861</color>
+    <!-- Extended scale used by charts and metal accents. -->
+    <color name="gunmetal">#27272A</color>
+    <color name="gunmetal_fg">#D4D4D8</color>
+    <color name="metallic">#71717A</color>
     <color name="amber">#F59E0B</color>
     <color name="amber_fg">#492B04</color>
     <color name="success_fg">#E6FAEE</color>
 
     <!-- Telemetry dashboard palette. -->
-    <color name="dashboard_background">#11131A</color>
-    <color name="dashboard_foreground">#E8EAEE</color>
-    <color name="dashboard_card">#181A20</color>
-    <color name="dashboard_primary">#DC2626</color>
-    <color name="dashboard_primary_foreground">#FFFFFF</color>
-    <color name="dashboard_secondary">#22252D</color>
-    <color name="dashboard_secondary_foreground">#E8EAEE</color>
-    <color name="dashboard_muted">#83878F</color>
-    <color name="dashboard_border">#272A33</color>
-    <color name="dashboard_danger">#EF4444</color>
+    <color name="dashboard_background">#09090B</color>
+    <color name="dashboard_foreground">#FAFAFA</color>
+    <color name="dashboard_card">#18181B</color>
+    <color name="dashboard_primary">#FAFAFA</color>
+    <color name="dashboard_primary_foreground">#18181B</color>
+    <color name="dashboard_secondary">#27272A</color>
+    <color name="dashboard_secondary_foreground">#FAFAFA</color>
+    <color name="dashboard_muted">#A1A1AA</color>
+    <color name="dashboard_border">#27272A</color>
+    <color name="dashboard_danger">#DC2626</color>
     <color name="dashboard_warning">#F59E0B</color>
     <color name="dashboard_success">#22C55E</color>
 
-    <!-- Nightingale rose progress indicator. Swap these values to retheme the
-         loading rose globally; NightingaleProgressView also exposes setRoseColors()
-         for per-screen overrides. -->
+    <!-- Nightingale rose progress indicator — untouched by the shadcn port so
+         the loader keeps its identity. setRoseColors() overrides per screen. -->
     <color name="rose_pending">#272A33</color>
     <color name="rose_active">#DC2626</color>
     <color name="rose_complete">#22C55E</color>

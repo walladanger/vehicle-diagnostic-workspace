@@ -122,7 +122,7 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
             // Same selected-tab treatment as the dashboard tabs so every tab row
             // in the app looks and behaves identically.
             findViewById<Button>(tab).apply {
-                setTextColor(getColor(if (selected) R.color.accent else R.color.ink))
+                setTextColor(getColor(if (selected) R.color.accent else R.color.muted))
                 setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
                 backgroundTintList =
                     getColorStateList(if (selected) R.color.selected else R.color.surface)

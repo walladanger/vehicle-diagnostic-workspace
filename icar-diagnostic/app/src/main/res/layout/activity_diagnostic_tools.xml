@@ -9,7 +9,7 @@
         <Button android:id="@+id/backButton" style="@style/ChromeButton" android:minWidth="72dp" android:text="‹ Back" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Diagnostic tools" android:textColor="@color/chrome_text" android:textSize="18sp" android:textStyle="bold" />
     </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -37,9 +37,9 @@
     <HorizontalScrollView android:layout_width="match_parent" android:layout_height="52dp" android:background="@color/surface" android:scrollbars="none">
         <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal">
             <Button android:id="@+id/terminalTab" android:layout_width="112dp" android:layout_height="match_parent" android:backgroundTint="@color/selected" android:text="Terminal" android:textAllCaps="false" android:textColor="@color/accent" android:textStyle="bold" />
-            <Button android:id="@+id/protocolTab" android:layout_width="112dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Protocol" android:textAllCaps="false" android:textColor="@color/ink" />
-            <Button android:id="@+id/monitorTab" android:layout_width="112dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Monitor" android:textAllCaps="false" android:textColor="@color/ink" />
-            <Button android:id="@+id/pidTab" android:layout_width="120dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="PID builder" android:textAllCaps="false" android:textColor="@color/ink" />
+            <Button android:id="@+id/protocolTab" android:layout_width="112dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Protocol" android:textAllCaps="false" android:textColor="@color/muted" />
+            <Button android:id="@+id/monitorTab" android:layout_width="112dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Monitor" android:textAllCaps="false" android:textColor="@color/muted" />
+            <Button android:id="@+id/pidTab" android:layout_width="120dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="PID builder" android:textAllCaps="false" android:textColor="@color/muted" />
         </LinearLayout>
     </HorizontalScrollView>
 

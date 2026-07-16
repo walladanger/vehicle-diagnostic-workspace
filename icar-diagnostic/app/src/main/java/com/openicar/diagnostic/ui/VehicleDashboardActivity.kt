@@ -260,7 +260,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private fun configureCharts() {
         // Brand red is the accent, so each chart gets its own hue from the
         // CC Garage palette to stay tellable-apart at a glance.
-        chart(R.id.rpmChart).configure(0f, 7_000f, getColor(R.color.brand))
+        chart(R.id.rpmChart).configure(0f, 7_000f, getColor(R.color.danger))
         chart(R.id.speedChart).configure(0f, 180f, getColor(R.color.gunmetal_fg))
         chart(R.id.tempChart).configure(40f, 120f, getColor(R.color.amber))
         chart(R.id.voltageChart).configure(10f, 16f, getColor(R.color.success))
@@ -1345,7 +1345,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         listOf(R.id.dashboardTab, R.id.reportsTab, R.id.garageTab).forEach { id ->
             findViewById<Button>(id).apply {
                 val selected = id == selectedId
-                setTextColor(getColor(if (selected) R.color.accent else R.color.ink))
+                setTextColor(getColor(if (selected) R.color.accent else R.color.muted))
                 setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
                 backgroundTintList =
                     getColorStateList(if (selected) R.color.selected else R.color.surface)

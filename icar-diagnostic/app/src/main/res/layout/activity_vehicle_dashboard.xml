@@ -21,13 +21,13 @@
         <Button android:id="@+id/settingsButton" style="@style/ChromeButton" android:minWidth="56dp" android:text="⚙" />
         <Button android:id="@+id/reconnectButton" style="@style/ChromeButton" android:minWidth="82dp" android:text="Connect" />
     </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
 
     <HorizontalScrollView android:layout_width="match_parent" android:layout_height="52dp" android:background="@color/surface" android:scrollbars="none">
         <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal">
             <Button android:id="@+id/dashboardTab" android:layout_width="124dp" android:layout_height="match_parent" android:backgroundTint="@color/selected" android:text="Live data" android:textAllCaps="false" android:textColor="@color/accent" android:textStyle="bold" />
-            <Button android:id="@+id/reportsTab" android:layout_width="126dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Reports" android:textAllCaps="false" android:textColor="@color/ink" />
-            <Button android:id="@+id/garageTab" android:layout_width="108dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Garage" android:textAllCaps="false" android:textColor="@color/ink" />
+            <Button android:id="@+id/reportsTab" android:layout_width="126dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Reports" android:textAllCaps="false" android:textColor="@color/muted" />
+            <Button android:id="@+id/garageTab" android:layout_width="108dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Garage" android:textAllCaps="false" android:textColor="@color/muted" />
         </LinearLayout>
     </HorizontalScrollView>
 
@@ -127,8 +127,8 @@
                 <HorizontalScrollView android:layout_width="match_parent" android:layout_height="56dp" android:scrollbars="none">
                     <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal">
                         <Button android:id="@+id/recordButton" style="@style/ActionButton" android:minWidth="150dp" android:text="🔴 Record live data" />
-                        <Button android:id="@+id/scanCodesButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="150dp" android:text="Scan OBD codes" />
-                        <Button android:id="@+id/analyticsButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:minWidth="120dp" android:text="Analytics" />
+                        <Button android:id="@+id/scanCodesButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:textColor="@color/ink" android:minWidth="150dp" android:text="Scan OBD codes" />
+                        <Button android:id="@+id/analyticsButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:textColor="@color/ink" android:minWidth="120dp" android:text="Analytics" />
                         <Button android:id="@+id/viewButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/accent" android:minWidth="110dp" android:text="View" />
                         <Button android:id="@+id/customDashboardButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/brand" android:minWidth="150dp" android:text="Custom dashboard" />
                     </LinearLayout>
@@ -255,9 +255,9 @@
                     </LinearLayout>
                     <SeekBar android:id="@+id/playbackSeek" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:max="0" />
                     <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center" android:orientation="horizontal">
-                        <Button android:id="@+id/previousButton" android:layout_width="64dp" android:layout_height="44dp" android:backgroundTint="@color/chrome_light" android:text="‹" android:textColor="@color/surface" android:textSize="22sp" />
+                        <Button android:id="@+id/previousButton" android:layout_width="64dp" android:layout_height="44dp" android:backgroundTint="@color/chrome_light" android:text="‹" android:textColor="@color/ink" android:textSize="22sp" />
                         <Button android:id="@+id/playButton" android:layout_width="100dp" android:layout_height="44dp" android:layout_marginHorizontal="8dp" android:backgroundTint="@color/accent" android:text="Play" android:textAllCaps="false" android:textColor="@color/surface" />
-                        <Button android:id="@+id/nextButton" android:layout_width="64dp" android:layout_height="44dp" android:backgroundTint="@color/chrome_light" android:text="›" android:textColor="@color/surface" android:textSize="22sp" />
+                        <Button android:id="@+id/nextButton" android:layout_width="64dp" android:layout_height="44dp" android:backgroundTint="@color/chrome_light" android:text="›" android:textColor="@color/ink" android:textSize="22sp" />
                         <Button android:id="@+id/speedButton" android:layout_width="82dp" android:layout_height="44dp" android:layout_marginStart="8dp" android:backgroundTint="@color/surface" android:text="1×" android:textAllCaps="false" android:textColor="@color/accent" />
                     </LinearLayout>
                     <HorizontalScrollView

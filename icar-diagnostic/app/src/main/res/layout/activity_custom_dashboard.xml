@@ -11,7 +11,7 @@
         <Button android:id="@+id/addWidgetButton" style="@style/ChromeButton" android:minWidth="72dp" android:text="Add" />
         <Button android:id="@+id/resetLayoutButton" style="@style/ChromeButton" android:layout_marginStart="8dp" android:minWidth="72dp" android:text="Reset" />
     </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
 
     <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:text="Drag dials to move. Drag the corner handle to resize. Tap a dial to change its value, style, or delete it." android:textSize="12sp" />
 

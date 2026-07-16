@@ -1,22 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Night variant of the CC Garage palette. The app is already dark graphite by
-     default; night mode deepens every surface toward black (the schema's
-     "deeper graphite" sidebar tones) for garage work in the dark. Only the
-     surfaces are overridden — accents, text, and status colors inherit from
-     values/colors.xml. -->
+<!-- Night variant of the shadcn zinc theme: every surface drops toward pure
+     black for garage work in the dark. Only surfaces are overridden — text,
+     accents, and status colors inherit from values/colors.xml. -->
 <resources>
-    <color name="canvas">#0D0F14</color>
-    <color name="surface">#14161C</color>
-    <color name="surface_variant">#1A1C22</color>
-    <color name="line">#1E2027</color>
-    <color name="chrome">#090B0F</color>
-    <color name="chrome_light">#1A1C22</color>
+    <color name="canvas">#050506</color>
+    <color name="surface">#101012</color>
+    <color name="surface_variant">#16161A</color>
+    <color name="line">#1E1E22</color>
+    <color name="chrome">#030304</color>
+    <color name="chrome_light">#1E1E22</color>
 
-    <color name="dashboard_background">#0D0F14</color>
-    <color name="dashboard_card">#14161C</color>
-    <color name="dashboard_secondary">#1A1C22</color>
-    <color name="dashboard_border">#1E2027</color>
+    <color name="dashboard_background">#050506</color>
+    <color name="dashboard_card">#101012</color>
+    <color name="dashboard_secondary">#1E1E22</color>
+    <color name="dashboard_border">#1E1E22</color>
 
-    <color name="rose_pending">#1E2027</color>
-    <color name="rose_hub">#14161C</color>
+    <color name="rose_pending">#1E1E22</color>
+    <color name="rose_hub">#101012</color>
 </resources>

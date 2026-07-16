@@ -70,10 +70,13 @@ cd icar-diagnostic
   tests compile.
 
 ## UI conventions
-- CC Garage theme (owner-supplied, see `CC_GARAGE_COLOR_SCHEMA.md`): dark
-  graphite/gunmetal base, red accents (CTAs/active nav only — never dominant),
-  amber warnings, green success. `colors.xml` holds the palette; the app is
-  dark in both modes, `values-night` deepens surfaces to near-black. Keep
+- shadcn/ui dark theme (github.com/shadcn-ui/ui, zinc scale) ported to native
+  tokens: near-black `#09090B` canvas, `#18181B` cards with hairline `#27272A`
+  borders, white primary buttons with dark text, muted `#A1A1AA` secondary
+  text; red = destructive only, amber warns, green confirms; 8–10dp radii,
+  flat (no elevation). `colors.xml` holds the palette; `values-night` deepens
+  surfaces further. The custom dials/graphs (rose loader, gauges, telemetry
+  charts) keep their own colors — do not retheme them. Keep
   `assets/hero/hero.html` and `particles.html` colours in sync when retheming.
 - Section headers use `Text.Section`; help popups are clickable body-text
   TextViews opening AlertDialogs; new settings get a one-line subtitle plus

@@ -7,7 +7,7 @@
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Select manufacturer" android:textColor="@color/chrome_text" android:textSize="18sp" android:textStyle="bold" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/status_warning_background" android:text="Offline" android:textColor="@color/ink" android:textSize="11sp" />
     </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:background="@color/surface" android:gravity="center" android:orientation="horizontal">
         <TextView android:id="@+id/europeTab" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Europe" android:textColor="@color/brand" android:textStyle="bold" />
         <TextView android:id="@+id/asiaTab" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Asia" android:textColor="@color/muted" />
