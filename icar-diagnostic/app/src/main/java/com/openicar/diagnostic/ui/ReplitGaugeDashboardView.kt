@@ -87,7 +87,7 @@ class ReplitGaugeDashboardView @JvmOverloads constructor(
         val gap = 10f * density
         val hero = 142f * density
         val small = 128f * density
-        val desired = (paddingTop + paddingBottom + hero + small * 6 + gap * 6).toInt()
+        val desired = (paddingTop + paddingBottom + hero + small * 5 + gap * 5).toInt()
         setMeasuredDimension(width, resolveSize(desired, heightMeasureSpec))
     }
 
@@ -102,18 +102,24 @@ class ReplitGaugeDashboardView @JvmOverloads constructor(
         top += heroHeight + gap
 
         val columnWidth = (right - left - gap) / 2f
+        // Short fuel trim, manifold pressure, and engine load were dropped from
+        // the Full view at the owner's request — 10 gauges remain.
         val rows = listOf(
             LiveMetric.SPEED to LiveMetric.COOLANT,
-            LiveMetric.ENGINE_LOAD to LiveMetric.THROTTLE,
-            LiveMetric.SHORT_TRIM to LiveMetric.BATTERY,
+            LiveMetric.THROTTLE to LiveMetric.BATTERY,
             LiveMetric.TIMING_ADVANCE to LiveMetric.OXYGEN_SENSOR,
-            LiveMetric.MANIFOLD_PRESSURE to LiveMetric.AIRFLOW,
-            LiveMetric.INTAKE_AIR_TEMP to LiveMetric.OIL_TEMP
+            LiveMetric.AIRFLOW to LiveMetric.INTAKE_AIR_TEMP,
+            LiveMetric.OIL_TEMP to null
         )
         rows.forEach { (first, second) ->
             val bottom = top + 128f * density
-            drawGauge(canvas, RectF(left, top, left + columnWidth, bottom), first, false)
-            drawGauge(canvas, RectF(left + columnWidth + gap, top, right, bottom), second, false)
+            if (second == null) {
+                // Odd gauge out spans the full row.
+                drawGauge(canvas, RectF(left, top, right, bottom), first, false)
+            } else {
+                drawGauge(canvas, RectF(left, top, left + columnWidth, bottom), first, false)
+                drawGauge(canvas, RectF(left + columnWidth + gap, top, right, bottom), second, false)
+            }
             top = bottom + gap
         }
     }

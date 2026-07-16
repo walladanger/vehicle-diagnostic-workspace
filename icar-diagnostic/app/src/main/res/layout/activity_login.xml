@@ -19,7 +19,7 @@
             android:background="@drawable/symbol_background"
             android:gravity="center"
             android:text="OV"
-            android:textColor="@color/surface"
+            android:textColor="@color/on_brand"
             android:textSize="22sp"
             android:textStyle="bold" />
 

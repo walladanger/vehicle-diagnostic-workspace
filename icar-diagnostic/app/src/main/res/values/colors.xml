@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- shadcn/ui dark theme (github.com/shadcn-ui/ui, zinc scale) ported to Android
-     tokens. Primary actions are light-on-dark (white buttons, near-black text);
-     red is reserved for destructive actions; amber warns; green confirms.
-     Surfaces separate with hairline #27272A borders instead of elevation.
-     The custom dials/graphs (rose_*, gauge internals) keep their own colors. -->
+<!-- shadcn/ui dark theme (zinc scale) with the owner's red as primary/accent:
+     zinc surfaces separated by hairline #27272A borders, red #DC2626 for
+     primary actions, selection glow, and highlights; amber warns; green
+     confirms. The custom dials/graphs (rose_*, gauge internals) keep their
+     own colors. -->
 <resources>
     <color name="ink">#FAFAFA</color>
     <color name="muted">#A1A1AA</color>
@@ -12,14 +12,14 @@
     <color name="surface_variant">#1F1F23</color>
     <color name="canvas">#09090B</color>
     <color name="line">#27272A</color>
-    <color name="brand">#FAFAFA</color>
-    <color name="brand_dark">#E4E4E7</color>
-    <color name="on_brand">#18181B</color>
-    <color name="brand_container">#52525B</color>
-    <color name="on_brand_container">#FAFAFA</color>
-    <color name="accent">#FAFAFA</color>
-    <color name="accent_container">#27272A</color>
-    <color name="on_accent_container">#FAFAFA</color>
+    <color name="brand">#DC2626</color>
+    <color name="brand_dark">#B91C1C</color>
+    <color name="on_brand">#FFFFFF</color>
+    <color name="brand_container">#7F1D1D</color>
+    <color name="on_brand_container">#FECACA</color>
+    <color name="accent">#DC2626</color>
+    <color name="accent_container">#2A1214</color>
+    <color name="on_accent_container">#FECACA</color>
     <color name="danger">#DC2626</color>
     <color name="danger_container">#450A0A</color>
     <color name="success">#22C55E</color>
@@ -27,9 +27,9 @@
     <color name="chrome">#09090B</color>
     <color name="chrome_light">#27272A</color>
     <color name="chrome_text">#FAFAFA</color>
-    <color name="selected">#27272A</color>
-    <color name="selected_lift">#3F3F46</color>
-    <color name="selected_edge">#D4D4D8</color>
+    <color name="selected">#2A1214</color>
+    <color name="selected_lift">#3B1618</color>
+    <color name="selected_edge">#DC2626</color>
     <color name="warning_surface">#3A2A10</color>
 
     <!-- Extended scale used by charts and metal accents. -->
@@ -44,8 +44,8 @@
     <color name="dashboard_background">#09090B</color>
     <color name="dashboard_foreground">#FAFAFA</color>
     <color name="dashboard_card">#18181B</color>
-    <color name="dashboard_primary">#FAFAFA</color>
-    <color name="dashboard_primary_foreground">#18181B</color>
+    <color name="dashboard_primary">#DC2626</color>
+    <color name="dashboard_primary_foreground">#FFFFFF</color>
     <color name="dashboard_secondary">#27272A</color>
     <color name="dashboard_secondary_foreground">#FAFAFA</color>
     <color name="dashboard_muted">#A1A1AA</color>

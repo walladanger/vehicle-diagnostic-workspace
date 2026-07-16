@@ -68,6 +68,8 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private var pendingAutoSaveSession: TelemetrySession? = null
 
     private var liveObdData = LiveObdData()
+    /** Display units for readouts; data stays metric internally and in exports. */
+    private var imperialUnits = false
     private var streamEnabled = true
     private var demoEnabled = false
     private var pollIntervalMillis = 500L
@@ -198,9 +200,6 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         configureSessionControls()
         dashboardLayout = loadDashboardLayout()
         findViewById<Button>(R.id.homeButton).setOnClickListener { finish() }
-        findViewById<Button>(R.id.settingsButton).setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
         findViewById<Button>(R.id.reconnectButton).setOnClickListener(::openReconnect)
         findViewById<TextView>(R.id.dataModeBadge).setOnClickListener { toggleDemoData() }
         findViewById<Button>(R.id.dashboardTab).setOnClickListener { showDashboard() }
@@ -241,6 +240,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     override fun onResume() {
         super.onResume()
+        imperialUnits = ThemePreferences.imperialUnits(this)
         handler.post(demoTicker)
     }
 
@@ -563,16 +563,27 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         }
     }
 
+    private fun speedText(kmh: Double): String =
+        if (imperialUnits) "${(kmh * 0.621371).toInt()} mph" else "${kmh.toInt()} km/h"
+
+    private fun tempText(celsius: Double): String =
+        if (imperialUnits) "${(celsius * 9 / 5 + 32).toInt()} °F" else "${celsius.toInt()} °C"
+
     private fun renderSample(sample: TelemetrySample, appendToCharts: Boolean) {
         setText(R.id.rpmValue, sample.rpm.toInt().toString())
-        setText(R.id.speedValue, sample.speed.toInt().toString())
+        setText(
+            R.id.speedValue,
+            if (imperialUnits) (sample.speed * 0.621371).toInt().toString()
+            else sample.speed.toInt().toString()
+        )
+        setText(R.id.speedUnitLabel, if (imperialUnits) "mph" else "km/h")
         setText(R.id.rpmChartValue, "${sample.rpm.toInt()} rpm")
-        setText(R.id.speedChartValue, "${sample.speed.toInt()} km/h")
-        setText(R.id.tempChartValue, "${sample.coolant.toInt()} °C")
+        setText(R.id.speedChartValue, speedText(sample.speed))
+        setText(R.id.tempChartValue, tempText(sample.coolant))
         setText(R.id.voltageChartValue, "%.1f V".format(sample.voltage))
         setText(R.id.loadChartValue, "${sample.engineLoad.toInt()} %")
         setText(R.id.fuelTrimChartValue, "%+.1f %%".format(sample.fuelTrim))
-        setText(R.id.coolantValue, "Coolant\n${sample.coolant.toInt()} °C")
+        setText(R.id.coolantValue, "Coolant\n${tempText(sample.coolant)}")
         setText(R.id.voltageValue, "Voltage\n%.1f V".format(sample.voltage))
         setText(R.id.throttleValue, "Throttle\n${sample.throttle.toInt()} %")
         setText(R.id.mafValue, "Airflow\n%.1f g/s".format(sample.maf))
@@ -824,7 +835,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             findViewById<Button>(buttonId).apply {
                 val selected = playbackVisualization == mode
                 backgroundTintList = getColorStateList(if (selected) R.color.accent else R.color.surface)
-                setTextColor(getColor(if (selected) R.color.surface else R.color.ink))
+                setTextColor(getColor(if (selected) R.color.on_brand else R.color.ink))
             }
         }
     }

@@ -67,16 +67,6 @@ class SettingsActivity : InsetAwareActivity() {
     private var classicChoices = listOf(ClassicDeviceChoice("No paired Bluetooth adapter selected", ""))
     private var usbChoices = listOf(UsbDeviceChoice("No USB serial adapter selected", ""))
     private val baudRates = listOf(0, 9600, 38400, 115200, 500000)
-    private val nightModes = listOf(
-        ThemePreferences.MODE_SYSTEM,
-        ThemePreferences.MODE_LIGHT,
-        ThemePreferences.MODE_NIGHT
-    )
-    private val nightModeLabels = listOf(
-        "Follow phone setting",
-        "Graphite (standard)",
-        "Deep black (night)"
-    )
     private val atstOptions = listOf("64", "32", "96", "FF")
     private var loadingUi = false
     private var pendingExportContent = ""
@@ -172,9 +162,10 @@ class SettingsActivity : InsetAwareActivity() {
         loadAdvanced(config.advanced)
 
         findViewById<Switch>(R.id.verboseLoggingSwitch).isChecked = AppLogger.verboseEnabled
-        findViewById<Spinner>(R.id.nightModeSpinner).setSelection(
-            nightModes.indexOf(ThemePreferences.nightMode(this)).coerceAtLeast(0)
-        )
+        findViewById<Switch>(R.id.nightModeSwitch).isChecked =
+            ThemePreferences.nightModeEnabled(this)
+        findViewById<Switch>(R.id.imperialUnitsSwitch).isChecked =
+            ThemePreferences.imperialUnits(this)
         findViewById<TextView>(R.id.displayNameText).text = AccountPreferences.displayName(this)
         findViewById<TextView>(R.id.usernameText).text = "@${AccountPreferences.username(this)}"
         findViewById<Switch>(R.id.requirePinSwitch).isChecked = AccountPreferences.requirePinOnLaunch(this)
@@ -470,24 +461,18 @@ class SettingsActivity : InsetAwareActivity() {
     // ------------------------------------------------------------- display
 
     private fun wireDisplaySection() {
-        findViewById<Spinner>(R.id.nightModeSpinner).adapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_dropdown_item, nightModeLabels
-        )
-        findViewById<Spinner>(R.id.nightModeSpinner).onItemSelectedListener =
-            object : AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    if (loadingUi) return
-                    val mode = nightModes.getOrElse(position) { ThemePreferences.MODE_SYSTEM }
-                    if (mode != ThemePreferences.nightMode(this@SettingsActivity)) {
-                        AppLogger.info("settings", "Night mode set to $mode")
-                        // Persisting also re-applies the theme, which recreates
-                        // open screens in the new palette immediately.
-                        ThemePreferences.setNightMode(this@SettingsActivity, mode)
-                    }
-                }
-
-                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-            }
+        findViewById<Switch>(R.id.nightModeSwitch).setOnCheckedChangeListener { _, checked ->
+            if (loadingUi) return@setOnCheckedChangeListener
+            AppLogger.info("settings", "Night mode ${if (checked) "on" else "off"}")
+            // Persisting also re-applies the theme, which recreates open
+            // screens in the new palette immediately.
+            ThemePreferences.setNightModeEnabled(this, checked)
+        }
+        findViewById<Switch>(R.id.imperialUnitsSwitch).setOnCheckedChangeListener { _, checked ->
+            if (loadingUi) return@setOnCheckedChangeListener
+            AppLogger.info("settings", "Units set to ${if (checked) "imperial" else "metric"}")
+            ThemePreferences.setImperialUnits(this, checked)
+        }
     }
 
     // ------------------------------------------------------------- account
@@ -567,7 +552,9 @@ class SettingsActivity : InsetAwareActivity() {
         help(R.id.noDataHelp, "'NO DATA' responses threshold",
             "Each unanswered live-data request counts one strike; a real value resets the count. At the threshold the app assumes the bus went to sleep and disconnects cleanly. Default 40.")
         help(R.id.nightModeHelpText, "Night mode",
-            "The app always uses the dark CC Garage look. Night mode pushes every background from graphite to near-pure black — easier on the eyes in a dark garage and saves battery on OLED screens. Follow phone setting switches with Android's dark theme; the other two options force one look. The change applies immediately — no restart needed.")
+            "The app is always dark. Night mode ON pushes every background to near-pure black — easier on the eyes in a dark garage and saves battery on OLED screens. OFF uses the standard dark look. The change applies immediately — no restart needed.")
+        help(R.id.unitsHelpText, "Measurements",
+            "Metric shows km/h and °C; imperial shows mph and °F on the dashboard readouts. Recordings and exports always store metric values so saved data stays consistent, whatever is shown on screen.")
         help(R.id.clonesHelp, "Detect bad ELM327 clones",
             "Some cheap adapters reject the standard secure Bluetooth connection. With this on, the app retries using an insecure socket and then a legacy channel-1 socket. Default on.")
     }

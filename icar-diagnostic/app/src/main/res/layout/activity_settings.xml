@@ -176,7 +176,11 @@
             <LinearLayout android:id="@+id/displayContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="8dp" android:visibility="gone">
                 <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Night mode" />
                 <TextView android:id="@+id/nightModeHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Deepen the dark theme to near-pure black for night work. Saves instantly. Tap for details." />
-                <Spinner android:id="@+id/nightModeSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
+                <Switch android:id="@+id/nightModeSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Night mode (deeper blacks)" />
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Measurements" />
+                <TextView android:id="@+id/unitsHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Choose metric (km/h, °C) or imperial (mph, °F) for dashboard readouts. Tap for details." />
+                <Switch android:id="@+id/imperialUnitsSwitch" android:layout_width="match_parent" android:layout_height="56dp" android:text="Imperial units (mph, °F)" />
             </LinearLayout>
 
             <!-- ======================= ACCOUNT ======================= -->

@@ -71,10 +71,12 @@ cd icar-diagnostic
 
 ## UI conventions
 - shadcn/ui dark theme (github.com/shadcn-ui/ui, zinc scale) ported to native
-  tokens: near-black `#09090B` canvas, `#18181B` cards with hairline `#27272A`
-  borders, white primary buttons with dark text, muted `#A1A1AA` secondary
-  text; red = destructive only, amber warns, green confirms; 8–10dp radii,
-  flat (no elevation). `colors.xml` holds the palette; `values-night` deepens
+  tokens, with the owner's red `#DC2626` as primary/accent: near-black
+  `#09090B` canvas, `#18181B` cards with hairline `#27272A` borders, red
+  primary buttons with white text, muted `#A1A1AA` secondary text, red
+  edge-glow on pressed/selected panels; amber warns, green confirms; 8–10dp
+  radii, flat (no elevation). Custom-background buttons need
+  `backgroundTint @null` in their style or Material tints them colorPrimary. `colors.xml` holds the palette; `values-night` deepens
   surfaces further. The custom dials/graphs (rose loader, gauges, telemetry
   charts) keep their own colors — do not retheme them. Keep
   `assets/hero/hero.html` and `particles.html` colours in sync when retheming.

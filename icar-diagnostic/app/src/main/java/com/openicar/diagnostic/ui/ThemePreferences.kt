@@ -15,6 +15,25 @@ object ThemePreferences {
 
     private const val FILE = "display_settings"
     private const val KEY_NIGHT_MODE = "night_mode"
+    private const val KEY_IMPERIAL_UNITS = "imperial_units"
+
+    /** Simple on/off view of night mode for the Settings toggle. */
+    fun nightModeEnabled(context: Context): Boolean =
+        nightMode(context) == MODE_NIGHT
+
+    fun setNightModeEnabled(context: Context, enabled: Boolean) {
+        setNightMode(context, if (enabled) MODE_NIGHT else MODE_LIGHT)
+    }
+
+    /** Measurement units: false = metric (km/h, °C), true = imperial (mph, °F). */
+    fun imperialUnits(context: Context): Boolean =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .getBoolean(KEY_IMPERIAL_UNITS, false)
+
+    fun setImperialUnits(context: Context, imperial: Boolean) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_IMPERIAL_UNITS, imperial).apply()
+    }
 
     fun nightMode(context: Context): String =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
