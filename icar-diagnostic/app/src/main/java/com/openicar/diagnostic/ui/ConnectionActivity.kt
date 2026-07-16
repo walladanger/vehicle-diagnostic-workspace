@@ -1,8 +1,10 @@
 package com.openicar.diagnostic.ui
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -33,6 +35,12 @@ class ConnectionActivity : InsetAwareActivity() {
         setContentView(R.layout.activity_connection)
         particleOverlay = findViewById(R.id.particleOverlay)
         findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
+
+        // Same engine-bay hero the landing page shows, from the shared asset so
+        // the photo only ships once in the APK.
+        runCatching {
+            assets.open("hero/photos/cc-hero-enginebay.jpg").use(BitmapFactory::decodeStream)
+        }.getOrNull()?.let { findViewById<ImageView>(R.id.connectionHeroImage).setImageBitmap(it) }
 
         modeButtons.forEach { (id, mode) ->
             // Selection stays on this page, so the burst is fully visible with no delay.

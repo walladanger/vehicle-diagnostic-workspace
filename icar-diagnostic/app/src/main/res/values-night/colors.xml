@@ -1,55 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Night-mode palette. Backgrounds are shades of black and grey; the teal/blue
-     accents are brightened so they stay readable on dark surfaces. Every name
-     here must also exist in values/colors.xml — this file only overrides. -->
+<!-- Night variant of the CC Garage palette. The app is already dark graphite by
+     default; night mode deepens every surface toward black (the schema's
+     "deeper graphite" sidebar tones) for garage work in the dark. Only the
+     surfaces are overridden — accents, text, and status colors inherit from
+     values/colors.xml. -->
 <resources>
-    <color name="ink">#E5E9ED</color>
-    <color name="muted">#9BA6AF</color>
-    <color name="muted_dim">#75808A</color>
-    <color name="surface">#1E2226</color>
-    <color name="surface_variant">#24292E</color>
-    <color name="canvas">#121517</color>
-    <color name="line">#3A424A</color>
-    <color name="brand">#7C90C4</color>
-    <color name="brand_dark">#6478B0</color>
-    <color name="on_brand">#FFFFFF</color>
-    <color name="brand_container">#2A3550</color>
-    <color name="on_brand_container">#C9D6F5</color>
-    <color name="accent">#3BB8A9</color>
-    <color name="accent_container">#153833</color>
-    <color name="on_accent_container">#9ADFD6</color>
-    <color name="danger">#B08AA5</color>
-    <color name="danger_container">#3A2C36</color>
-    <color name="success">#3BB8A9</color>
-    <color name="info">#7C90C4</color>
-    <color name="chrome">#0E1319</color>
-    <color name="chrome_light">#1C2530</color>
-    <color name="chrome_text">#FFFFFF</color>
-    <color name="selected">#153833</color>
-    <color name="selected_lift">#1C2E2C</color>
-    <color name="selected_edge">#5FC9BD</color>
-    <color name="warning_surface">#453520</color>
+    <color name="canvas">#0D0F14</color>
+    <color name="surface">#14161C</color>
+    <color name="surface_variant">#1A1C22</color>
+    <color name="line">#1E2027</color>
+    <color name="chrome">#090B0F</color>
+    <color name="chrome_light">#1A1C22</color>
 
-    <!-- Telemetry palette, night variant of the light blue/teal dashboard. -->
-    <color name="dashboard_background">#121517</color>
-    <color name="dashboard_foreground">#E5E9ED</color>
-    <color name="dashboard_card">#1E2226</color>
-    <color name="dashboard_primary">#7C90C4</color>
-    <color name="dashboard_primary_foreground">#FFFFFF</color>
-    <color name="dashboard_secondary">#2A3442</color>
-    <color name="dashboard_secondary_foreground">#FFFFFF</color>
-    <color name="dashboard_muted">#9BA6AF</color>
-    <color name="dashboard_border">#3A424A</color>
-    <color name="dashboard_danger">#B08AA5</color>
-    <color name="dashboard_warning">#D1944A</color>
-    <color name="dashboard_success">#3BB8A9</color>
+    <color name="dashboard_background">#0D0F14</color>
+    <color name="dashboard_card">#14161C</color>
+    <color name="dashboard_secondary">#1A1C22</color>
+    <color name="dashboard_border">#1E2027</color>
 
-    <!-- Nightingale rose on dark: pending wedges become grey, the hub matches
-         the card surface so the rose appears to float on the panel. -->
-    <color name="rose_pending">#3A424A</color>
-    <color name="rose_active">#5FC9BD</color>
-    <color name="rose_complete">#3BB8A9</color>
-    <color name="rose_stage_start">#8B1E2D</color>
-    <color name="rose_stage_end">#3BB8A9</color>
-    <color name="rose_hub">#1E2226</color>
+    <color name="rose_pending">#1E2027</color>
+    <color name="rose_hub">#14161C</color>
 </resources>

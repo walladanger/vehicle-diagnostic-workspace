@@ -74,8 +74,8 @@ class SettingsActivity : InsetAwareActivity() {
     )
     private val nightModeLabels = listOf(
         "Follow phone setting",
-        "Always light",
-        "Always night (black and grey)"
+        "Graphite (standard)",
+        "Deep black (night)"
     )
     private val atstOptions = listOf("64", "32", "96", "FF")
     private var loadingUi = false
@@ -567,7 +567,7 @@ class SettingsActivity : InsetAwareActivity() {
         help(R.id.noDataHelp, "'NO DATA' responses threshold",
             "Each unanswered live-data request counts one strike; a real value resets the count. At the threshold the app assumes the bus went to sleep and disconnects cleanly. Default 40.")
         help(R.id.nightModeHelpText, "Night mode",
-            "Night mode repaints every screen in shades of black and grey, which is easier on the eyes in a dark garage and saves battery on OLED screens. Follow phone setting switches automatically with Android's dark theme; Always light and Always night force one look. The change applies immediately — no restart needed.")
+            "The app always uses the dark CC Garage look. Night mode pushes every background from graphite to near-pure black — easier on the eyes in a dark garage and saves battery on OLED screens. Follow phone setting switches with Android's dark theme; the other two options force one look. The change applies immediately — no restart needed.")
         help(R.id.clonesHelp, "Detect bad ELM327 clones",
             "Some cheap adapters reject the standard secure Bluetooth connection. With this on, the app retries using an insecure socket and then a legacy channel-1 socket. Default on.")
     }

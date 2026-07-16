@@ -35,7 +35,7 @@ class VehicleHeroView @JvmOverloads constructor(
     }
     private val glassPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC1D2A3A.toInt() }
     private val tirePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF12181F.toInt() }
-    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.selected_lift) }
+    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.gunmetal_fg) }
     private val hubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.accent) }
     private val trimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.selected_edge) }
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x22000000 }

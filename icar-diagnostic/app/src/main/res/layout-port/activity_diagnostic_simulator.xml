@@ -6,7 +6,7 @@
         <Button android:id="@+id/backButton" style="@style/ChromeButton" android:minWidth="72dp" android:text="‹ Back" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Procedure simulator" android:textColor="@color/chrome_text" android:textSize="17sp" android:textStyle="bold" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="No vehicle commands" android:textColor="#F1C27D" android:textSize="11sp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="No vehicle commands" android:textColor="@color/amber" android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@color/accent" />

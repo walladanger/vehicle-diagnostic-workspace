@@ -31,6 +31,17 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
+                <!-- Engine-bay hero photo shared with the landing page
+                     (assets/hero/photos, loaded in ConnectionActivity). -->
+                <ImageView
+                    android:id="@+id/connectionHeroImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="170dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="@drawable/panel_background"
+                    android:contentDescription="Project car engine bay"
+                    android:scaleType="centerCrop" />
+
                 <TextView
                     style="@style/Text.Section"
                     android:layout_width="wrap_content"

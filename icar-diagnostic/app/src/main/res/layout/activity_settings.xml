@@ -169,13 +169,13 @@
             <LinearLayout android:id="@+id/displayHeader" style="@style/SettingsHubRow" android:orientation="horizontal" android:gravity="center_vertical">
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                     <TextView style="@style/Text.BodyStrong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Display" />
-                    <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Night mode with dark grey and black backgrounds" android:textSize="13sp" />
+                    <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Night mode: deepen the dark theme to near-pure black" android:textSize="13sp" />
                 </LinearLayout>
                 <TextView android:id="@+id/displayChevron" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="▸" android:textColor="@color/brand" android:textSize="20sp" />
             </LinearLayout>
             <LinearLayout android:id="@+id/displayContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="8dp" android:visibility="gone">
                 <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Night mode" />
-                <TextView android:id="@+id/nightModeHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Switch the app to shades of black and grey. Saves instantly. Tap for details." />
+                <TextView android:id="@+id/nightModeHelpText" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Deepen the dark theme to near-pure black for night work. Saves instantly. Tap for details." />
                 <Spinner android:id="@+id/nightModeSpinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" />
             </LinearLayout>
 

@@ -204,12 +204,14 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     }
 
     private fun configureCharts() {
+        // Brand red is the accent, so each chart gets its own hue from the
+        // CC Garage palette to stay tellable-apart at a glance.
         chart(R.id.rpmChart).configure(0f, 7_000f, getColor(R.color.brand))
-        chart(R.id.speedChart).configure(0f, 180f, getColor(R.color.accent))
-        chart(R.id.tempChart).configure(40f, 120f, getColor(R.color.danger))
-        chart(R.id.voltageChart).configure(10f, 16f, getColor(R.color.brand))
-        chart(R.id.loadChart).configure(0f, 100f, getColor(R.color.accent))
-        chart(R.id.fuelTrimChart).configure(-25f, 25f, getColor(R.color.brand))
+        chart(R.id.speedChart).configure(0f, 180f, getColor(R.color.gunmetal_fg))
+        chart(R.id.tempChart).configure(40f, 120f, getColor(R.color.amber))
+        chart(R.id.voltageChart).configure(10f, 16f, getColor(R.color.success))
+        chart(R.id.loadChart).configure(0f, 100f, getColor(R.color.metallic))
+        chart(R.id.fuelTrimChart).configure(-25f, 25f, getColor(R.color.amber))
     }
 
     private fun configureSessionControls() {

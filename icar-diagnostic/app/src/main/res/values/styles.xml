@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- DayNight base: the @color references below resolve against
-         values-night/colors.xml when night mode is active. The light/dark
-         status-bar icon flags are the only items that need a separate
-         values-night/styles.xml override. -->
+         values-night/colors.xml when night mode is active. The CC Garage
+         palette is dark in both modes, so the bars always use light icons. -->
     <style name="Base.Theme.ICarDiagnostic" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/brand</item>
         <item name="colorOnPrimary">@color/on_brand</item>
@@ -21,8 +20,8 @@
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:navigationBarColor">@color/surface</item>
         <item name="android:statusBarColor">@color/canvas</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowBackground">@color/canvas</item>
     </style>
 

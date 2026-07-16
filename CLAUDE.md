@@ -70,7 +70,11 @@ cd icar-diagnostic
   tests compile.
 
 ## UI conventions
-- Light blue/teal theme (`colors.xml`); the owner dislikes dark red/orange.
+- CC Garage theme (owner-supplied, see `CC_GARAGE_COLOR_SCHEMA.md`): dark
+  graphite/gunmetal base, red accents (CTAs/active nav only — never dominant),
+  amber warnings, green success. `colors.xml` holds the palette; the app is
+  dark in both modes, `values-night` deepens surfaces to near-black. Keep
+  `assets/hero/hero.html` and `particles.html` colours in sync when retheming.
 - Section headers use `Text.Section`; help popups are clickable body-text
   TextViews opening AlertDialogs; new settings get a one-line subtitle plus
   a verbose ⓘ dialog.

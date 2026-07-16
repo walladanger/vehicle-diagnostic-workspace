@@ -1,53 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- CC Garage palette (see CC_GARAGE_COLOR_SCHEMA.md): dark graphite/gunmetal
+     base, red as accent only, amber for warnings, green for success. The app is
+     dark in both day and night modes; values-night deepens the blacks further. -->
 <resources>
-    <color name="ink">#182331</color>
-    <color name="muted">#66737F</color>
-    <color name="muted_dim">#8C98A3</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="surface_variant">#F6F9FA</color>
-    <color name="canvas">#EEF6F8</color>
-    <color name="line">#CAD4DA</color>
-    <color name="brand">#52679F</color>
-    <color name="brand_dark">#405684</color>
+    <color name="ink">#E8EAEE</color>
+    <color name="muted">#83878F</color>
+    <color name="muted_dim">#6B6F77</color>
+    <color name="surface">#181A20</color>
+    <color name="surface_variant">#1E2027</color>
+    <color name="canvas">#11131A</color>
+    <color name="line">#272A33</color>
+    <color name="brand">#DC2626</color>
+    <color name="brand_dark">#B91C1C</color>
     <color name="on_brand">#FFFFFF</color>
-    <color name="brand_container">#DDE5F6</color>
-    <color name="on_brand_container">#263A67</color>
-    <color name="accent">#118B7D</color>
-    <color name="accent_container">#D8F1EE</color>
-    <color name="on_accent_container">#07574E</color>
-    <color name="danger">#7B5C73</color>
-    <color name="danger_container">#EFE3EC</color>
-    <color name="success">#118B7D</color>
-    <color name="info">#52679F</color>
-    <color name="chrome">#182634</color>
-    <color name="chrome_light">#253447</color>
-    <color name="chrome_text">#FFFFFF</color>
-    <color name="selected">#D8F1EE</color>
-    <color name="selected_lift">#F9FFFF</color>
-    <color name="selected_edge">#5FC9BD</color>
-    <color name="warning_surface">#FFE6C6</color>
+    <color name="brand_container">#33181B</color>
+    <color name="on_brand_container">#F0C1BF</color>
+    <color name="accent">#DC2626</color>
+    <color name="accent_container">#2A1517</color>
+    <color name="on_accent_container">#E8B9B7</color>
+    <color name="danger">#EF4444</color>
+    <color name="danger_container">#391418</color>
+    <color name="success">#22C55E</color>
+    <color name="info">#83878F</color>
+    <color name="chrome">#0D0F14</color>
+    <color name="chrome_light">#22252D</color>
+    <color name="chrome_text">#E8EAEE</color>
+    <color name="selected">#2A1517</color>
+    <color name="selected_lift">#351A1D</color>
+    <color name="selected_edge">#DC2626</color>
+    <color name="warning_surface">#492B04</color>
 
-    <!-- Telemetry palette restored from the light blue/teal dashboard reference. -->
-    <color name="dashboard_background">#EEF6F8</color>
-    <color name="dashboard_foreground">#182331</color>
-    <color name="dashboard_card">#FFFFFF</color>
-    <color name="dashboard_primary">#52679F</color>
+    <!-- Automotive accents from the schema. -->
+    <color name="gunmetal">#2F333E</color>
+    <color name="gunmetal_fg">#BBBDC4</color>
+    <color name="metallic">#535861</color>
+    <color name="amber">#F59E0B</color>
+    <color name="amber_fg">#492B04</color>
+    <color name="success_fg">#E6FAEE</color>
+
+    <!-- Telemetry dashboard palette. -->
+    <color name="dashboard_background">#11131A</color>
+    <color name="dashboard_foreground">#E8EAEE</color>
+    <color name="dashboard_card">#181A20</color>
+    <color name="dashboard_primary">#DC2626</color>
     <color name="dashboard_primary_foreground">#FFFFFF</color>
-    <color name="dashboard_secondary">#253447</color>
-    <color name="dashboard_secondary_foreground">#FFFFFF</color>
-    <color name="dashboard_muted">#66737F</color>
-    <color name="dashboard_border">#CAD4DA</color>
-    <color name="dashboard_danger">#7B5C73</color>
-    <color name="dashboard_warning">#D1944A</color>
-    <color name="dashboard_success">#118B7D</color>
+    <color name="dashboard_secondary">#22252D</color>
+    <color name="dashboard_secondary_foreground">#E8EAEE</color>
+    <color name="dashboard_muted">#83878F</color>
+    <color name="dashboard_border">#272A33</color>
+    <color name="dashboard_danger">#EF4444</color>
+    <color name="dashboard_warning">#F59E0B</color>
+    <color name="dashboard_success">#22C55E</color>
 
-    <!-- Nightingale rose progress indicator. Swap these four values to retheme the
+    <!-- Nightingale rose progress indicator. Swap these values to retheme the
          loading rose globally; NightingaleProgressView also exposes setRoseColors()
          for per-screen overrides. -->
-    <color name="rose_pending">#CAD4DA</color>
-    <color name="rose_active">#5FC9BD</color>
-    <color name="rose_complete">#118B7D</color>
-    <color name="rose_stage_start">#8B1E2D</color>
-    <color name="rose_stage_end">#118B7D</color>
-    <color name="rose_hub">#FFFFFF</color>
+    <color name="rose_pending">#272A33</color>
+    <color name="rose_active">#DC2626</color>
+    <color name="rose_complete">#22C55E</color>
+    <color name="rose_stage_start">#DC2626</color>
+    <color name="rose_stage_end">#22C55E</color>
+    <color name="rose_hub">#181A20</color>
 </resources>
