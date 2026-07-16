@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.openicar.diagnostic.AppLogger
 import com.openicar.diagnostic.R
+import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.obd.ObdConnectionMode
 import com.openicar.diagnostic.obd.ObdConnectionPreferences
 
@@ -83,6 +84,36 @@ class ConnectionActivity : InsetAwareActivity() {
         super.onResume()
         // Reflect changes made elsewhere (e.g. the Adapter settings page).
         highlightConnectionMode(ObdConnectionPreferences.load(this).mode)
+        updateVinPanel()
+    }
+
+    /**
+     * Show the car's VIN: live from the current connection when available,
+     * otherwise the last scanned VIN saved in the garage (VINs auto-save on
+     * every successful identification).
+     */
+    private fun updateVinPanel() {
+        val vinText = findViewById<TextView>(R.id.vinValueText)
+        val statusText = findViewById<TextView>(R.id.vinStatusText)
+        val liveVin = ObdConnectionManager.vehicleInfo?.vin?.takeIf { it.isNotBlank() }
+            ?: ObdConnectionManager.vehicleIdentity?.vin?.takeIf { it.isNotBlank() }
+        val saved = GarageRepository(this).activeVehicle().takeIf { it.identityLocked }
+        when {
+            liveVin != null -> {
+                vinText.text = liveVin
+                statusText.text = "Read from the car on the current connection."
+            }
+            saved != null -> {
+                vinText.text = saved.vin
+                statusText.text =
+                    "From the last scan (${saved.displayName}). Connect to read it again."
+            }
+            else -> {
+                vinText.text = "Not scanned yet"
+                statusText.text =
+                    "Connect with the ignition on and the VIN is read automatically."
+            }
+        }
     }
 
     private fun highlightConnectionMode(active: ObdConnectionMode) {

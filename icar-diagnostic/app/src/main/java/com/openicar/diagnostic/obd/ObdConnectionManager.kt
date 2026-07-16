@@ -64,6 +64,23 @@ enum class LiveMetric(
     OIL_TEMP("Engine Oil Temperature", "C", 50.0, 160.0, 140.0, 155.0)
 }
 
+/**
+ * The honest answer to "are we REALLY connected?". A socket can be open while
+ * the car says nothing (ignition off, bus asleep), so LIVE is only reported
+ * when an actual PID value arrived within the last few seconds — everything
+ * else is exactly what it claims to be.
+ */
+enum class ObdDataFlow {
+    /** No adapter session at all. */
+    OFFLINE,
+    /** The link dropped and is being rebuilt in the background. */
+    RECONNECTING,
+    /** Adapter linked, but the vehicle has not answered recently. */
+    SILENT,
+    /** Real vehicle data arrived within the freshness window. */
+    LIVE
+}
+
 object ObdConnectionManager {
     private val lock = ReentrantLock(true)
     private var session: ObdSession? = null
@@ -81,6 +98,23 @@ object ObdConnectionManager {
         private set
 
     val isConnected: Boolean get() = session != null
+
+    /** Wall-clock time of the last REAL vehicle value (any decoded PID). 0 = never. */
+    @Volatile var lastLiveDataAt: Long = 0L
+        private set
+
+    /** Milliseconds since the last real vehicle value, or null if none arrived yet. */
+    val millisSinceLiveData: Long?
+        get() = lastLiveDataAt.takeIf { it > 0L }?.let { System.currentTimeMillis() - it }
+
+    /** See [ObdDataFlow] — only LIVE means verified, recent vehicle data. */
+    val dataFlow: ObdDataFlow
+        get() = when {
+            reconnecting -> ObdDataFlow.RECONNECTING
+            session == null -> ObdDataFlow.OFFLINE
+            (millisSinceLiveData ?: Long.MAX_VALUE) <= LIVE_DATA_FRESH_MS -> ObdDataFlow.LIVE
+            else -> ObdDataFlow.SILENT
+        }
 
     /** Store the full vehicle-info read taken right after connecting. */
     fun recordVehicleInfo(info: VehicleInfo) = lock.withLock { vehicleInfo = info }
@@ -133,6 +167,7 @@ object ObdConnectionManager {
         }
         pidFailures.clear()
         pidSkipUntil.clear()
+        lastLiveDataAt = 0L
     }
 
     fun poll(previous: LiveObdData = LiveObdData()): LiveObdData = lock.withLock {
@@ -149,6 +184,9 @@ object ObdConnectionManager {
                 measurement != null -> {
                     pidFailures.remove(pid)
                     pidSkipUntil.remove(pid)
+                    // The ONLY place "we're really getting data" is declared: a PID that
+                    // decoded to a value. dataFlow == LIVE hangs off this timestamp.
+                    lastLiveDataAt = System.currentTimeMillis()
                     next = next.withValue(metric, measurement.value)
                 }
                 failure != null -> {
@@ -254,6 +292,7 @@ object ObdConnectionManager {
         vehicleInfo = null
         pidFailures.clear()
         pidSkipUntil.clear()
+        lastLiveDataAt = 0L
     }
 
     fun executeRaw(command: String, timeoutMillis: Long = 5_000): ElmResponse = lock.withLock {
@@ -317,6 +356,7 @@ object ObdConnectionManager {
         vehicleInfo = null
         pidFailures.clear()
         pidSkipUntil.clear()
+        lastLiveDataAt = 0L
     }
 
     fun clearDropReason() = lock.withLock { dropReason = null }
@@ -368,6 +408,10 @@ object ObdConnectionManager {
         0x5C to LiveMetric.OIL_TEMP
     )
 
+    // How recent a decoded PID must be for dataFlow to report LIVE. Slightly more
+    // than the slowest poll interval (1 s) plus one failed round so a single
+    // hiccup doesn't flicker the indicator.
+    private const val LIVE_DATA_FRESH_MS = 5_000L
     private const val LIVE_PID_TIMEOUT_MS = 1_200L
     private const val PID_FAILURES_BEFORE_SKIP = 2
     // Unsupported PIDs (car doesn't have that sensor) shouldn't be retried often - a long

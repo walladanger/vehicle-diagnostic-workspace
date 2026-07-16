@@ -35,6 +35,7 @@ import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.LiveObdData
 import com.openicar.diagnostic.obd.ObdConnectionManager
+import com.openicar.diagnostic.obd.ObdDataFlow
 import com.openicar.diagnostic.obd.VinDecoder
 import com.openicar.diagnostic.telemetry.TelemetryAnalyzer
 import com.openicar.diagnostic.telemetry.TelemetrySample
@@ -116,6 +117,9 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private val demoTicker = object : Runnable {
         override fun run() {
             if (liveSectionVisible && !playbackPlaying && streamEnabled) updateTelemetry()
+            // The truth indicator re-evaluates every tick so "Live data" can only
+            // show while decoded PIDs keep arriving.
+            refreshDataFlowIndicator()
             handler.postDelayed(this, pollIntervalMillis)
         }
     }
@@ -429,35 +433,51 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         findViewById<TextView>(R.id.dataModeBadge).visibility =
             if (connected) View.GONE else View.VISIBLE
         findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.GONE
-        findViewById<TextView>(R.id.replitConnectionBadge).apply {
-            text = if (connected) {
-                "●  ${ObdConnectionManager.adapterName ?: "Connected"}"
-            } else if (demoEnabled) {
-                "●  Demo Data"
-            } else {
-                "●  Zeroed"
-            }
-            setTextColor(
-                getColor(
-                    if (connected) R.color.dashboard_success
-                    else R.color.dashboard_secondary_foreground
-                )
-            )
-        }
+        refreshDataFlowIndicator()
         ObdConnectionManager.vehicleIdentity?.let {
             setText(R.id.replitVehicleTitle, it.manufacturer)
             setText(R.id.replitVehicleSubtitle, "VIN ${it.vin}")
         }
+        findViewById<TextView>(R.id.dataModeBadge).text = if (demoEnabled) "STOP DEMO" else "DEMO DATA"
+        updateProjectVehiclePanel()
+        updateStreamButton()
+    }
+
+    /**
+     * The foolproof indicator: green "Live data" ONLY while decoded PID values are
+     * actually arriving (ObdDataFlow.LIVE). An open socket with a silent car shows
+     * amber "no data from car" instead of pretending everything is fine.
+     */
+    private fun refreshDataFlowIndicator() {
+        val flow = ObdConnectionManager.dataFlow
+        findViewById<TextView>(R.id.replitConnectionBadge).apply {
+            text = when {
+                flow == ObdDataFlow.LIVE ->
+                    "●  Live data · ${ObdConnectionManager.adapterName ?: "adapter"}"
+                flow == ObdDataFlow.SILENT -> "●  Linked · no data from car"
+                flow == ObdDataFlow.RECONNECTING -> "●  Reconnecting…"
+                demoEnabled -> "●  Demo Data"
+                else -> "●  Zeroed"
+            }
+            setTextColor(
+                getColor(
+                    when (flow) {
+                        ObdDataFlow.LIVE -> R.color.dashboard_success
+                        ObdDataFlow.SILENT, ObdDataFlow.RECONNECTING -> R.color.dashboard_warning
+                        ObdDataFlow.OFFLINE -> R.color.dashboard_secondary_foreground
+                    }
+                )
+            )
+        }
         val drop = ObdConnectionManager.lastDropReason
         findViewById<TextView>(R.id.connectionText).text = when {
-            connected -> "Connected · Live adapter"
+            flow == ObdDataFlow.LIVE -> "Connected · Live data flowing"
+            flow == ObdDataFlow.SILENT -> "Connected · No data — is the ignition on?"
+            flow == ObdDataFlow.RECONNECTING -> "Reconnecting to adapter…"
             drop != null -> "Adapter dropped · Tap Connect to retry"
             demoEnabled -> "Offline · Demo data"
             else -> "Offline · Dials zeroed"
         }
-        findViewById<TextView>(R.id.dataModeBadge).text = if (demoEnabled) "STOP DEMO" else "DEMO DATA"
-        updateProjectVehiclePanel()
-        updateStreamButton()
     }
 
     private fun showInlineConnecting() {
