@@ -119,6 +119,42 @@ object ObdConnectionManager {
     /** Store the full vehicle-info read taken right after connecting. */
     fun recordVehicleInfo(info: VehicleInfo) = lock.withLock { vehicleInfo = info }
 
+    /**
+     * Re-read whatever vehicle identification is still missing on the live session:
+     * the VIN (Mode 09 / UDS fallback) and the full vehicle-info block (odometer,
+     * fuel type, ECU, calibration, CVN). Cars that were slow to wake at connect
+     * time often answer these on a later attempt. Returns true if anything new
+     * was learned.
+     */
+    fun refreshVehicleIdentity(): Boolean = lock.withLock {
+        val active = session ?: return false
+        var learned = false
+        if (vehicleIdentity == null) {
+            runCatching { active.identifyVehicle() }.getOrNull()?.let {
+                vehicleIdentity = it
+                learned = true
+            }
+        }
+        val currentInfo = vehicleInfo
+        if (currentInfo == null || currentInfo.vin.isNullOrBlank()) {
+            runCatching { active.readVehicleInfo(vehicleIdentity?.vin) }.getOrNull()
+                ?.takeUnless { it.isEmpty() }
+                ?.let { fresh ->
+                    // Keep any fields the earlier read already had.
+                    vehicleInfo = VehicleInfo(
+                        vin = fresh.vin ?: currentInfo?.vin,
+                        odometerKm = fresh.odometerKm ?: currentInfo?.odometerKm,
+                        fuelType = fresh.fuelType ?: currentInfo?.fuelType,
+                        ecuName = fresh.ecuName ?: currentInfo?.ecuName,
+                        calibrationId = fresh.calibrationId ?: currentInfo?.calibrationId,
+                        cvn = fresh.cvn ?: currentInfo?.cvn
+                    )
+                    learned = true
+                }
+        }
+        learned
+    }
+
     data class ConnectionResult(
         val endpoint: String,
         val adapterIdentity: String,

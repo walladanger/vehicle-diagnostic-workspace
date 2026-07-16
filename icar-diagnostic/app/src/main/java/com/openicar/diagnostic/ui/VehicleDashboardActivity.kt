@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -21,6 +22,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.RadioButton
@@ -120,8 +122,48 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             // The truth indicator re-evaluates every tick so "Live data" can only
             // show while decoded PIDs keep arriving.
             refreshDataFlowIndicator()
+            maybeRefreshVehicleIdentity()
             handler.postDelayed(this, pollIntervalMillis)
         }
+    }
+
+    private var vehicleRefreshInFlight = false
+    private var lastVehicleRefreshAt = 0L
+
+    /**
+     * While connected, keep pulling the car's identification until we have it all:
+     * VIN plus the info block (odometer, fuel, ECU, calibration, CVN). Cars that
+     * were slow to wake at connect time usually answer a later read; results are
+     * persisted so the panel stays filled in offline.
+     */
+    private fun maybeRefreshVehicleIdentity() {
+        if (!ObdConnectionManager.isConnected || vehicleRefreshInFlight) return
+        val missing = ObdConnectionManager.vehicleIdentity == null ||
+            ObdConnectionManager.vehicleInfo?.vin.isNullOrBlank()
+        if (!missing) return
+        val now = System.currentTimeMillis()
+        if (now - lastVehicleRefreshAt < VEHICLE_REFRESH_INTERVAL_MS) return
+        lastVehicleRefreshAt = now
+        vehicleRefreshInFlight = true
+        Thread {
+            val learned = runCatching { ObdConnectionManager.refreshVehicleIdentity() }
+                .getOrDefault(false)
+            runOnUiThread {
+                vehicleRefreshInFlight = false
+                if (destroyed || isFinishing || !learned) return@runOnUiThread
+                ObdConnectionManager.vehicleIdentity?.let {
+                    GarageRepository(this).autoSaveFromIdentity(it)
+                }
+                val info = ObdConnectionManager.vehicleInfo
+                val vin = info?.vin ?: ObdConnectionManager.vehicleIdentity?.vin
+                if (info != null && !vin.isNullOrBlank()) {
+                    getSharedPreferences(ConnectionController.VEHICLE_INFO_PREFS, MODE_PRIVATE)
+                        .edit().putString(vin, info.encode()).apply()
+                }
+                AppLogger.info("connection", "Vehicle identification refreshed vin=$vin")
+                updateConnectionHeader()
+            }
+        }.start()
     }
 
     private val playbackTicker = object : Runnable {
@@ -142,6 +184,13 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_vehicle_dashboard)
+        // Engine-bay hero, same shared asset as the home and Connection pages.
+        findViewById<ImageView>(R.id.projectVehicleHero).apply {
+            clipToOutline = true
+            runCatching {
+                assets.open("hero/photos/cc-hero-enginebay.jpg").use(BitmapFactory::decodeStream)
+            }.getOrNull()?.let(::setImageBitmap)
+        }
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
         connectionController = ConnectionController(this, connectionListener)
         connectionController.register()
@@ -158,6 +207,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.reportsTab).setOnClickListener { showReports() }
         findViewById<Button>(R.id.garageTab).setOnClickListener { showGarage() }
         findViewById<Button>(R.id.saveVehicleButton).setOnClickListener { saveGarage() }
+        findViewById<Button>(R.id.loadVehicleButton).setOnClickListener { showLoadVehicleDialog() }
         findViewById<Button>(R.id.customDashboardButton).setOnClickListener {
             startActivity(Intent(this, CustomDashboardActivity::class.java))
         }
@@ -1323,12 +1373,52 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     }
 
     private fun saveGarage() {
+        val name = findViewById<EditText>(R.id.vehicleNameInput).text.toString().trim()
+        val notes = findViewById<EditText>(R.id.vehicleNotesInput).text.toString().trim()
         getSharedPreferences("garage", MODE_PRIVATE).edit()
-            .putString("name", findViewById<EditText>(R.id.vehicleNameInput).text.toString())
-            .putString("notes", findViewById<EditText>(R.id.vehicleNotesInput).text.toString())
+            .putString("name", name)
+            .putString("notes", notes)
             .apply()
+        // Also store per-VIN in the app's garage memory so Load can bring this
+        // car back later — no files involved.
+        val repository = GarageRepository(this)
+        val current = repository.activeVehicle()
+        repository.save(current.copy(name = name.ifBlank { current.name }, notes = notes))
         updateProjectVehiclePanel()
-        toast("Vehicle saved.")
+        toast("Vehicle saved to the garage.")
+    }
+
+    /** Load a car the app has saved in memory — a simple picker, not a file browser. */
+    private fun showLoadVehicleDialog() {
+        val repository = GarageRepository(this)
+        val vehicles = repository.list()
+        if (vehicles.isEmpty()) {
+            toast("No vehicles saved yet. Connect to a car or tap Save vehicle first.")
+            return
+        }
+        val labels = vehicles.map { vehicle ->
+            buildString {
+                append(vehicle.displayName)
+                if (vehicle.vin != GarageRepository.UNKNOWN_VIN) {
+                    append("\nVIN ").append(vehicle.vin)
+                }
+            }
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Load a saved vehicle")
+            .setItems(labels) { _, index ->
+                val vehicle = vehicles[index]
+                repository.select(vehicle.vin)
+                getSharedPreferences("garage", MODE_PRIVATE).edit()
+                    .putString("name", vehicle.name)
+                    .putString("notes", vehicle.notes)
+                    .apply()
+                loadGarage()
+                AppLogger.info("garage", "Vehicle loaded from garage vin=${vehicle.vin}")
+                toast("Loaded ${vehicle.displayName}.")
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun loadGarage() {
@@ -1347,13 +1437,20 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         val savedName = preferences.getString("name", "").orEmpty().trim()
         val savedNotes = preferences.getString("notes", "").orEmpty().trim()
         val identity = ObdConnectionManager.vehicleIdentity
+        val info = ObdConnectionManager.vehicleInfo
         val connected = ObdConnectionManager.isConnected
+        // The VIN is the headline: live scan first, then the last scan saved in
+        // the garage so the panel stays filled in when offline.
+        val savedVehicle = GarageRepository(this).activeVehicle().takeIf { it.identityLocked }
         val vin = identity?.vin?.takeIf { it.isNotBlank() }
+            ?: info?.vin?.takeIf { it.isNotBlank() }
+            ?: savedVehicle?.vin
         val decoded = vin?.let { VinDecoder.decode(it) }
         val vehicleName = when {
             savedName.isNotBlank() -> savedName
             decoded != null -> decoded.displayLine()
             identity != null -> identity.manufacturer
+            savedVehicle != null -> savedVehicle.displayName
             else -> "Project vehicle"
         }
         val reconnecting = ObdConnectionManager.reconnecting
@@ -1364,9 +1461,15 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             connecting -> connectingStatus.ifBlank { "Connecting…" }
             else -> "Offline · Demo data"
         }
-        // Read vehicle info: live from the manager when connected, else the last saved read
-        // for this VIN. Drop the VIN line since the panel already shows the VIN above.
-        val infoLines = (ObdConnectionManager.vehicleInfo?.displayLines()
+        findViewById<TextView>(R.id.projectVehicleVin).text = when {
+            vin != null -> "VIN $vin"
+            connected -> "VIN — reading from car…"
+            else -> "VIN not read yet"
+        }
+        // Everything the car told us: live info from the manager when connected,
+        // else the last saved read for this VIN. Drop the VIN line since it is
+        // already the headline above.
+        val infoLines = (info?.displayLines()
             ?: vin?.let {
                 getSharedPreferences(ConnectionController.VEHICLE_INFO_PREFS, MODE_PRIVATE)
                     .getString(it, null)?.split("\n")
@@ -1374,16 +1477,19 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             ?: emptyList()).filterNot { it.startsWith("VIN") || it.isBlank() }
         val details = buildList {
             if (busy && connectingDetail.isNotBlank()) add(connectingDetail)
-            vin?.let { add("VIN $it") }
+            identity?.modelHint?.takeIf { it.isNotBlank() }?.let { add(it) }
+            decoded?.modelYear?.let { add("Model year: $it") }
             decoded?.region?.let { add("Assembled in $it") }
             addAll(infoLines)
+            if (connected) {
+                ObdConnectionManager.endpoint?.let { add("Adapter: ${ObdConnectionManager.adapterName ?: "ELM327"} · $it") }
+            }
             if (savedNotes.isNotBlank()) add(savedNotes)
             if (isEmpty()) add("Open Garage to add the car name, notes, and vehicle details.")
         }.joinToString("\n")
         setText(R.id.projectVehicleName, vehicleName)
         setText(R.id.projectVehicleStatus, status)
         setText(R.id.projectVehicleDetails, details)
-        findViewById<VehicleHeroView>(R.id.projectVehicleHero)?.setVehicle(vin)
         findViewById<ProgressBar>(R.id.projectConnectingBar)?.visibility =
             if (busy) View.VISIBLE else View.GONE
     }
@@ -1424,6 +1530,8 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         const val EXTRA_START_DEMO = "startDemo"
         const val EXTRA_NEW_PROJECT = "newProject"
         private const val SAMPLE_INTERVAL_MS = 650L
+        // Minimum gap between VIN/vehicle-info retry reads while connected.
+        private const val VEHICLE_REFRESH_INTERVAL_MS = 30_000L
         private const val MAX_RECORDING_MILLIS = 30 * 60 * 1_000L
         private const val RECENT_SAMPLE_LIMIT = 600
         private const val REQUEST_IMPORT = 901
