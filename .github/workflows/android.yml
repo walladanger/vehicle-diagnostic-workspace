@@ -35,26 +35,35 @@ jobs:
         working-directory: icar-diagnostic
         run: ./gradlew assembleDebug --console=plain
 
+      # The one-tap APK lives on the Releases page (published below); this
+      # zip-wrapped artifact is a secondary copy. continue-on-error keeps a full
+      # Actions storage quota from failing the whole build and, crucially, from
+      # skipping the release-publish step. Short retention limits quota use.
       - name: Upload APK artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: OpenVehicleDiagnostic-debug
           path: /tmp/open-vehicle-diagnostic-build/app/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 5
 
       - name: Upload test reports on failure
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
           path: /tmp/open-vehicle-diagnostic-build/app/reports/
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 5
 
       # Publish the APK as a plain file on the Releases page so it can be
       # downloaded and installed on a phone in one tap - no zip extraction.
       # A single rolling "latest-build" release is recreated on every push.
+      # continue-on-error on the uploads keeps the job "successful" through a
+      # quota failure, so this delivery step still runs — but a real build/test
+      # failure still (correctly) skips it.
       - name: Publish APK to latest-build release
         if: github.ref == 'refs/heads/main'
         env:
