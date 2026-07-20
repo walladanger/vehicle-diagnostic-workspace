@@ -105,6 +105,10 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             connecting = false
             connectingStatus = ""
             connectingDetail = ""
+            // A known VIN pulls its garage car up (ConnectionController loads
+            // name/notes) — refresh the fields and panel to show it.
+            loadGarage()
+            refreshGarageHistory()
             updateConnectionHeader()
         }
 
@@ -155,8 +159,20 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             runOnUiThread {
                 vehicleRefreshInFlight = false
                 if (destroyed || isFinishing || !learned) return@runOnUiThread
-                ObdConnectionManager.vehicleIdentity?.let {
-                    GarageRepository(this).autoSaveFromIdentity(it)
+                ObdConnectionManager.vehicleIdentity?.let { identity ->
+                    val repository = GarageRepository(this)
+                    val known = repository.list().any { it.vin == identity.vin }
+                    val saved = repository.autoSaveFromIdentity(identity)
+                    VehicleHistoryLog.append(this, identity.vin, "VIN identified while connected")
+                    if (known) {
+                        getSharedPreferences("garage", MODE_PRIVATE).edit()
+                            .putString("name", saved.name)
+                            .putString("notes", saved.notes)
+                            .apply()
+                        loadGarage()
+                        toast("Known vehicle: ${saved.displayName} — garage and history loaded.")
+                    }
+                    refreshGarageHistory()
                 }
                 val info = ObdConnectionManager.vehicleInfo
                 val vin = info?.vin ?: ObdConnectionManager.vehicleIdentity?.vin
@@ -1137,6 +1153,10 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                 savedFiles
             }.onSuccess { fileNames ->
                 AppLogger.info("telemetry", "Telemetry auto-saved files=${fileNames.joinToString()} samples=${session.samples.size}")
+                VehicleHistoryLog.append(
+                    this, currentHistoryVin(),
+                    "Recording saved (${session.samples.size} samples): ${fileNames.joinToString()}"
+                )
                 runOnUiThread {
                     val label = if (fileNames.size == 1) fileNames.first() else "${fileNames.size} files"
                     val folderName = DocumentFile.fromTreeUri(this, folderUri)?.name ?: "the chosen folder"
@@ -1254,6 +1274,11 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                 findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility = View.GONE
                 val content: CharSequence = result.fold(
                     onSuccess = { codes ->
+                        VehicleHistoryLog.append(
+                            this, currentHistoryVin(),
+                            if (codes.isEmpty()) "Code scan: no trouble codes"
+                            else "Code scan: ${codes.size} trouble code(s) — ${codes.joinToString { it.code }}"
+                        )
                         if (codes.isEmpty()) {
                             "No stored or pending OBD-II trouble codes were returned.\n\nRead-only scan complete."
                         } else {
@@ -1344,6 +1369,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                 target.text = result.fold(
                     onSuccess = {
                         AppLogger.info("dtc", "Clear trouble codes command sent")
+                        VehicleHistoryLog.append(this, currentHistoryVin(), "Trouble codes cleared")
                         "Clear command sent successfully.\n\nRun Scan OBD codes again to verify which codes return."
                     },
                     onFailure = { error ->
@@ -1369,6 +1395,20 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         selectTab(R.id.garageTab)
         showSection("Vehicle garage", "Keep a local name and notes for your vehicle.")
         findViewById<View>(R.id.garageContent).visibility = View.VISIBLE
+        refreshGarageHistory()
+    }
+
+    /** The VIN whose history is being written/shown: live scan first, else the
+     *  active garage car. */
+    private fun currentHistoryVin(): String? =
+        ObdConnectionManager.vehicleIdentity?.vin?.takeIf { it.isNotBlank() }
+            ?: ObdConnectionManager.vehicleInfo?.vin?.takeIf { it.isNotBlank() }
+            ?: GarageRepository(this).activeVehicle().takeIf { it.identityLocked }?.vin
+
+    private fun refreshGarageHistory() {
+        val vin = currentHistoryVin()
+        findViewById<TextView>(R.id.vehicleHistoryText).text =
+            VehicleHistoryLog.displayText(this, vin)
     }
 
     private fun showSection(title: String, detail: String) {

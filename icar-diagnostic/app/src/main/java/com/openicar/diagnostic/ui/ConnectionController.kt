@@ -17,6 +17,7 @@ import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.hoho.android.usbserial.driver.UsbSerialProber
 import com.openicar.diagnostic.AppLogger
@@ -364,7 +365,27 @@ class ConnectionController(
             listener.onBusy(false)
             maybeNotify("Adapter connected", "${result.adapterIdentity} at ${result.endpoint}")
             if (result.identity != null) {
-                GarageRepository(activity).autoSaveFromIdentity(result.identity)
+                val vin = result.identity.vin
+                val repository = GarageRepository(activity)
+                // Known VIN? Pull that car up from the garage automatically:
+                // its saved name/notes become the active vehicle everywhere.
+                val known = repository.list().any { it.vin == vin }
+                val saved = repository.autoSaveFromIdentity(result.identity)
+                VehicleHistoryLog.append(activity, vin, "Connected via ${result.adapterIdentity}")
+                if (known) {
+                    activity.getSharedPreferences("garage", Context.MODE_PRIVATE).edit()
+                        .putString("name", saved.name)
+                        .putString("notes", saved.notes)
+                        .apply()
+                    AppLogger.info("connection", "Known VIN — garage vehicle loaded vin=$vin")
+                    Toast.makeText(
+                        activity,
+                        "Known vehicle: ${saved.displayName} — garage and history loaded.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    VehicleHistoryLog.append(activity, vin, "First scan — saved to the garage")
+                }
                 AppLogger.info("connection", "Vehicle identified manufacturer=${result.identity.manufacturer}")
             } else {
                 AppLogger.info("connection", "Adapter connected without vehicle identity endpoint=${result.endpoint}")
