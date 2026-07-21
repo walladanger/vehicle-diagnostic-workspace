@@ -58,6 +58,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private val recordingSamples = mutableListOf<TelemetrySample>()
     private var sampleIndex = 0
     private var liveSectionVisible = true
+    private var specialSectionVisible = false
     private var recording = false
     private var recordingStartedAt = 0L
     private var activeSession: TelemetrySession? = null
@@ -126,7 +127,8 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     private val demoTicker = object : Runnable {
         override fun run() {
-            if (liveSectionVisible && !playbackPlaying && streamEnabled) updateTelemetry()
+            // Poll while the live dashboard OR the Special-tab gauge is on screen.
+            if ((liveSectionVisible || specialSectionVisible) && !playbackPlaying && streamEnabled) updateTelemetry()
             // The truth indicator re-evaluates every tick so "Live data" can only
             // show while decoded PIDs keep arriving.
             refreshDataFlowIndicator()
@@ -237,6 +239,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.dashboardTab).setOnClickListener { showDashboard() }
         findViewById<Button>(R.id.reportsTab).setOnClickListener { showReports() }
         findViewById<Button>(R.id.garageTab).setOnClickListener { showGarage() }
+        findViewById<Button>(R.id.specialTab).setOnClickListener { showSpecial() }
         findViewById<Button>(R.id.saveVehicleButton).setOnClickListener { saveGarage() }
         findViewById<Button>(R.id.loadVehicleButton).setOnClickListener { showLoadVehicleDialog() }
         findViewById<Button>(R.id.customDashboardButton).setOnClickListener {
@@ -398,6 +401,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         ))
         findViewById<ReplitGaugeDashboardView>(R.id.replitGaugeDashboard)
             .setData(liveObdData, false)
+        feedSpecialGauge(liveObdData)
         recentSamples.addLast(sample)
         while (recentSamples.size > RECENT_SAMPLE_LIMIT) recentSamples.removeFirst()
         if (recording) recordingSamples += sample
@@ -463,6 +467,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                 stopRecordingIfLimitReached(elapsed)
                 findViewById<ReplitGaugeDashboardView>(R.id.replitGaugeDashboard)
                     .setData(next, true)
+                feedSpecialGauge(next)
                 sampleIndex += 1
             }
         }.start()
@@ -1401,6 +1406,15 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         refreshGarageHistory()
     }
 
+    private fun showSpecial() {
+        selectTab(R.id.specialTab)
+        showSection("Special", "Specialty HTML/JS gauges fed by live data.")
+        findViewById<View>(R.id.specialContent).visibility = View.VISIBLE
+        // Feed a value immediately so the dial isn't blank until the next tick.
+        specialSectionVisible = true
+        feedSpecialGauge(liveObdData)
+    }
+
     /** The VIN whose history is being written/shown: live scan first, else the
      *  active garage car. */
     private fun currentHistoryVin(): String? =
@@ -1416,6 +1430,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     private fun showSection(title: String, detail: String) {
         liveSectionVisible = false
+        specialSectionVisible = false
         setText(R.id.contentTitle, title)
         setText(R.id.contentDetail, detail)
         findViewById<View>(R.id.liveContent).visibility = View.GONE
@@ -1423,11 +1438,24 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         findViewById<View>(R.id.textContent).visibility = View.GONE
         findViewById<View>(R.id.clearCodesButton).visibility = View.GONE
         findViewById<View>(R.id.garageContent).visibility = View.GONE
+        findViewById<View>(R.id.specialContent).visibility = View.GONE
         findViewById<View>(R.id.dashboardScroll).scrollTo(0, 0)
     }
 
+    /** Push live/demo values into the Special-tab dial: outer MAF, middle RPM, inner MPH. */
+    private fun feedSpecialGauge(data: LiveObdData) {
+        if (!specialSectionVisible) return
+        findViewById<ApexGaugeView>(R.id.specialGauge).update(
+            listOf(
+                data.airflowRate / 50.0 * 100.0,   // outer: MAF g/s (max 50)
+                data.rpm / 7000.0 * 100.0,         // middle: engine RPM (max 7000)
+                data.speed / 250.0 * 100.0          // inner: speed km/h→% (max 250 km/h ≈ 155 mph)
+            )
+        )
+    }
+
     private fun selectTab(selectedId: Int) {
-        listOf(R.id.dashboardTab, R.id.reportsTab, R.id.garageTab).forEach { id ->
+        listOf(R.id.dashboardTab, R.id.reportsTab, R.id.garageTab, R.id.specialTab).forEach { id ->
             findViewById<Button>(id).apply {
                 val selected = id == selectedId
                 setTextColor(getColor(if (selected) R.color.accent else R.color.muted))

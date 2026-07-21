@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/canvas"
@@ -27,6 +28,7 @@
             <Button android:id="@+id/dashboardTab" android:layout_width="124dp" android:layout_height="match_parent" android:backgroundTint="@color/selected" android:text="Live data" android:textAllCaps="false" android:textColor="@color/accent" android:textStyle="bold" />
             <Button android:id="@+id/reportsTab" android:layout_width="126dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Reports" android:textAllCaps="false" android:textColor="@color/muted" />
             <Button android:id="@+id/garageTab" android:layout_width="108dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Garage" android:textAllCaps="false" android:textColor="@color/muted" />
+            <Button android:id="@+id/specialTab" android:layout_width="108dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Special" android:textAllCaps="false" android:textColor="@color/muted" />
         </LinearLayout>
     </HorizontalScrollView>
 
@@ -393,6 +395,19 @@
                 <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="History" />
                 <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Everything the app has done with this car: connections, scans, code reads, saved recordings." android:textSize="12sp" />
                 <TextView android:id="@+id/vehicleHistoryText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/panel_background" android:fontFamily="monospace" android:lineSpacingExtra="4dp" android:text="No history recorded yet." android:textColor="@color/ink" android:textIsSelectable="true" android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/specialContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Special gauges" />
+                <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Live triple dial — outer MAF g/s, middle engine RPM, inner MPH. Animates with demo data when no adapter is connected." android:textSize="12sp" />
+                <!-- White rounded card so the HTML dial appears exactly as designed. -->
+                <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/special_gauge_card" android:padding="8dp">
+                    <com.openicar.diagnostic.ui.ApexGaugeView
+                        android:id="@+id/specialGauge"
+                        android:layout_width="match_parent"
+                        android:layout_height="360dp"
+                        app:pageAsset="gauges/special.html" />
+                </FrameLayout>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

@@ -7,6 +7,7 @@ import android.util.AttributeSet
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.openicar.diagnostic.R
 
 /**
  * A visible, themed ApexCharts radialBar gauge rendered in a WebView. The page
@@ -29,6 +30,13 @@ class ApexGaugeView @JvmOverloads constructor(
     private var pending: List<Double>? = null
 
     init {
+        // Which bundled page to render, e.g. "gauges/gauge.html" (default) or
+        // "gauges/special.html". Set via the app:pageAsset XML attribute.
+        val pageAsset = context.obtainStyledAttributes(attrs, R.styleable.ApexGaugeView).run {
+            val value = getString(R.styleable.ApexGaugeView_pageAsset)
+            recycle()
+            value?.takeIf { it.isNotBlank() } ?: "gauges/gauge.html"
+        }
         settings.javaScriptEnabled = true
         setBackgroundColor(Color.TRANSPARENT)
         isVerticalScrollBarEnabled = false
@@ -49,7 +57,7 @@ class ApexGaugeView @JvmOverloads constructor(
             }
         }
         if (!isInEditMode) {
-            loadUrl("file:///android_asset/gauges/gauge.html")
+            loadUrl("file:///android_asset/$pageAsset")
         }
     }
 

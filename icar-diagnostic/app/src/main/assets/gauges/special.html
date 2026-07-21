@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <!--
+    "Special" dashboard dial — a triple-ring ApexCharts radialBar, reproduced from
+    the owner's supplied image "as is": white card, light-grey tracks, rounded ring
+    caps with a soft shadow, bottom legend. Bundled apexcharts.min.js (MIT) so it
+    works offline; the WebView (ApexGaugeView) blocks all navigation.
+
+    Ring order (ApexCharts draws series[0] as the OUTERMOST ring), confirmed with
+    the owner:
+      series[0] = MAF G/S       (amber)  — OUTER
+      series[1] = Engine RPM    (green)  — MIDDLE
+      series[2] = Actual MPH    (blue)   — INNER
+    Kotlin pushes percent (0..100) values each tick via update([maf, rpm, mph]).
+  -->
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #FFFFFF;
+      color: #374151;
+      font-family: Inter, -apple-system, Roboto, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+    #special-chart {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .apexcharts-legend-text { color: #374151 !important; font-size: 16px !important; }
+  </style>
+</head>
+<body>
+  <div id="special-chart"></div>
+
+  <script src="apexcharts.min.js"></script>
+  <script>
+    var chart = null;
+
+    function chartOptions() {
+      return {
+        series: [0, 0, 0],
+        // MAF (outer), Engine RPM (middle), Actual MPH (inner)
+        colors: ["#F5A623", "#2BD48F", "#3B9EF5"],
+        labels: ["MAF G/S", "Engine RPM", "Actual MPH"],
+        chart: {
+          type: "radialBar",
+          height: "100%",
+          width: "100%",
+          animations: { enabled: true, easing: "easeinout", speed: 400 },
+          dropShadow: {
+            enabled: true,
+            top: 2, left: 0, blur: 4, opacity: 0.20
+          }
+        },
+        plotOptions: {
+          radialBar: {
+            hollow: { margin: 6, size: "40%" },
+            track: {
+              background: "#ECECEC",
+              strokeWidth: "100%",
+              margin: 6
+            },
+            dataLabels: {
+              // Match the image: rings only, no numbers in the centre.
+              name: { show: false },
+              value: { show: false },
+              total: { show: false }
+            }
+          }
+        },
+        stroke: { lineCap: "round" },
+        legend: {
+          show: true,
+          position: "bottom",
+          horizontalAlign: "center",
+          fontFamily: "Inter, sans-serif",
+          fontSize: "16px",
+          markers: { width: 16, height: 16, radius: 12 },
+          itemMargin: { horizontal: 10, vertical: 4 },
+          labels: { colors: "#374151" }
+        }
+      };
+    }
+
+    function render() {
+      var el = document.querySelector("#special-chart");
+      if (el && typeof ApexCharts !== 'undefined') {
+        chart = new ApexCharts(el, chartOptions());
+        chart.render();
+      }
+    }
+
+    // Kotlin → JS: set ring values (percent 0..100), order [MAF, RPM, MPH].
+    function update(values) {
+      if (!chart || !Array.isArray(values)) return;
+      chart.updateSeries(values, true);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", render);
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>
