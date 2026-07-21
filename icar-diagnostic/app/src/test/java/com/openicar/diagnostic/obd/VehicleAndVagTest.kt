@@ -59,9 +59,17 @@ class VehicleAndVagTest {
     @Test
     fun vagReferenceIncludesCoreModules() {
         val names = EcuReferenceTables.vag.map(EcuTarget::name)
-        assertTrue("Engine" in names)
-        assertTrue("ABS / Brakes" in names)
+        assertTrue("Engine control module 1" in names)
+        assertTrue("ABS / brakes" in names)
         assertTrue("Gateway" in names)
+        // The full ODIS-derived map should list far more than the original 8 modules,
+        // with the engine first (readVin targets vag.first()) and unique request IDs.
+        assertTrue(EcuReferenceTables.vag.size > 80)
+        assertEquals(0x7E0, EcuReferenceTables.vag.first().requestId)
+        assertEquals(
+            EcuReferenceTables.vag.size,
+            EcuReferenceTables.vag.map(EcuTarget::requestId).distinct().size
+        )
     }
 
     @Test
