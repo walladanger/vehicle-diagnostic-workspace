@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <!--
+    Themed ApexCharts radialBar gauge host. Bundled apexcharts.min.js (MIT) so it
+    works fully offline; the WebView (ApexGaugeView) blocks all navigation. The app
+    drives it one-way from Kotlin: update([..]) sets the series, configure([..])
+    relabels — mirroring how ParticleOverlayView calls burst().
+
+    The CSS variables below map the app's shadcn dark theme (colors.xml) onto the
+    names the gauge config reads, so a pasted ApexCharts snippet themes itself.
+  -->
+  <style>
+    :root {
+      --color-fg-brand: #DC2626;               /* brand/accent (red)      */
+      --color-warning: #F59E0B;                /* amber                   */
+      --color-success: #22C55E;                /* green (rose_complete)   */
+      --color-neutral-secondary-medium: #27272A; /* track / hairline      */
+      --color-bg: #09090B;                     /* canvas                  */
+      --color-card: #18181B;                   /* surface                 */
+      --color-fg: #FAFAFA;                     /* ink                     */
+      --color-muted: #A1A1AA;                  /* muted                   */
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;                 /* let the native card show through */
+      color: var(--color-fg);
+      font-family: Inter, -apple-system, Roboto, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+    #radial-chart {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    /* ApexCharts text (legend/labels) → theme foreground */
+    .apexcharts-legend-text { color: var(--color-fg) !important; }
+    .apexcharts-tooltip {
+      background: var(--color-card) !important;
+      color: var(--color-fg) !important;
+      border: 1px solid var(--color-neutral-secondary-medium) !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="radial-chart"></div>
+
+  <script src="apexcharts.min.js"></script>
+  <script>
+    // Read a CSS variable as a hex string, with a fallback.
+    function cssVar(name, fallback) {
+      var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallback;
+    }
+
+    var brandColor = cssVar('--color-fg-brand', '#DC2626');
+    var warningColor = cssVar('--color-warning', '#F59E0B');
+    var successColor = cssVar('--color-success', '#22C55E');
+    var trackColor = cssVar('--color-neutral-secondary-medium', '#27272A');
+    var mutedColor = cssVar('--color-muted', '#A1A1AA');
+
+    // Default labels; Kotlin can override at runtime via configure([...]).
+    var labels = ["Load", "Throttle", "Coolant"];
+
+    function chartOptions() {
+      return {
+        series: [0, 0, 0],
+        colors: [brandColor, warningColor, successColor],
+        chart: {
+          height: "100%",
+          width: "100%",
+          type: "radialBar",
+          foreColor: mutedColor,
+          animations: { enabled: true, easing: "easeinout", speed: 400 },
+          sparkline: { enabled: false }
+        },
+        plotOptions: {
+          radialBar: {
+            track: { background: trackColor },
+            hollow: { margin: 0, size: "32%" },
+            dataLabels: {
+              name: { fontSize: "14px", color: mutedColor },
+              value: {
+                fontSize: "18px",
+                color: cssVar('--color-fg', '#FAFAFA'),
+                formatter: function (val) { return Math.round(val) + '%'; }
+              },
+              total: {
+                show: false
+              }
+            }
+          }
+        },
+        grid: { show: false, padding: { top: -10, bottom: -10 } },
+        labels: labels,
+        legend: {
+          show: true,
+          position: "bottom",
+          fontFamily: "Inter, sans-serif",
+          labels: { colors: cssVar('--color-fg', '#FAFAFA') }
+        },
+        tooltip: {
+          enabled: true,
+          y: { formatter: function (val) { return Math.round(val) + '%'; } }
+        }
+      };
+    }
+
+    var chart = null;
+
+    function render() {
+      var el = document.querySelector("#radial-chart");
+      if (el && typeof ApexCharts !== 'undefined') {
+        chart = new ApexCharts(el, chartOptions());
+        chart.render();
+      }
+    }
+
+    // ---- Kotlin → JS bridge (called via evaluateJavascript) ----
+
+    // Set the gauge values (percent 0..100). Accepts a JS array, e.g. update([90,85,70]).
+    function update(values) {
+      if (!chart || !Array.isArray(values)) return;
+      chart.updateSeries(values, true);
+    }
+
+    // Relabel the rings, e.g. configure(["RPM","Throttle","Coolant"]).
+    function configure(newLabels) {
+      if (!chart || !Array.isArray(newLabels)) return;
+      labels = newLabels;
+      chart.updateOptions({ labels: newLabels });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", render);
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>

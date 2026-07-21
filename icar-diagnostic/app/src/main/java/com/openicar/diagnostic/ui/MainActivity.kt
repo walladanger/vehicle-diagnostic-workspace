@@ -57,6 +57,9 @@ class MainActivity : InsetAwareActivity() {
         particleOverlay.wireClick(findViewById(R.id.toolsCard)) {
             startActivity(Intent(this, DiagnosticToolsActivity::class.java))
         }
+        particleOverlay.wireClick(findViewById(R.id.webGaugesCard)) {
+            startActivity(Intent(this, WebGaugeActivity::class.java))
+        }
         particleOverlay.wireClick(findViewById(R.id.settingsCard)) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
