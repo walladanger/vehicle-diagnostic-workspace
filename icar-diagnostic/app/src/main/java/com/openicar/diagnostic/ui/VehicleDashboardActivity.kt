@@ -40,7 +40,7 @@ import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.LiveObdData
 import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.obd.ObdDataFlow
-import com.openicar.diagnostic.obd.VinDecoder
+import com.openicar.diagnostic.obd.VinLookup
 import com.openicar.diagnostic.telemetry.TelemetryAnalyzer
 import com.openicar.diagnostic.telemetry.TelemetrySample
 import com.openicar.diagnostic.telemetry.TelemetrySession
@@ -137,6 +137,9 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     private var vehicleRefreshInFlight = false
     private var lastVehicleRefreshAt = 0L
+    // VINs we've already kicked an online vPIC enrichment for this session, so the
+    // panel refresh doesn't fire a network lookup on every redraw.
+    private val enrichedVins = mutableSetOf<String>()
 
     /**
      * While connected, keep pulling the car's identification until we have it all:
@@ -1527,7 +1530,11 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         val vin = identity?.vin?.takeIf { it.isNotBlank() }
             ?: info?.vin?.takeIf { it.isNotBlank() }
             ?: savedVehicle?.vin
-        val decoded = vin?.let { VinDecoder.decode(it) }
+        // Instant, offline: cached online decode if we have one, else WMI+year.
+        val decoded = vin?.let { VinLookup.cached(this, it) }
+        // First time we see a VIN this session, look it up online (per-VIN, ~1KB) to
+        // fill in model/body/engine/plant, then redraw. Cached afterwards, incl. offline.
+        vin?.let { maybeEnrichVin(it) }
         val vehicleName = when {
             savedName.isNotBlank() -> savedName
             decoded != null -> decoded.displayLine()
@@ -1561,7 +1568,13 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             if (busy && connectingDetail.isNotBlank()) add(connectingDetail)
             identity?.modelHint?.takeIf { it.isNotBlank() }?.let { add(it) }
             decoded?.modelYear?.let { add("Model year: $it") }
-            decoded?.region?.let { add("Assembled in $it") }
+            if (decoded?.detailed == true) {
+                // Full vPIC decode: show the real specs, and prefer the plant line
+                // over the coarse WMI region.
+                addAll(decoded.detailLines())
+            } else {
+                decoded?.region?.let { add("Assembled in $it") }
+            }
             addAll(infoLines)
             if (connected) {
                 ObdConnectionManager.endpoint?.let { add("Adapter: ${ObdConnectionManager.adapterName ?: "ELM327"} · $it") }
@@ -1574,6 +1587,23 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         setText(R.id.projectVehicleDetails, details)
         findViewById<ProgressBar>(R.id.projectConnectingBar)?.visibility =
             if (busy) View.VISIBLE else View.GONE
+    }
+
+    /**
+     * Kick a one-shot online vPIC decode for [vin] (once per VIN per session), off the
+     * main thread. When it comes back with richer data, redraw the panel. Silent on
+     * failure — the offline decode already shown stays put.
+     */
+    private fun maybeEnrichVin(vin: String) {
+        val clean = vin.filter { it.isLetterOrDigit() }.uppercase()
+        if (clean.length != 17 || !enrichedVins.add(clean)) return
+        Thread {
+            VinLookup.enrich(this, clean) { enriched ->
+                if (!destroyed && enriched.detailed) {
+                    runOnUiThread { if (!destroyed) updateProjectVehiclePanel() }
+                }
+            }
+        }.start()
     }
 
     private fun clearCharts() {

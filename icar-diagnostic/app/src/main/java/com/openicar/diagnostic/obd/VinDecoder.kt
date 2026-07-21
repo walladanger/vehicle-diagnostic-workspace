@@ -16,12 +16,42 @@ data class DecodedVehicle(
     val manufacturer: String,
     val modelYear: Int?,
     val region: String?,
-    val imageKey: String
+    val imageKey: String,
+    // Rich fields filled in only when the VIN was decoded online via NHTSA vPIC
+    // (see VpicClient); null on the offline WMI+year fallback. [detailed] says which.
+    val model: String? = null,
+    val bodyClass: String? = null,
+    val driveType: String? = null,
+    val fuelType: String? = null,
+    val engineCylinders: Int? = null,
+    val displacementL: Double? = null,
+    val plantCountry: String? = null,
+    val plantCity: String? = null,
+    val detailed: Boolean = false
 ) {
-    /** Short one-line label for the banner, e.g. "Volkswagen · 2014". */
+    /** Short one-line label for the banner, e.g. "Volkswagen Passat · 2014". */
     fun displayLine(): String = buildString {
         append(manufacturer)
+        model?.takeIf { it.isNotBlank() }?.let { append(' ').append(it) }
         modelYear?.let { append(" · ").append(it) }
+    }
+
+    /** Spec lines for the vehicle panel — only the fields vPIC actually returned. */
+    fun detailLines(): List<String> = buildList {
+        val engine = buildString {
+            displacementL?.let { append("%.1fL".format(it)) }
+            engineCylinders?.let {
+                if (isNotEmpty()) append(' ')
+                append("$it-cyl")
+            }
+        }
+        if (engine.isNotBlank()) add("Engine: $engine")
+        fuelType?.takeIf { it.isNotBlank() }?.let { add("Fuel: $it") }
+        driveType?.takeIf { it.isNotBlank() }?.let { add("Drive: $it") }
+        bodyClass?.takeIf { it.isNotBlank() }?.let { add("Body: $it") }
+        val plant = listOfNotNull(plantCity, plantCountry)
+            .filter { it.isNotBlank() }.joinToString(", ")
+        if (plant.isNotBlank()) add("Built in $plant")
     }
 }
 

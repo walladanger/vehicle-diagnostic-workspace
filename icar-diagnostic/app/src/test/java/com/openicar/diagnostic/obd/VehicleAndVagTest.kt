@@ -26,6 +26,46 @@ class VehicleAndVagTest {
         assertNull(VehicleIdentityDecoder.fromVin("WVW123"))
     }
 
+    // --- vPIC per-VIN online decode (parser only; no network in tests) ---
+
+    @Test
+    fun vpicParseEnrichesBaseDecode() {
+        val base = VinDecoder.decode("1FTFW1ET4EFC10001")!!
+        assertTrue(!base.detailed)
+        val json = """
+            {"Results":[{"Make":"FORD","Model":"F-150","ModelYear":"2014",
+            "BodyClass":"Pickup","DriveType":"4WD/4-Wheel Drive/4x4",
+            "FuelTypePrimary":"Gasoline","EngineCylinders":"6","DisplacementL":"3.5",
+            "PlantCountry":"UNITED STATES (USA)","PlantCity":"DEARBORN",
+            "ErrorCode":"1"}]}
+        """.trimIndent()
+        val v = VpicClient.parse(base, json)
+        assertTrue(v.detailed)
+        assertEquals("Ford", v.manufacturer)
+        assertEquals("F-150", v.model)
+        assertEquals(2014, v.modelYear)
+        assertEquals(6, v.engineCylinders)
+        assertEquals(3.5, v.displacementL!!, 0.001)
+        assertEquals("Ford F-150 · 2014", v.displayLine())
+        assertTrue(v.detailLines().any { it.startsWith("Engine: 3.5L 6-cyl") })
+        assertTrue(v.detailLines().any { it.contains("Dearborn") })
+    }
+
+    @Test
+    fun vpicParseIgnoresPlaceholdersAndKeepsBaseOnEmpty() {
+        val base = VinDecoder.decode("1FTFW1ET4EFC10001")!!
+        // "Not Applicable" / blank values must not override the offline base decode.
+        val v = VpicClient.parse(
+            base,
+            """{"Results":[{"Make":"","Model":"","BodyClass":"Not Applicable","EngineCylinders":"0"}]}"""
+        )
+        assertEquals(base.manufacturer, v.manufacturer)
+        assertNull(v.model)
+        assertNull(v.bodyClass)
+        assertNull(v.engineCylinders)
+        assertTrue(!v.detailed)
+    }
+
     @Test
     fun decodesMode09Vin() {
         val response = ElmResponse.parse(
