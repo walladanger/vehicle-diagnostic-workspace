@@ -119,6 +119,45 @@ class PidAndDtcTest {
         assertTrue(listOf(0x05, 0x0C, 0x0D, 0x10, 0x11, 0x14, 0x42).all(ObdPids.definitions::containsKey))
     }
 
+    // --- I/M readiness monitors (Mode 01 PID 01) ---
+
+    @Test
+    fun decodesReadinessSparkIgnition() {
+        // 41 01 83 07 FF 00: MIL on, 3 DTCs, spark ignition, all 3 continuous +
+        // all 8 non-continuous supported (C=FF), everything complete (D=00).
+        val report = ObdReadiness.decode(ElmResponse.parse("0101", "41 01 83 07 FF 00\r>"))!!
+        assertTrue(report.milOn)
+        assertEquals(3, report.dtcCount)
+        assertTrue(!report.compressionIgnition)
+        assertEquals(0, report.incompleteCount)
+        assertTrue(report.allComplete)
+        val catalyst = report.monitors.first { it.name == "Catalyst" }
+        assertTrue(catalyst.supported && catalyst.complete)
+    }
+
+    @Test
+    fun decodesReadinessIncompleteMonitors() {
+        // B=07 (3 continuous supported, all complete), C=01 (only Catalyst supported),
+        // D=01 (Catalyst not ready). Verdict path: exactly one incomplete monitor.
+        val report = ObdReadiness.decode(ElmResponse.parse("0101", "41 01 00 07 01 01\r>"))!!
+        assertTrue(!report.milOn)
+        assertEquals(0, report.dtcCount)
+        assertEquals(1, report.incompleteCount)
+        assertTrue(!report.allComplete)
+        val catalyst = report.monitors.first { it.name == "Catalyst" }
+        assertTrue(catalyst.supported && !catalyst.complete)
+    }
+
+    @Test
+    fun decodesReadinessDieselMonitorNames() {
+        // B bit3 set -> compression ignition; the non-continuous set uses diesel names.
+        val report = ObdReadiness.decode(ElmResponse.parse("0101", "41 01 00 0F 80 00\r>"))!!
+        assertTrue(report.compressionIgnition)
+        val egr = report.monitors.first { it.name == "EGR / VVT system" }
+        assertTrue(egr.supported)
+        assertTrue(report.monitors.any { it.name == "PM filter" })
+    }
+
     private fun assertMeasurement(hex: String, expected: Double, unit: String) {
         val measurement = ObdPids.decode(ElmResponse.parse("01", hex)).single()
         assertEquals(expected, measurement.value, 0.0001)

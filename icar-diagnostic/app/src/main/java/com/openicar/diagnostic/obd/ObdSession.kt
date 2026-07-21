@@ -53,6 +53,12 @@ class ObdSession(
         return ObdDtcDecoder.decode(queue.execute("03"), DtcStatus.STORED)
     }
 
+    /** Emissions readiness monitors (Mode 01 PID 01) — the "will it pass a smog test?" snapshot. */
+    fun readReadiness(): ReadinessReport? {
+        ensureInitialized()
+        return ObdReadiness.decode(queue.execute("${config.ecu.obdMode01Prefix}01", 5_000))
+    }
+
     fun readPendingDtcs(): List<DiagnosticTroubleCode> {
         ensureInitialized()
         return ObdDtcDecoder.decode(queue.execute("07"), DtcStatus.PENDING)

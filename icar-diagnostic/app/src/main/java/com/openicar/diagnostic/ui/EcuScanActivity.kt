@@ -27,6 +27,7 @@ import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.EcuTarget
 import com.openicar.diagnostic.obd.FreezeFrame
 import com.openicar.diagnostic.obd.ObdConnectionManager
+import com.openicar.diagnostic.obd.ReadinessReport
 import com.openicar.diagnostic.obd.VinDecoder
 
 /**
@@ -43,6 +44,7 @@ class EcuScanActivity : InsetAwareActivity() {
     private lateinit var statusView: TextView
     private lateinit var scanButton: Button
     private lateinit var clearButton: Button
+    private lateinit var readinessButton: Button
     private var vehicleDesc = "car"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,6 +101,15 @@ class EcuScanActivity : InsetAwareActivity() {
             setOnClickListener { confirmClear() }
         }
         root.addView(clearButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)).apply {
+            topMargin = dp(8)
+        })
+
+        readinessButton = Button(this).apply {
+            text = "Check readiness (emissions)"
+            isAllCaps = false
+            setOnClickListener { checkReadiness() }
+        }
+        root.addView(readinessButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)).apply {
             topMargin = dp(8)
         })
 
@@ -350,6 +361,82 @@ class EcuScanActivity : InsetAwareActivity() {
                 }
             }
         }.start()
+    }
+
+    private fun checkReadiness() {
+        if (!ObdConnectionManager.isConnected) {
+            toast("Connect to the adapter before checking readiness.")
+            return
+        }
+        readinessButton.isEnabled = false
+        statusView.visibility = View.VISIBLE
+        statusView.text = "Reading emissions readiness…"
+        AppLogger.info("scan", "Readiness monitors requested")
+        Thread {
+            val report = runCatching { ObdConnectionManager.readReadiness() }
+            runOnUiThread {
+                readinessButton.isEnabled = true
+                statusView.visibility = View.GONE
+                report.onSuccess { showReadinessDialog(it) }.onFailure {
+                    AppLogger.error("scan", "Readiness read failed", it)
+                    toast("Couldn't read readiness: ${it.message ?: "no response"}")
+                }
+            }
+        }.start()
+    }
+
+    /**
+     * Plain-language "will it pass a smog / MOT emissions test?" view of Mode 01 PID 01.
+     * A car is generally ready when every supported monitor has finished self-testing
+     * (most areas allow one or two incomplete monitors, but zero is the safe target).
+     */
+    private fun showReadinessDialog(report: ReadinessReport?) {
+        if (report == null) {
+            AlertDialog.Builder(this)
+                .setTitle("Emissions readiness")
+                .setMessage("This car didn't return readiness data (Mode 01 PID 01). Some older or non-OBD-II vehicles don't support it.")
+                .setPositiveButton("Close", null)
+                .show()
+            return
+        }
+        AppLogger.info(
+            "scan",
+            "Readiness mil=${report.milOn} dtc=${report.dtcCount} " +
+                "incomplete=${report.incompleteCount} " +
+                report.supportedMonitors.joinToString { "${it.name}=${if (it.complete) "ok" else "not ready"}" }
+        )
+        val body = SpannableStringBuilder()
+        val verdict = when {
+            report.milOn -> "❌ Check-engine light is ON — it will not pass until that's fixed."
+            report.allComplete -> "✅ All monitors complete — ready for an emissions test."
+            report.incompleteCount == 1  -> "⚠ 1 monitor not ready — most regions allow one; likely OK, but drive a bit more to be safe."
+            else -> "⚠ ${report.incompleteCount} monitors not ready — drive a few normal cycles, then re-check before testing."
+        }
+        appendBold(body, verdict)
+        body.append("\n\n")
+        body.append("Confirmed emissions codes: ${report.dtcCount}\n")
+        body.append("Engine type: ${if (report.compressionIgnition) "Compression (diesel)" else "Spark (petrol)"}\n\n")
+
+        appendBold(body, "Monitors\n")
+        report.monitors.forEach { m ->
+            val mark = when {
+                !m.supported -> "—"
+                m.complete -> "✅"
+                else -> "⏳"
+            }
+            val state = when {
+                !m.supported -> "not supported on this car"
+                m.complete -> "complete"
+                else -> "not ready"
+            }
+            body.append("   $mark ${m.name} — $state\n")
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Emissions readiness")
+            .setMessage(body.trim())
+            .setPositiveButton("Close", null)
+            .show()
     }
 
     private fun appendLink(sb: SpannableStringBuilder, label: String, url: String) {

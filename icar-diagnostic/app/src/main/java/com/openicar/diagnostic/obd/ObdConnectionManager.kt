@@ -371,6 +371,12 @@ object ObdConnectionManager {
         active.clearTroubleCodes()
     }
 
+    /** Read the emissions readiness monitors (Mode 01 PID 01), or null if unsupported. */
+    fun readReadiness(): ReadinessReport? = lock.withLock {
+        val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
+        active.readReadiness()
+    }
+
     /** Read the freeze-frame snapshot (Mode 02) captured when a code set. */
     fun readFreezeFrame(): FreezeFrame = lock.withLock {
         val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
