@@ -3,6 +3,7 @@ package com.openicar.diagnostic.ui
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
@@ -21,7 +22,6 @@ import com.openicar.diagnostic.obd.ObdConnectionPreferences
  * only shows WHICH type is selected.
  */
 class ConnectionActivity : InsetAwareActivity() {
-    private lateinit var particleOverlay: ParticleOverlayView
 
     private val modeButtons: Map<Int, ObdConnectionMode> = mapOf(
         R.id.modeAutomaticButton to ObdConnectionMode.AUTOMATIC,
@@ -34,7 +34,6 @@ class ConnectionActivity : InsetAwareActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_connection)
-        particleOverlay = findViewById(R.id.particleOverlay)
         findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
 
         // Same engine-bay hero the landing page shows, from the shared asset so
@@ -44,8 +43,7 @@ class ConnectionActivity : InsetAwareActivity() {
         }.getOrNull()?.let { findViewById<ImageView>(R.id.connectionHeroImage).setImageBitmap(it) }
 
         modeButtons.forEach { (id, mode) ->
-            // Selection stays on this page, so the burst is fully visible with no delay.
-            particleOverlay.wireClick(findViewById(id), delayMs = 0L) {
+            findViewById<View>(id).setOnClickListener {
                 val current = ObdConnectionPreferences.load(this)
                 ObdConnectionPreferences.save(this, current.copy(mode = mode))
                 highlightConnectionMode(mode)
@@ -54,7 +52,7 @@ class ConnectionActivity : InsetAwareActivity() {
             }
         }
 
-        particleOverlay.wireClick(findViewById(R.id.demoDataButton)) {
+        findViewById<View>(R.id.demoDataButton).setOnClickListener {
             AppLogger.info("app", "Demo data started from connection panel")
             startActivity(
                 Intent(this, VehicleDashboardActivity::class.java)

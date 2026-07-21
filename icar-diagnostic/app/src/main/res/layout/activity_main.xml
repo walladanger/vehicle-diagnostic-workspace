@@ -40,12 +40,20 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/appTitleText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/app_name"
                     android:textColor="@color/ink"
                     android:textSize="23sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/appVersionText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/muted"
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/profileText"
@@ -97,13 +105,13 @@
                 <TextView
                     style="@style/TileTitle"
                     android:layout_marginTop="0dp"
-                    android:text="Scan OBD" />
+                    android:text="OBD and Fault Codes" />
 
                 <TextView
                     style="@style/TileDetail"
                     android:gravity="start"
                     android:maxLines="3"
-                    android:text="Connect by Bluetooth or Wi-Fi, read supported live data, and scan codes." />
+                    android:text="Read live data, scan and clear fault codes, run an emissions readiness check, and review your scan history." />
             </LinearLayout>
         </LinearLayout>
 
@@ -359,10 +367,4 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- GSAP particle bursts; touch-transparent, must stay the last child so the
-         effect draws on top of the whole page. -->
-    <com.openicar.diagnostic.ui.ParticleOverlayView
-        android:id="@+id/particleOverlay"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
 </FrameLayout>

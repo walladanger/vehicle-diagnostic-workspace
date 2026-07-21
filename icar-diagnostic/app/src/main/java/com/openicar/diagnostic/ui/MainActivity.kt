@@ -10,14 +10,14 @@ import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.ObdConnectionPreferences
 
 class MainActivity : InsetAwareActivity() {
-    private lateinit var particleOverlay: ParticleOverlayView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        particleOverlay = findViewById(R.id.particleOverlay)
         findViewById<TextView>(R.id.profileText).text =
             "Signed in as ${AccountPreferences.displayName(this)}"
+        findViewById<TextView>(R.id.appVersionText).text =
+            "Version ${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrDefault("")}"
 
         findViewById<View>(R.id.rootLayout).apply {
             alpha = 0f
@@ -29,41 +29,41 @@ class MainActivity : InsetAwareActivity() {
         }
 
         // The photo slideshow is also the "Project car" button.
-        particleOverlay.wireClick(findViewById(R.id.projectCarHeroCard)) {
+        findViewById<View>(R.id.projectCarHeroCard).setOnClickListener {
             startActivity(Intent(this, VehicleDashboardActivity::class.java))
         }
-        particleOverlay.wireClick(findViewById(R.id.scanObdCard)) {
+        findViewById<View>(R.id.scanObdCard).setOnClickListener {
             startActivity(
                 Intent(this, VehicleDashboardActivity::class.java)
                     .putExtra(VehicleDashboardActivity.EXTRA_OPEN_SCAN, true)
                     .putExtra(VehicleDashboardActivity.EXTRA_START_CONNECTING, true)
             )
         }
-        particleOverlay.wireClick(findViewById(R.id.connectionCard)) {
+        findViewById<View>(R.id.connectionCard).setOnClickListener {
             startActivity(Intent(this, ConnectionActivity::class.java))
         }
-        particleOverlay.wireClick(findViewById(R.id.liveDashboardCard)) {
+        findViewById<View>(R.id.liveDashboardCard).setOnClickListener {
             startActivity(
                 Intent(this, VehicleDashboardActivity::class.java)
                     .putExtra(VehicleDashboardActivity.EXTRA_START_CONNECTING, true)
             )
         }
-        particleOverlay.wireClick(findViewById(R.id.serviceTestsCard)) {
+        findViewById<View>(R.id.serviceTestsCard).setOnClickListener {
             startActivity(Intent(this, ServiceCatalogActivity::class.java))
         }
-        particleOverlay.wireClick(findViewById(R.id.recordsCard)) {
+        findViewById<View>(R.id.recordsCard).setOnClickListener {
             startActivity(Intent(this, RecordsActivity::class.java))
         }
-        particleOverlay.wireClick(findViewById(R.id.toolsCard)) {
+        findViewById<View>(R.id.toolsCard).setOnClickListener {
             startActivity(Intent(this, DiagnosticToolsActivity::class.java))
         }
-        particleOverlay.wireClick(findViewById(R.id.webGaugesCard)) {
+        findViewById<View>(R.id.webGaugesCard).setOnClickListener {
             startActivity(Intent(this, WebGaugeActivity::class.java))
         }
-        particleOverlay.wireClick(findViewById(R.id.settingsCard)) {
+        findViewById<View>(R.id.settingsCard).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        particleOverlay.wireClick(findViewById(R.id.exitAppButton), delayMs = 300L) {
+        findViewById<View>(R.id.exitAppButton).setOnClickListener {
             AppLogger.info("app", "Exit requested from home screen")
             com.openicar.diagnostic.obd.ObdConnectionManager.disconnect()
             finishAffinity()

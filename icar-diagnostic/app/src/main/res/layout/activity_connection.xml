@@ -118,10 +118,4 @@
         </ScrollView>
     </LinearLayout>
 
-    <!-- GSAP particle bursts; touch-transparent, must stay the last child so the
-         effect draws on top of the whole page. -->
-    <com.openicar.diagnostic.ui.ParticleOverlayView
-        android:id="@+id/particleOverlay"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
 </FrameLayout>

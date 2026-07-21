@@ -1467,7 +1467,13 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     }
 
     private fun openReconnect(@Suppress("UNUSED_PARAMETER") view: View? = null) {
-        // Connect right here, in the background, with status shown in the car panel.
+        // The button relabels to "Options" while connecting; in that state it opens
+        // the Settings/Options page instead of retrying the connection.
+        if (findViewById<Button>(R.id.reconnectButton).text == "Options") {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            return
+        }
+        // Otherwise: connect right here, in the background, with status in the car panel.
         connectionController.start()
     }
 
