@@ -103,8 +103,17 @@ object UdsDtcDecoder {
     }
 }
 
+/**
+ * Trouble-code descriptions. On device this resolves against the bundled
+ * [DtcCatalog] (18,805 descriptions across 33 makes) first; the small curated
+ * map below is only a fallback for when the catalog isn't open — most
+ * importantly plain JUnit tests, which never initialize an Android context.
+ *
+ * The [description] and [detail] entry points keep the signatures that
+ * [ObdDtcDecoder]/[UdsDtcDecoder] already call, so those callers are untouched.
+ */
 object FaultCodeTables {
-    private val generic = mapOf(
+    private val builtIn = mapOf(
         "P0100" to "Mass or volume air flow circuit malfunction",
         "P0101" to "Mass or volume air flow circuit range/performance",
         "P0113" to "Intake air temperature circuit high input",
@@ -120,20 +129,26 @@ object FaultCodeTables {
         "P0500" to "Vehicle speed sensor malfunction",
         "P0562" to "System voltage low",
         "P0700" to "Transmission control system malfunction",
+        "P1570" to "Engine control module immobilizer active",
+        "P1649" to "Missing message from ABS controller",
+        "P2015" to "Intake manifold runner position sensor range/performance",
+        "P13C0" to "VANOS intake control fault",
+        "P15DF" to "Cold start fuel pressure too low",
         "U0100" to "Lost communication with ECM/PCM",
         "U0121" to "Lost communication with ABS control module"
     )
 
-    private val vag = mapOf(
-        "P1570" to "Engine control module immobilizer active",
-        "P1649" to "Missing message from ABS controller",
-        "P2015" to "Intake manifold runner position sensor range/performance"
-    )
+    /** Description for [code], make-agnostic. Catalog first, curated map fallback. */
+    fun description(code: String): String? = description(code, null)
 
-    private val bmw = mapOf(
-        "P13C0" to "VANOS intake control fault",
-        "P15DF" to "Cold start fuel pressure too low"
-    )
+    /**
+     * Description for [code], preferring a definition that matches the connected
+     * [make] when the on-device catalog is available; otherwise the curated
+     * built-in map. Null if neither knows the code.
+     */
+    fun description(code: String, make: String?): String? =
+        DtcCatalog.description(code, make) ?: builtIn[code.trim().uppercase()]
 
-    fun description(code: String): String? = generic[code] ?: vag[code] ?: bmw[code]
+    /** Rich generic detail for [code] from the catalog, or null if unavailable. */
+    fun detail(code: String): DtcDetail? = DtcCatalog.detail(code)
 }

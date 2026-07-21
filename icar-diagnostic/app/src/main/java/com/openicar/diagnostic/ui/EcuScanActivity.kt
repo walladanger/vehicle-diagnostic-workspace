@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
+import android.text.style.StyleSpan
 import android.text.style.URLSpan
 import android.view.View
 import android.widget.Button
@@ -17,7 +19,10 @@ import android.widget.Toast
 import com.openicar.diagnostic.AppLogger
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.DiagnosticTroubleCode
+import com.openicar.diagnostic.obd.DtcCause
+import com.openicar.diagnostic.obd.DtcDetail
 import com.openicar.diagnostic.obd.EcuCategory
+import com.openicar.diagnostic.obd.FaultCodeTables
 import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.EcuTarget
 import com.openicar.diagnostic.obd.FreezeFrame
@@ -219,7 +224,22 @@ class EcuScanActivity : InsetAwareActivity() {
 
     private fun appendCode(sb: SpannableStringBuilder, code: DiagnosticTroubleCode) {
         val desc = code.description ?: "No stored description — look it up below."
-        sb.append("   • ${code.code}  (${code.status.name.lowercase()})\n")
+        // The rich detail is keyed on the plain generic code, without any UDS
+        // failure-type suffix (e.g. "P0420-64" → "P0420").
+        val baseCode = code.code.substringBefore("-")
+        val detail = FaultCodeTables.detail(baseCode)
+        sb.append("   • ")
+        val codeStart = sb.length
+        sb.append(code.code)
+        if (detail != null) {
+            sb.setSpan(object : ClickableSpan() {
+                override fun onClick(widget: View) = showDetailDialog(code.code, detail)
+            }, codeStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        sb.setSpan(StyleSpan(android.graphics.Typeface.BOLD), codeStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.append("  (${code.status.name.lowercase()})")
+        if (detail != null) sb.append("   ▸ tap for details")
+        sb.append("\n")
         sb.append("      $desc\n")
         sb.append("      ")
         appendLink(sb, "Meaning & how to fix", meaningUrl(code, desc))
@@ -228,6 +248,69 @@ class EcuScanActivity : InsetAwareActivity() {
         sb.append("   ·   ")
         appendLink(sb, "Parts near me", nearMeUrl())
         sb.append("\n\n")
+    }
+
+    /** Rich generic detail for a code, from the bundled OBDex-derived dataset. */
+    private fun showDetailDialog(code: String, detail: DtcDetail) {
+        val body = SpannableStringBuilder()
+        detail.title?.let { appendBold(body, it); body.append("\n\n") }
+        detail.description?.let { body.append(it); body.append("\n\n") }
+
+        if (detail.causes.isNotEmpty()) {
+            appendBold(body, "Likely causes\n")
+            detail.causes.forEach { c: DtcCause ->
+                val chance = c.likelihood?.let { " (${it.lowercase()})" } ?: ""
+                body.append("   • ${c.label}$chance\n")
+            }
+            body.append("\n")
+        }
+        if (detail.components.isNotEmpty()) {
+            appendBold(body, "Parts involved\n")
+            body.append("   ${detail.components.joinToString(", ")}\n\n")
+        }
+
+        val repairBits = buildList {
+            detail.difficulty?.let { add("Difficulty: ${it.replaceFirstChar(Char::uppercase)}") }
+            detail.costText?.let { add("Est. parts: $it") }
+            detail.hoursText?.let { add("Labour: $it") }
+            detail.diyPossible?.let { add(if (it) "DIY: possible" else "DIY: not advised") }
+        }
+        if (repairBits.isNotEmpty()) {
+            appendBold(body, "Repair estimate\n")
+            repairBits.forEach { body.append("   • $it\n") }
+            body.append("\n")
+        }
+
+        val flagBits = buildList {
+            if (detail.mil == true) add("Turns on the check-engine light")
+            if (detail.emissionsRelevant == true) add("Emissions-related (can fail a smog/MOT test)")
+            if (detail.limpModePossible == true) add("May trigger reduced-power / limp mode")
+        }
+        if (flagBits.isNotEmpty()) {
+            appendBold(body, "Good to know\n")
+            flagBits.forEach { body.append("   • $it\n") }
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(code)
+            .setMessage(body.trim())
+            .setPositiveButton("Close", null)
+            .setNeutralButton("Search online") { _, _ ->
+                val q = "$code ${detail.title ?: ""} $vehicleDesc meaning how to fix"
+                startActivity(
+                    android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        Uri.parse("https://www.google.com/search?q=${Uri.encode(q)}")
+                    )
+                )
+            }
+            .show()
+    }
+
+    private fun appendBold(sb: SpannableStringBuilder, text: String) {
+        val start = sb.length
+        sb.append(text)
+        sb.setSpan(StyleSpan(android.graphics.Typeface.BOLD), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
     private fun confirmClear() {
