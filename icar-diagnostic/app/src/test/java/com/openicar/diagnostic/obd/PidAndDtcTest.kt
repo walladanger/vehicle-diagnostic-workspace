@@ -16,6 +16,14 @@ class PidAndDtcTest {
     @Test fun decodesControlModuleVoltage() = assertMeasurement("41 42 30 D4", 12.5, "V")
     @Test fun decodesFuelLevel() = assertMeasurement("41 2F 80", 50.19607843137255, "%")
     @Test fun decodesOilTemperature() = assertMeasurement("41 5C 64", 60.0, "°C")
+    @Test fun decodesCommandedEgr() = assertMeasurement("41 2C FF", 100.0, "%")
+    @Test fun decodesCatalystTemperature() = assertMeasurement("41 3C 0F A0", 360.0, "°C")
+    @Test fun decodesEquivalenceRatio() = assertMeasurement("41 44 80 00", 1.0, "")
+    @Test fun decodesThrottleB() = assertMeasurement("41 47 FF", 100.0, "%")
+    @Test fun decodesActualEngineTorque() = assertMeasurement("41 62 7D", 0.0, "%")
+    // Evap vapour pressure (0x32) is signed: 0xFFFF is -1 raw → -0.25 Pa, so the
+    // signed-word path must not read it as +16383.75.
+    @Test fun decodesSignedEvapVaporPressure() = assertMeasurement("41 32 FF FF", -0.25, "Pa")
 
     @Test
     fun decodesStoredPowertrainCodes() {
