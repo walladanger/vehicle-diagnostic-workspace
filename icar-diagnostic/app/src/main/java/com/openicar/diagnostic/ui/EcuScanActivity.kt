@@ -98,6 +98,8 @@ class EcuScanActivity : InsetAwareActivity() {
                 checkBoxes[target] = cb
                 container.addView(cb)
             }
+            // Attach the collapsible body to the layout (starts collapsed).
+            root.addView(container)
         }
 
         scanButton = Button(this).apply {
