@@ -33,11 +33,7 @@ class MainActivity : InsetAwareActivity() {
             startActivity(Intent(this, VehicleDashboardActivity::class.java))
         }
         findViewById<View>(R.id.scanObdCard).setOnClickListener {
-            startActivity(
-                Intent(this, VehicleDashboardActivity::class.java)
-                    .putExtra(VehicleDashboardActivity.EXTRA_OPEN_SCAN, true)
-                    .putExtra(VehicleDashboardActivity.EXTRA_START_CONNECTING, true)
-            )
+            startActivity(Intent(this, ObdActivity::class.java))
         }
         findViewById<View>(R.id.connectionCard).setOnClickListener {
             startActivity(Intent(this, ConnectionActivity::class.java))

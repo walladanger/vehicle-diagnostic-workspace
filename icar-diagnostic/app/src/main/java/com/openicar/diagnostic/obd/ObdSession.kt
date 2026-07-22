@@ -109,6 +109,23 @@ class ObdSession(
     }
 
     /**
+     * Best-effort presence check for one module: point the adapter's CAN headers at it
+     * and send a benign query (Mode 01 supported-PIDs for powertrain, UDS extended-session
+     * for other modules). Returns true only if the module actually answered — used to
+     * pre-select only the modules this car+adapter can really reach.
+     */
+    fun probeModule(target: EcuTarget, timeoutMillis: Long = 900): Boolean {
+        ensureInitialized()
+        runCatching { queue.execute("ATSP6") }
+        runCatching { queue.execute("ATH1") }
+        runCatching { queue.execute("ATSH${target.requestId.toString(16).padStart(3, '0').uppercase()}") }
+        runCatching { queue.execute("ATCRA${target.responseId.toString(16).padStart(3, '0').uppercase()}") }
+        val command = if (target.requestId in 0x7E0..0x7E7) "0100" else "1003"
+        val response = runCatching { queue.execute(command, timeoutMillis) }.getOrNull() ?: return false
+        return response.error == null && response.hexPayloads().any { it.isNotEmpty() }
+    }
+
+    /**
      * Read everything about the car the app can get over standard OBD-II: VIN (Mode 09),
      * odometer (Mode 01 PID A6, newer cars only), fuel type, ECU name, calibration ID and
      * CVN. Every field is best-effort - anything the car doesn't answer is left null.

@@ -25,10 +25,7 @@
 
     <HorizontalScrollView android:layout_width="match_parent" android:layout_height="52dp" android:background="@color/surface" android:scrollbars="none">
         <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal">
-            <Button android:id="@+id/dashboardTab" android:layout_width="124dp" android:layout_height="match_parent" android:backgroundTint="@color/selected" android:text="Live data" android:textAllCaps="false" android:textColor="@color/accent" android:textStyle="bold" />
-            <Button android:id="@+id/reportsTab" android:layout_width="126dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Reports" android:textAllCaps="false" android:textColor="@color/muted" />
-            <Button android:id="@+id/garageTab" android:layout_width="108dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Garage" android:textAllCaps="false" android:textColor="@color/muted" />
-            <Button android:id="@+id/specialTab" android:layout_width="108dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Special" android:textAllCaps="false" android:textColor="@color/muted" />
+            <Button android:id="@+id/specialTab" android:layout_width="140dp" android:layout_height="match_parent" android:backgroundTint="@color/surface" android:text="Special gauges" android:textAllCaps="false" android:textColor="@color/muted" />
         </LinearLayout>
     </HorizontalScrollView>
 

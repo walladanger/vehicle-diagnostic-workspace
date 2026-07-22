@@ -46,6 +46,19 @@ class NightingaleProgressView @JvmOverloads constructor(
         strokeWidth = 2f
     }
 
+    // Soft blurred halo drawn under non-pending wedges for a glow effect.
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        maskFilter = android.graphics.BlurMaskFilter(26f, android.graphics.BlurMaskFilter.Blur.NORMAL)
+    }
+    // Fading echoes behind the active wedge as it pulses outward (trail effect).
+    private val trailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+    init {
+        // BlurMaskFilter needs a software layer to render.
+        setLayerType(LAYER_TYPE_SOFTWARE, null)
+    }
+
     private var pulseFraction = 0f
     private val pulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = 900L
@@ -115,12 +128,13 @@ class NightingaleProgressView @JvmOverloads constructor(
         val size = minOf(width, height).toFloat()
         val cx = width / 2f
         val cy = height / 2f
-        val maxRadius = size / 2f * 0.92f
+        // Widened: use more of the view and slightly narrower gaps so the wedges read bolder.
+        val maxRadius = size / 2f * 0.98f
         val pendingRadius = maxRadius * 0.34f
         val activePulse = pendingRadius + (maxRadius - pendingRadius) * (0.55f + 0.45f * pulseFraction)
 
         val anglePer = 360f / phases.size
-        val gapDeg = if (phases.size >= 6) 6f else 4f
+        val gapDeg = if (phases.size >= 6) 4f else 3f
 
         phases.forEachIndexed { i, phase ->
             val r = when (phase.state) {
@@ -128,11 +142,29 @@ class NightingaleProgressView @JvmOverloads constructor(
                 State.ACTIVE -> activePulse
                 State.COMPLETE -> maxRadius
             }
-            arcRect.set(cx - r, cy - r, cx + r, cy + r)
-            arcPaint.color = colorForPhase(i, phase.state)
-            edgePaint.color = (arcPaint.color and 0x00FFFFFF) or (0x55 shl 24)
             val startAngle = -90f + i * anglePer + gapDeg / 2f
             val sweepAngle = anglePer - gapDeg
+            val col = colorForPhase(i, phase.state)
+
+            // Glow: a blurred halo under any lit (non-pending) wedge.
+            if (phase.state != State.PENDING) {
+                glowPaint.color = (col and 0x00FFFFFF) or (0x66 shl 24)
+                arcRect.set(cx - r, cy - r, cx + r, cy + r)
+                canvas.drawArc(arcRect, startAngle, sweepAngle, true, glowPaint)
+            }
+            // Trail: fading echoes trailing the active wedge as it pulses outward.
+            if (phase.state == State.ACTIVE) {
+                for (t in 1..2) {
+                    val tr = r - (r - pendingRadius) * (0.28f * t)
+                    trailPaint.color = (col and 0x00FFFFFF) or (((0x40 shr (t - 1)) and 0xFF) shl 24)
+                    arcRect.set(cx - tr, cy - tr, cx + tr, cy + tr)
+                    canvas.drawArc(arcRect, startAngle, sweepAngle, true, trailPaint)
+                }
+            }
+
+            arcRect.set(cx - r, cy - r, cx + r, cy + r)
+            arcPaint.color = col
+            edgePaint.color = (col and 0x00FFFFFF) or (0x55 shl 24)
             canvas.drawArc(arcRect, startAngle, sweepAngle, true, arcPaint)
             canvas.drawArc(arcRect, startAngle, sweepAngle, true, edgePaint)
         }

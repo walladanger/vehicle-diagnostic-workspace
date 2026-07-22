@@ -45,6 +45,7 @@ class EcuScanActivity : InsetAwareActivity() {
     private lateinit var scanButton: Button
     private lateinit var clearButton: Button
     private lateinit var readinessButton: Button
+    private lateinit var detectButton: Button
     private var vehicleDesc = "car"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,17 +73,31 @@ class EcuScanActivity : InsetAwareActivity() {
         }
 
         root.addView(section("Choose the modules to scan"))
-        root.addView(body("Tick as many or as few ECUs as you want. Modules your car doesn't have simply report no data."))
+        root.addView(body("Modules are grouped by area — tap a category to expand. Only modules your adapter can actually reach are pre-ticked once it has probed the car."))
         root.addView(selectRow())
-        category.targets.forEach { target ->
-            val cb = CheckBox(this).apply {
-                text = target.name
-                isChecked = true
-                textSize = 15f
-                setTextColor(getColor(R.color.ink))
+
+        // Group modules into collapsible categories (Engine, Brakes, Comfort…).
+        val grouped = category.targets.groupBy { categoryFor(it.name) }
+        CATEGORY_ORDER.filter { grouped.containsKey(it) }.forEach { cat ->
+            val targets = grouped.getValue(cat)
+            val container = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = View.GONE
+                setPadding(dp(14), 0, 0, dp(6))
             }
-            checkBoxes[target] = cb
-            root.addView(cb)
+            root.addView(categoryHeader(cat, targets.size, container))
+            targets.forEach { target ->
+                val cb = CheckBox(this).apply {
+                    text = target.name
+                    // Before a probe: pre-tick only the standard powertrain that ANY
+                    // OBD-II dongle can reach; everything else starts unticked.
+                    isChecked = target.requestId in 0x7E0..0x7E7
+                    textSize = 15f
+                    setTextColor(getColor(R.color.ink))
+                }
+                checkBoxes[target] = cb
+                container.addView(cb)
+            }
         }
 
         scanButton = Button(this).apply {
@@ -113,6 +128,15 @@ class EcuScanActivity : InsetAwareActivity() {
             topMargin = dp(8)
         })
 
+        detectButton = Button(this).apply {
+            text = "Detect reachable modules"
+            isAllCaps = false
+            setOnClickListener { probeReachableModules() }
+        }
+        root.addView(detectButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)).apply {
+            topMargin = dp(8)
+        })
+
         statusView = body("")
         statusView.visibility = View.GONE
         root.addView(statusView)
@@ -132,12 +156,91 @@ class EcuScanActivity : InsetAwareActivity() {
         orientation = LinearLayout.HORIZONTAL
         addView(Button(this@EcuScanActivity).apply {
             text = "Select all"; isAllCaps = false
-            setOnClickListener { checkBoxes.values.forEach { it.isChecked = true } }
+            setOnClickListener { checkBoxes.filterValues { it.isEnabled }.values.forEach { it.isChecked = true } }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         addView(Button(this@EcuScanActivity).apply {
             text = "Select none"; isAllCaps = false
             setOnClickListener { checkBoxes.values.forEach { it.isChecked = false } }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    }
+
+    /** A collapsible category heading that shows/hides its module [container]. */
+    private fun categoryHeader(name: String, count: Int, container: LinearLayout): View {
+        var expanded = false
+        val header = TextView(this).apply {
+            textSize = 16f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(getColor(R.color.accent))
+            setPadding(0, dp(12), 0, dp(4))
+        }
+        fun render() {
+            header.text = "${if (expanded) "▾" else "▸"}  $name  ($count)"
+            container.visibility = if (expanded) View.VISIBLE else View.GONE
+        }
+        render()
+        header.setOnClickListener { expanded = !expanded; render() }
+        return header
+    }
+
+    /** Bucket a module name into a user-facing category by keyword. */
+    private fun categoryFor(name: String): String {
+        val n = name.lowercase()
+        return when {
+            listOf("engine", "powertrain", "motor", "reductant", "adblue").any { it in n } -> "Engine"
+            listOf("transmission", "gear", "clutch", "all-wheel").any { it in n } -> "Transmission"
+            listOf("abs", "brake", "esp", "wheel brake").any { it in n } -> "Brakes & Chassis"
+            listOf("steer", "suspension", "damp", "ride control", "level").any { it in n } -> "Steering & Suspension"
+            listOf("airbag", "pretension", "seatbelt", "crash", "occupant").any { it in n } -> "Safety"
+            listOf("assist", "camera", "cruise", "lane", "park", "night vision", "radar", "image proces", "driver-assist").any { it in n } -> "Driver assist"
+            listOf("radio", "navig", "sound", "media", "infotain", "telephone", "telematics", "amplifier", "tuner", "tv ").any { it in n } -> "Instruments & Infotainment"
+            listOf("instrument", "cluster", "dash", "tacho", "head-up", "display").any { it in n } -> "Instruments & Infotainment"
+            listOf("battery", "charger", "energy").any { it in n } -> "Electrical"
+            listOf("gateway", "central electron", "lock", "immob", "kessy", "comfort", "door", "roof", "seat", "trunk", "deck", "mirror", "heater", "climate", "air condi", "armrest", "access", "sliding", "central module").any { it in n } -> "Comfort & Body"
+            else -> "Other"
+        }
+    }
+
+    /**
+     * Ask the adapter which modules actually respond, then pre-tick only those and
+     * disable/dim the rest — so the list reflects what this car+dongle can really read.
+     */
+    private fun probeReachableModules() {
+        if (!ObdConnectionManager.isConnected) {
+            toast("Connect to the adapter first.")
+            return
+        }
+        detectButton.isEnabled = false
+        scanButton.isEnabled = false
+        statusView.visibility = View.VISIBLE
+        statusView.text = "Checking which modules your adapter can reach… (this can take a minute)"
+        AppLogger.info("scan", "Module presence probe started (${category.targets.size} modules)")
+        Thread {
+            val reachable = runCatching { ObdConnectionManager.probeModules(category.targets) }
+                .getOrDefault(emptySet())
+            runOnUiThread {
+                statusView.visibility = View.GONE
+                detectButton.isEnabled = true
+                scanButton.isEnabled = true
+                checkBoxes.forEach { (target, cb) ->
+                    val ok = target in reachable
+                    cb.isChecked = ok
+                    cb.isEnabled = ok
+                    cb.alpha = if (ok) 1f else 0.4f
+                }
+                toast(
+                    if (reachable.isEmpty()) "No modules responded — check the connection."
+                    else "${reachable.size} reachable module${if (reachable.size == 1) "" else "s"} pre-selected."
+                )
+            }
+        }.start()
+    }
+
+    private companion object {
+        val CATEGORY_ORDER = listOf(
+            "Engine", "Transmission", "Brakes & Chassis", "Steering & Suspension",
+            "Safety", "Driver assist", "Instruments & Infotainment",
+            "Comfort & Body", "Electrical", "Other"
+        )
     }
 
     private fun startScan() {

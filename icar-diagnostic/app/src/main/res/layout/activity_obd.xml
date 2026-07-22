@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@color/chrome"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp">
+
+        <Button
+            android:id="@+id/backButton"
+            style="@style/ChromeButton"
+            android:minWidth="68dp"
+            android:text="‹ Home" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:text="OBD and Fault Codes"
+            android:textColor="@color/ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <!-- Engine-bay hero (shared asset, loaded in code). -->
+            <ImageView
+                android:id="@+id/obdHeroImage"
+                android:layout_width="match_parent"
+                android:layout_height="150dp"
+                android:background="@drawable/dashboard_card_background"
+                android:clipToOutline="true"
+                android:contentDescription="Engine bay"
+                android:scaleType="centerCrop" />
+
+            <!-- Clean, central results window (up top). -->
+            <TextView
+                style="@style/Text.Section"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Results" />
+
+            <TextView
+                android:id="@+id/obdResults"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/panel_background"
+                android:lineSpacingExtra="4dp"
+                android:minHeight="180dp"
+                android:padding="16dp"
+                android:text="Connect your adapter, then choose an action below."
+                android:textColor="@color/ink"
+                android:textIsSelectable="true"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/obdStatus"
+                style="@style/Text.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- Actions. -->
+            <Button
+                android:id="@+id/scanObdButton"
+                style="@style/ActionButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="16dp"
+                android:text="Scan OBD" />
+
+            <Button
+                android:id="@+id/currentCodesButton"
+                style="@style/ActionButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="Current Fault Codes" />
+
+            <Button
+                android:id="@+id/historyButton"
+                style="@style/ActionButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="History" />
+
+            <Button
+                android:id="@+id/clearCodesButton"
+                style="@style/ActionButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="Clear Fault Codes" />
+
+            <Button
+                android:id="@+id/emissionsButton"
+                style="@style/ActionButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="Emissions Test" />
+
+            <Button
+                android:id="@+id/exportButton"
+                style="@style/ActionButton.Secondary"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="Export results"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

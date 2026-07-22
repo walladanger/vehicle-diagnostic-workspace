@@ -236,10 +236,11 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.homeButton).setOnClickListener { finish() }
         findViewById<Button>(R.id.reconnectButton).setOnClickListener(::openReconnect)
         findViewById<TextView>(R.id.dataModeBadge).setOnClickListener { toggleDemoData() }
-        findViewById<Button>(R.id.dashboardTab).setOnClickListener { showDashboard() }
-        findViewById<Button>(R.id.reportsTab).setOnClickListener { showReports() }
-        findViewById<Button>(R.id.garageTab).setOnClickListener { showGarage() }
-        findViewById<Button>(R.id.specialTab).setOnClickListener { showSpecial() }
+        // Only the "Special gauges" tab remains; it toggles between the live
+        // dashboard and the special gauges. (OBD, Reports and Garage moved out.)
+        findViewById<Button>(R.id.specialTab).setOnClickListener {
+            if (specialSectionVisible) showDashboard() else showSpecial()
+        }
         findViewById<Button>(R.id.saveVehicleButton).setOnClickListener { saveGarage() }
         findViewById<Button>(R.id.loadVehicleButton).setOnClickListener { showLoadVehicleDialog() }
         findViewById<Button>(R.id.customDashboardButton).setOnClickListener {
@@ -260,9 +261,8 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         updateConnectionHeader()
         if (intent.getBooleanExtra(EXTRA_NEW_PROJECT, false)) clearGarage()
         loadGarage()
-        if (intent.getBooleanExtra(EXTRA_OPEN_SCAN, false)) showScan() else showDashboard()
+        showDashboard()
         if (intent.getBooleanExtra(EXTRA_START_CONNECTING, false)) showInlineConnecting()
-        if (intent.getBooleanExtra(EXTRA_OPEN_GARAGE, false)) showGarage()
         if (intent.getBooleanExtra(EXTRA_CONNECTION_FAILED, false)) showConnectionOptions()
         // Explicit user request from the Connection panel — demo never auto-starts,
         // and a live adapter still wins (updateConnectionHeader kills demo on connect).
@@ -323,9 +323,8 @@ class VehicleDashboardActivity : InsetAwareActivity() {
 
     private fun configureSessionControls() {
         findViewById<Button>(R.id.recordButton).setOnClickListener { toggleRecording() }
-        findViewById<Button>(R.id.scanCodesButton).setOnClickListener {
-            startActivity(Intent(this, EcuScanActivity::class.java))
-        }
+        // OBD scanning moved to the dedicated OBD screen (ObdActivity).
+        findViewById<Button>(R.id.scanCodesButton).visibility = View.GONE
         findViewById<Button>(R.id.analyticsButton).setOnClickListener { toggleAnalytics() }
         findViewById<Button>(R.id.clearCodesButton).setOnClickListener { confirmClearTroubleCodes() }
         findViewById<Button>(R.id.viewButton).setOnClickListener { showViewOptions() }
@@ -1228,7 +1227,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     }
 
     private fun showDashboard() {
-        selectTab(R.id.dashboardTab)
+        selectTab(0)
         showSection(
             "Live data",
             "Record, replay, and analyze telemetry. Dials stay at zero until an adapter connects or demo data is started."
@@ -1390,7 +1389,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     }
 
     private fun showReports() {
-        selectTab(R.id.reportsTab)
+        selectTab(0)
         showSection("Health reports", "Saved scan summaries and diagnostic evidence.")
         findViewById<TextView>(R.id.textContent).apply {
             visibility = View.VISIBLE
@@ -1400,7 +1399,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     }
 
     private fun showGarage() {
-        selectTab(R.id.garageTab)
+        selectTab(0)
         showSection("Vehicle garage", "Keep a local name and notes for your vehicle.")
         findViewById<View>(R.id.garageContent).visibility = View.VISIBLE
         refreshGarageHistory()
@@ -1455,7 +1454,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     }
 
     private fun selectTab(selectedId: Int) {
-        listOf(R.id.dashboardTab, R.id.reportsTab, R.id.garageTab, R.id.specialTab).forEach { id ->
+        listOf(R.id.specialTab).forEach { id ->
             findViewById<Button>(id).apply {
                 val selected = id == selectedId
                 setTextColor(getColor(if (selected) R.color.accent else R.color.muted))

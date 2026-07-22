@@ -366,6 +366,18 @@ object ObdConnectionManager {
         results
     }
 
+    /**
+     * Probe a list of modules and return only those that actually respond, so the scan
+     * UI can pre-select just the reachable ones. Best-effort; per-module failures are
+     * treated as "not reachable" rather than thrown.
+     */
+    fun probeModules(targets: List<EcuTarget>): Set<EcuTarget> = lock.withLock {
+        val active = session ?: return emptySet()
+        val reachable = targets.filter { runCatching { active.probeModule(it) }.getOrDefault(false) }.toSet()
+        runCatching { active.finishModuleScan() }
+        reachable
+    }
+
     fun clearTroubleCodes(): ElmResponse = lock.withLock {
         val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
         active.clearTroubleCodes()

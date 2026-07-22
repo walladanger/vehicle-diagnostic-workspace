@@ -35,6 +35,9 @@
             android:name=".ui.WebGaugeActivity"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".ui.ObdActivity"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".ui.VehicleDashboardActivity"
             android:screenOrientation="portrait" />
         <activity
