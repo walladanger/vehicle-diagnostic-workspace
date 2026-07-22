@@ -57,6 +57,10 @@
                     <Button android:id="@+id/sendCommandButton" style="@style/ActionButton" android:layout_width="0dp" android:layout_weight="1" android:text="Send" />
                     <Button android:id="@+id/exportTerminalButton" style="@style/ActionButton.Secondary" android:layout_width="0dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="Export" />
                 </LinearLayout>
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="Command presets" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Tap a preset to load it into the command box above, then press Send." android:textColor="@color/muted" android:textSize="12sp" />
+                <LinearLayout android:id="@+id/presetList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" />
             </LinearLayout>
 
             <LinearLayout android:id="@+id/protocolPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">

@@ -11,8 +11,8 @@ android {
         applicationId = "com.openicar.diagnostic"
         minSdk = 23
         targetSdk = 36
-        versionCode = 43
-        versionName = "0.6.33"
+        versionCode = 44
+        versionName = "0.6.34"
     }
 
     signingConfigs {

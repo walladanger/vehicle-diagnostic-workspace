@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -55,8 +56,44 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
         findViewById<Switch>(R.id.udsSwitch).isChecked = true
         wireHelpDialogs()
         refreshPidList()
+        populatePresetList()
         appendTerminal("INFO", "Diagnostic tools ready. Connected=${ObdConnectionManager.isConnected}")
     }
+
+    /** Build the tappable list of ready-made AT/OBD commands under the terminal. */
+    private fun populatePresetList() {
+        val list = findViewById<LinearLayout>(R.id.presetList)
+        TerminalPresets.all.forEach { preset ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                isClickable = true
+                isFocusable = true
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                setOnClickListener {
+                    findViewById<EditText>(R.id.commandInput).setText(preset.command)
+                    findViewById<EditText>(R.id.commandInput).setSelection(preset.command.length)
+                }
+            }
+            row.addView(TextView(this).apply {
+                text = "${preset.command} — ${preset.label}"
+                setTextColor(getColor(R.color.ink))
+                textSize = 14f
+                setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+            })
+            row.addView(TextView(this).apply {
+                text = preset.description
+                setTextColor(getColor(R.color.muted))
+                textSize = 12f
+            })
+            list.addView(row)
+            list.addView(View(this).apply {
+                setBackgroundColor(getColor(R.color.line))
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1))
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun wireHelpDialogs() {
         findViewById<TextView>(R.id.terminalHelp).setOnClickListener {

@@ -1,10 +1,12 @@
 package com.openicar.diagnostic.ui
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.TextView
+import android.widget.Toast
 import com.openicar.diagnostic.AppLogger
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.ObdConnectionPreferences
@@ -56,6 +58,14 @@ class MainActivity : InsetAwareActivity() {
         findViewById<View>(R.id.webGaugesCard).setOnClickListener {
             startActivity(Intent(this, WebGaugeActivity::class.java))
         }
+        findViewById<View>(R.id.shopCard).setOnClickListener {
+            AppLogger.info("app", "Shop opened")
+            runCatching {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(STORE_URL)))
+            }.onFailure {
+                Toast.makeText(this, "No browser available to open the store.", Toast.LENGTH_SHORT).show()
+            }
+        }
         findViewById<View>(R.id.settingsCard).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -89,5 +99,9 @@ class MainActivity : InsetAwareActivity() {
 
     companion object {
         private var launchedConnectionAttempt = false
+
+        // Where the "Shop" card opens. Placeholder: a general OBD-adapter/accessory
+        // search — swap for a specific storefront whenever the owner has one.
+        private const val STORE_URL = "https://www.amazon.com/s?k=ELM327+OBD2+adapter"
     }
 }

@@ -323,6 +323,42 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Opens a browser to an OBD adapters/accessories store. URL lives in
+             MainActivity.STORE_URL so it's a one-line change to point elsewhere. -->
+        <LinearLayout
+            android:id="@+id/shopCard"
+            style="@style/HomeTile"
+            android:layout_width="match_parent"
+            android:layout_height="116dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/TileSymbol"
+                android:text="$" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TileTitle"
+                    android:layout_marginTop="0dp"
+                    android:text="Shop" />
+
+                <TextView
+                    style="@style/TileDetail"
+                    android:gravity="start"
+                    android:maxLines="3"
+                    android:text="Browse OBD adapters and accessories in your browser." />
+            </LinearLayout>
+        </LinearLayout>
+
         <LinearLayout
             android:id="@+id/settingsCard"
             style="@style/HomeTile"
