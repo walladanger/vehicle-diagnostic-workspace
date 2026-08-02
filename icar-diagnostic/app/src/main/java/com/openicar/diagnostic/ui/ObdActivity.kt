@@ -15,6 +15,7 @@ import com.openicar.diagnostic.ExportNaming
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.export.ObdReportExporter
 import com.openicar.diagnostic.obd.DiagnosticTroubleCode
+import com.openicar.diagnostic.obd.DtcStatus
 import com.openicar.diagnostic.obd.FaultCodeTables
 import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.obd.ReadinessReport
@@ -124,12 +125,19 @@ class ObdActivity : InsetAwareActivity() {
         val sb = StringBuilder()
         sb.append(header("Fault codes"))
         if (codes.isEmpty()) {
-            sb.append("No stored or pending fault codes. ✅\n")
+            sb.append("No stored, pending or permanent fault codes. ✅\n")
         } else {
             sb.append("${codes.size} code${if (codes.size == 1) "" else "s"} found:\n\n")
             codes.forEach { c ->
                 val desc = c.description ?: FaultCodeTables.description(c.code) ?: "No stored description."
                 sb.append("• ${c.code}  (${c.status.name.lowercase()})\n    $desc\n\n")
+            }
+            if (codes.any { it.status == DtcStatus.PERMANENT }) {
+                sb.append(
+                    "About \"permanent\": the car will not let you clear these. They only " +
+                        "disappear once the fault is actually fixed and the car re-runs and " +
+                        "passes its own self-check on a few drives.\n\n"
+                )
             }
             sb.append("Tip: use \"Scan OBD\" for a full multi-module scan with tap-for-detail.\n")
         }
@@ -161,7 +169,9 @@ class ObdActivity : InsetAwareActivity() {
             .setTitle("Clear trouble codes?")
             .setMessage(
                 "This sends the clear command (Mode 04) to the vehicle. It erases stored " +
-                    "codes and freeze-frame data and resets readiness monitors. Continue?"
+                    "codes and freeze-frame data and resets readiness monitors. Codes listed " +
+                    "as \"permanent\" will NOT be erased — only fixing the fault clears " +
+                    "those. Continue?"
             )
             .setPositiveButton("Clear codes") { _, _ -> clearCodes() }
             .setNegativeButton("Cancel", null)

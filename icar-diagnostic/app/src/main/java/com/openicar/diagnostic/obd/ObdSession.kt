@@ -100,9 +100,11 @@ class ObdSession(
         runCatching { queue.execute("ATSH${target.requestId.toString(16).padStart(3, '0').uppercase()}") }
         runCatching { queue.execute("ATCRA${target.responseId.toString(16).padStart(3, '0').uppercase()}") }
         return if (target.requestId in 0x7E0..0x7E7) {
-            (ObdDtcDecoder.decode(queue.execute("03"), DtcStatus.STORED) +
-                ObdDtcDecoder.decode(queue.execute("07"), DtcStatus.PENDING) +
-                ObdDtcDecoder.decode(queue.execute("0A"), DtcStatus.PERMANENT)).distinctBy { it.code }
+            mergeDtcsByCode(
+                ObdDtcDecoder.decode(queue.execute("03"), DtcStatus.STORED),
+                ObdDtcDecoder.decode(queue.execute("07"), DtcStatus.PENDING),
+                ObdDtcDecoder.decode(queue.execute("0A"), DtcStatus.PERMANENT)
+            )
         } else {
             UdsDtcDecoder.decode(queue.execute("1902FF", 10_000))
         }

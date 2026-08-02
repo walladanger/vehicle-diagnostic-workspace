@@ -51,6 +51,33 @@ class PidAndDtcTest {
     }
 
     @Test
+    fun mergeKeepsOneEntryPerCodePreferringPermanent() {
+        // The same confirmed fault answers 03, 07 and 0A. The driver needs to be told it is
+        // permanent (won't clear), so that label must win regardless of merge order.
+        val stored = listOf(DiagnosticTroubleCode("P0299", null, DtcStatus.STORED))
+        val pending = listOf(DiagnosticTroubleCode("P0299", null, DtcStatus.PENDING))
+        val permanent = listOf(DiagnosticTroubleCode("P0299", null, DtcStatus.PERMANENT))
+
+        val merged = mergeDtcsByCode(stored, pending, permanent).single()
+        assertEquals("P0299", merged.code)
+        assertEquals(DtcStatus.PERMANENT, merged.status)
+        // Permanent read first must not be demoted by the later stored copy.
+        assertEquals(DtcStatus.PERMANENT, mergeDtcsByCode(permanent, stored).single().status)
+    }
+
+    @Test
+    fun mergePrefersStoredOverPendingAndKeepsDistinctCodes() {
+        val merged = mergeDtcsByCode(
+            listOf(DiagnosticTroubleCode("P0420", null, DtcStatus.PENDING)),
+            listOf(DiagnosticTroubleCode("P0420", null, DtcStatus.STORED)),
+            listOf(DiagnosticTroubleCode("P0171", null, DtcStatus.PENDING))
+        )
+        assertEquals(2, merged.size)
+        assertEquals(DtcStatus.STORED, merged.first { it.code == "P0420" }.status)
+        assertEquals(DtcStatus.PENDING, merged.first { it.code == "P0171" }.status)
+    }
+
+    @Test
     fun ignoresZeroPaddingAndDuplicates() {
         val response = ElmResponse.parse("03", "43 01 71 00 00\r43 01 71\r>")
         assertEquals(1, ObdDtcDecoder.decode(response, DtcStatus.STORED).size)

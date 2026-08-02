@@ -52,12 +52,12 @@ API) for content we'd have to source ourselves.
 
 | # | DeepScan feature | Our status | Effort | Belongs on |
 |---|---|---|---|---|
-| 1 | **Freeze-frame (Mode 02)** — snapshot of data when a code set | Missing | S | Android |
-| 2 | **Permanent DTCs (Mode 0A)** — codes you can't clear | Missing | S | Android |
+| 1 | **Freeze-frame (Mode 02)** — snapshot of data when a code set | ✅ Done (v0.6.6) | S | Android |
+| 2 | **Permanent DTCs (Mode 0A)** — codes you can't clear | ✅ Done (v0.6.35) | S | Android |
 | 3 | **O₂ monitor (Mode 05) / on-board monitors (Mode 06)** — PASS/FAIL test results | Missing | M | Android |
-| 4 | **Mode 09 extras** — Calibration IDs / CVN beyond VIN | Partial (VIN only) | S | Android |
+| 4 | **Mode 09 extras** — Calibration IDs / CVN beyond VIN | ✅ Done (ECU name, calibration ID, CVN) | S | Android |
 | 5 | **Health Score gauge (0–100)** — one number summarising health | Missing | S | Android |
-| 6 | **Readiness monitors** ("ready for emissions test?") | Missing | M | Android |
+| 6 | **Readiness monitors** ("ready for emissions test?") | ✅ Done (`ObdReadiness`, Emissions button) | M | Android |
 | 7 | **Branded PDF scan report** (logo, shop info, DTCs, log) | Missing | M | Android (share/print) |
 | 8 | **Multi-channel live graph (up to 8) with Graphs/Dials/Merge views** | Partial (we chart telemetry) | M | Android |
 | 9 | **Special Functions that actually execute** (throttle reset, DPF regen, oil reset, ABS bleed…) | Catalog exists; real routines uncertain | L–XL, **needs data source** | Android |
@@ -80,13 +80,21 @@ API) for content we'd have to source ourselves.
 Grouped so each phase ships something the owner can feel, newest value first.
 Every phase = version bump + cloud build + release, per our normal rules.
 
-**Phase 1 — "Read everything the car will tell us" (all S, ~a few days total)**
-- Freeze-frame (Mode 02), Permanent DTCs (Mode 0A), Mode 09 calibration IDs.
-- These are pure parser/UI additions using the engine we just fixed — low risk,
-  high "it sees more now" value. Natural follow-on to the P0299 fix.
+**Phase 1 — "Read everything the car will tell us" — ✅ COMPLETE (as of v0.6.35)**
+- Freeze-frame (Mode 02): decoder, `ObdSession.readFreezeFrame()`, shown after an
+  ECU scan whenever codes were found. Shipped v0.6.6.
+- Mode 09 extras: ECU name, calibration ID and CVN read on connect and shown in
+  the vehicle info block.
+- Permanent DTCs (Mode 0A): the decoder and `readPermanentDtcs()` existed but
+  were only reachable during a powertrain module scan — the "Fault codes" button
+  never showed them. v0.6.35 merges stored + pending + permanent through one
+  `mergeDtcsByCode` helper (permanent label wins, since "you can't clear this" is
+  the most useful thing to tell the driver) and explains permanent codes in both
+  the results list and the clear-codes confirmation.
 
-**Phase 2 — "Make the dashboard tell a story" (S–M)**
-- Health Score gauge + readiness monitors + a cleaner live-graph view
+**Phase 2 — "Make the dashboard tell a story" (S–M) — NEXT**
+- Readiness monitors are already done (`ObdReadiness` + the Emissions button).
+- Still to do: Health Score gauge (0–100) + a cleaner live-graph view
   (Graphs / Dials / Merge toggle over the channels we already poll).
 
 **Phase 3 — "Reports the owner can keep/share" (M)**

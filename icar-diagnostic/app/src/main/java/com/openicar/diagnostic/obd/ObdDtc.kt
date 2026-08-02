@@ -8,6 +8,31 @@ data class DiagnosticTroubleCode(
 
 enum class DtcStatus { STORED, PENDING, PERMANENT }
 
+/**
+ * Merge several code lists (stored / pending / permanent) into one, keeping each code once.
+ *
+ * The same fault usually answers more than one request — a confirmed fault is typically both
+ * stored (03) and permanent (0A) — so we have to pick which label to show. Permanent wins,
+ * because it is the most actionable thing the driver can be told: this code will NOT go away
+ * when you clear codes, it only clears itself after the car re-runs and passes the related
+ * monitor. Stored beats pending for the same reason (a confirmed fault outranks one the ECU
+ * is still making its mind up about).
+ */
+fun mergeDtcsByCode(vararg lists: List<DiagnosticTroubleCode>): List<DiagnosticTroubleCode> {
+    val rank = mapOf(DtcStatus.PERMANENT to 0, DtcStatus.STORED to 1, DtcStatus.PENDING to 2)
+    // Keep first-seen order, but let a better-ranked status replace a code already collected.
+    val byCode = LinkedHashMap<String, DiagnosticTroubleCode>()
+    lists.forEach { list ->
+        list.forEach { dtc ->
+            val existing = byCode[dtc.code]
+            if (existing == null || rank.getValue(dtc.status) < rank.getValue(existing.status)) {
+                byCode[dtc.code] = dtc
+            }
+        }
+    }
+    return byCode.values.toList()
+}
+
 object ObdDtcDecoder {
     fun decode(response: ElmResponse, status: DtcStatus): List<DiagnosticTroubleCode> =
         response.hexPayloads().flatMap { decodePayload(it, status) }.distinctBy { it.code }

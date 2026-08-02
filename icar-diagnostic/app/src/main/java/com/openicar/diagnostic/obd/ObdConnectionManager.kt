@@ -336,9 +336,18 @@ object ObdConnectionManager {
         active.executeRaw(command, timeoutMillis)
     }
 
+    /**
+     * Every fault code the powertrain ECU will report: stored (03), pending (07) and
+     * permanent (0A). Permanent codes matter most after a clear — they survive it — so they
+     * are read here rather than only during a full module scan.
+     */
     fun readTroubleCodes(): List<DiagnosticTroubleCode> = lock.withLock {
         val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
-        active.readStoredDtcs() + active.readPendingDtcs()
+        mergeDtcsByCode(
+            active.readStoredDtcs(),
+            active.readPendingDtcs(),
+            runCatching { active.readPermanentDtcs() }.getOrDefault(emptyList())
+        )
     }
 
     data class ModuleScanResult(
