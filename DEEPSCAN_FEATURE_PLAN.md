@@ -58,19 +58,19 @@ API) for content we'd have to source ourselves.
 | 4 | **Mode 09 extras** — Calibration IDs / CVN beyond VIN | ✅ Done (ECU name, calibration ID, CVN) | S | Android |
 | 5 | **Health Score gauge (0–100)** — one number summarising health | ✅ Done (`VehicleHealth`, `HealthScoreView` on the Scan screen) | S | Android |
 | 6 | **Readiness monitors** ("ready for emissions test?") | ✅ Done (`ObdReadiness`, Emissions button) | M | Android |
-| 7 | **Branded PDF scan report** (logo, shop info, DTCs, log) | Missing | M | Android (share/print) |
-| 8 | **Multi-channel live graph (up to 8) with Graphs/Dials/Merge views** | Partial (we chart telemetry) | M | Android |
+| 7 | **Branded PDF scan report** (logo, shop info, DTCs, log) | ✅ Done (`BrandedReportPdf`, Export customer report on the Scan screen) | M | Android (share/print) |
+| 8 | **Multi-channel live graph (up to 8) with Graphs/Dials/Merge views** | ✅ Done (`LiveGraphActivity`, all 14 channels) | M | Android |
 | 9 | **Special Functions that actually execute** (throttle reset, DPF regen, oil reset, ABS bleed…) | Catalog exists; real routines uncertain | L–XL, **needs data source** | Android |
 | 10 | **Manufacturer PIDs (Mode 22)** — VW-specific live values | Missing (we have UDS plumbing) | M–L, **needs data source** | Android |
 | 11 | **Enriched DTC descriptions** (causes/symptoms/fixes) | Basic table only | M, **needs data source** | Android |
 | 12 | **Excel command sets** (import a batch of commands, run all) | Missing | M | **Windows-leaning** |
 | 13 | **Customer CRM** (name/phone/notes, session history per VIN) | Partial (garage profiles) | M | Either |
-| 14 | **Customer Export Pack** (ZIP: PDF + CSV + VIN JSON) | Missing | S (after #7) | Android |
+| 14 | **Customer Export Pack** (ZIP: PDF + CSV + VIN JSON) | ✅ Done (`CustomerExportPack`) | S (after #7) | Android |
 | 15 | **Python scripting console** | Missing | L | **Windows only** (hard on Android) |
 | 16 | **PCAP / Wireshark export of CAN capture** | Missing (we capture, don't export .pcap) | S–M | **Windows-leaning** |
 | 17 | **AT command reference (99 commands, searchable)** | Missing | S | Android |
 | 18 | **Licence tiers / activation (ECDSA .lic)** | Missing | L | **Skip** (see below) |
-| 19 | **Shop branding settings** (name/address/logo) | Missing | S | Android (feeds #7) |
+| 19 | **Shop branding settings** (name/address/logo) | ✅ Done (Settings → Report details; logo not yet) | S | Android (feeds #7) |
 | 20 | **First-run wizard + user segment (Enthusiast/Pro/Dev)** | Missing | M | Optional |
 
 ---
@@ -105,9 +105,15 @@ Every phase = version bump + cloud build + release, per our normal rules.
   one `LiveTraceBuffer`, so switching mode keeps the trace. Channels are pickable from
   all 14 `LiveMetric`s.
 
-**Phase 3 — "Reports the owner can keep/share" (M)**
-- Branded PDF scan report (#7) → then Shop branding settings (#19) →
-  Customer Export Pack ZIP (#14). All route through `ExportNaming`.
+**Phase 3 — "Reports the owner can keep/share" (M) — DONE**
+- ✅ Shop branding settings (#19): Settings → Report details. All optional; blank
+  prints a generic heading. Stored on the phone only. A logo image is still to do.
+- ✅ Branded PDF report (#7): `BrandedReportPdf` lays out a letterhead, the health
+  score with its reasons, a per-module code table and readiness. Printed black on
+  white regardless of app theme so it does not eat a cartridge.
+- ✅ Customer Export Pack (#14): `CustomerExportPack` zips PDF + CSV + JSON. Entry
+  names inside the ZIP are version-stamped too, since files travel once unzipped.
+- Both reachable from "Export customer report" on the Scan screen, after a scan.
 
 **Phase 4 — "Deeper VW-specific diagnostics" (L, needs a data source)**
 - Manufacturer Mode 22 PIDs + enriched DTC text + real Special Functions.

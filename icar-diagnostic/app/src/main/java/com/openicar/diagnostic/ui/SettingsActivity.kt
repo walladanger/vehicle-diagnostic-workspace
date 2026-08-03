@@ -456,6 +456,9 @@ class SettingsActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.vagDataPackButton).setOnClickListener {
             startActivity(Intent(this, VagDataPackActivity::class.java))
         }
+        findViewById<Button>(R.id.shopProfileButton).setOnClickListener {
+            startActivity(Intent(this, ShopProfileActivity::class.java))
+        }
     }
 
     // ------------------------------------------------------------- display

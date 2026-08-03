@@ -161,6 +161,7 @@
                 <Button android:id="@+id/exportAdapterLogButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Export adapter log" />
                 <Button android:id="@+id/elmErrorsButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="View ELM327 errors" />
                 <Button android:id="@+id/vagDataPackButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="VAG data pack" />
+                <Button android:id="@+id/shopProfileButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Report details" />
 
                 <TextView style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Logs are kept for every run and on crashes — nothing is deleted automatically. Export them any time above." />
             </LinearLayout>

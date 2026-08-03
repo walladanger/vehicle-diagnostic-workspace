@@ -1,6 +1,8 @@
 package com.openicar.diagnostic.ui
 
+import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableStringBuilder
@@ -18,8 +20,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.openicar.diagnostic.AppLogger
+import com.openicar.diagnostic.ExportNaming
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.DiagnosticTroubleCode
+import com.openicar.diagnostic.obd.HealthScore
 import com.openicar.diagnostic.obd.DtcCause
 import com.openicar.diagnostic.obd.DtcDetail
 import com.openicar.diagnostic.obd.EcuCategory
@@ -31,6 +35,15 @@ import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.obd.ReadinessReport
 import com.openicar.diagnostic.obd.VehicleHealth
 import com.openicar.diagnostic.obd.VinDecoder
+import com.openicar.diagnostic.report.BrandedReportPdf
+import com.openicar.diagnostic.report.CustomerExportPack
+import com.openicar.diagnostic.report.ReportModule
+import com.openicar.diagnostic.report.ReportVehicle
+import com.openicar.diagnostic.report.ScanReport
+import com.openicar.diagnostic.report.ShopProfilePreferences
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Multi-ECU trouble-code scan. Shows the ECU set that matches the connected car (VW group
@@ -50,7 +63,16 @@ class EcuScanActivity : InsetAwareActivity() {
     private lateinit var detectButton: Button
     private lateinit var healthGauge: HealthScoreView
     private lateinit var healthReasons: TextView
+    private lateinit var reportButton: Button
     private var vehicleDesc = "car"
+
+    // Held so a report can be built after the fact without re-scanning the car.
+    private var lastModules: List<ReportModule> = emptyList()
+    private var lastReadiness: ReadinessReport? = null
+    private var lastFreeze: FreezeFrame? = null
+    private var lastHealth: HealthScore? = null
+    private var pendingExport: ByteArray? = null
+    private var pendingMime = "application/pdf"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -124,6 +146,16 @@ class EcuScanActivity : InsetAwareActivity() {
         root.addView(clearButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)).apply {
             topMargin = dp(8)
         })
+
+        reportButton = Button(this).apply {
+            text = "Export customer report"
+            isAllCaps = false
+            visibility = View.GONE
+            setOnClickListener { chooseReportFormat() }
+        }
+        root.addView(reportButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
+        ).apply { topMargin = dp(8) })
 
         readinessButton = Button(this).apply {
             text = "Check readiness (emissions)"
@@ -259,6 +291,7 @@ class EcuScanActivity : InsetAwareActivity() {
     }
 
     private companion object {
+        const val REQUEST_EXPORT_REPORT = 4101
         val CATEGORY_ORDER = listOf(
             "Engine", "Transmission", "Brakes & Chassis", "Steering & Suspension",
             "Safety", "Driver assist", "Instruments & Infotainment",
@@ -278,6 +311,7 @@ class EcuScanActivity : InsetAwareActivity() {
         }
         scanButton.isEnabled = false
         clearButton.visibility = View.GONE
+        reportButton.visibility = View.GONE
         healthGauge.visibility = View.GONE
         healthReasons.visibility = View.GONE
         healthGauge.clear()
@@ -325,6 +359,15 @@ class EcuScanActivity : InsetAwareActivity() {
     ) {
         val totalCodes = results.sumOf { it.codes.size }
         clearButton.visibility = if (totalCodes > 0) View.VISIBLE else View.GONE
+
+        // Keep the scan so a report can be exported later without going back to the car.
+        lastModules = results.map {
+            ReportModule(it.target.name, it.codes, reachable = it.error == null)
+        }
+        lastReadiness = readiness
+        lastFreeze = freeze
+        reportButton.visibility = View.VISIBLE
+
         showHealthScore(results.flatMap { it.codes }, readiness)
         AppLogger.info("scan", "ECU scan complete modules=${results.size} codes=$totalCodes")
         results.forEach { r ->
@@ -351,12 +394,97 @@ class EcuScanActivity : InsetAwareActivity() {
         resultsView.movementMethod = LinkMovementMethod.getInstance()
     }
 
+    // ----------------------------------------------------------- customer report
+
+    private fun chooseReportFormat() {
+        if (lastModules.isEmpty()) {
+            toast("Run a scan first, then export the report.")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Export report")
+            .setItems(arrayOf("PDF only", "Full pack (PDF + CSV + JSON)")) { _, which ->
+                if (which == 0) exportPdf() else exportPack()
+            }
+            .show()
+    }
+
+    /** Gather the last scan into the report model the writers read from. */
+    private fun buildReport(): ScanReport {
+        val identity = ObdConnectionManager.vehicleIdentity
+        return ScanReport(
+            shop = ShopProfilePreferences.load(this),
+            vehicle = ReportVehicle(
+                description = vehicleDesc,
+                vin = identity?.vin,
+                manufacturer = identity?.manufacturer
+            ),
+            generatedAt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()),
+            appVersion = ExportNaming.appVersion(this),
+            modules = lastModules,
+            health = lastHealth,
+            readiness = lastReadiness,
+            freezeFrame = lastFreeze
+        )
+    }
+
+    private fun exportPdf() {
+        val report = buildReport()
+        pendingExport = runCatching { BrandedReportPdf.render(report) }.getOrElse {
+            AppLogger.error("scan", "Report PDF failed", it)
+            toast("Could not build the PDF.")
+            return
+        }
+        pendingMime = "application/pdf"
+        askWhereToSave(ExportNaming.stamped(this, "scan-report", "pdf"))
+    }
+
+    private fun exportPack() {
+        val report = buildReport()
+        pendingExport = runCatching { CustomerExportPack.build(this, report) }.getOrElse {
+            AppLogger.error("scan", "Report pack failed", it)
+            toast("Could not build the export pack.")
+            return
+        }
+        pendingMime = "application/zip"
+        askWhereToSave(CustomerExportPack.packName(this))
+    }
+
+    private fun askWhereToSave(name: String) {
+        startActivityForResult(
+            Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(pendingMime)
+                .putExtra(Intent.EXTRA_TITLE, name),
+            REQUEST_EXPORT_REPORT
+        )
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_EXPORT_REPORT || resultCode != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        val bytes = pendingExport ?: return
+        runCatching {
+            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                ?: error("Unable to create the file.")
+        }.onSuccess {
+            AppLogger.info("scan", "Report exported (${bytes.size} bytes)")
+            toast("Report saved.")
+        }.onFailure {
+            AppLogger.error("scan", "Report export failed", it)
+            toast(it.message ?: "Export failed.")
+        }
+        pendingExport = null
+    }
+
     /** Show the gauge plus the plain-English reasons behind the number. */
     private fun showHealthScore(
         codes: List<DiagnosticTroubleCode>,
         readiness: ReadinessReport?
     ) {
         val health = VehicleHealth.score(codes, readiness)
+        lastHealth = health
         AppLogger.info("scan", "Health score ${health.score} (${health.band.label})")
 
         healthGauge.visibility = View.VISIBLE

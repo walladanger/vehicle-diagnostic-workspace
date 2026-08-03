@@ -68,6 +68,9 @@
             android:name=".ui.VagDataPackActivity"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".ui.ShopProfileActivity"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".ui.RecordViewerActivity"
             android:screenOrientation="portrait" />
         <activity
