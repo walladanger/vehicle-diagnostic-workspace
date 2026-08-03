@@ -9,6 +9,7 @@ import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.text.style.StyleSpan
 import android.text.style.URLSpan
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
@@ -28,6 +29,7 @@ import com.openicar.diagnostic.obd.EcuTarget
 import com.openicar.diagnostic.obd.FreezeFrame
 import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.obd.ReadinessReport
+import com.openicar.diagnostic.obd.VehicleHealth
 import com.openicar.diagnostic.obd.VinDecoder
 
 /**
@@ -46,6 +48,8 @@ class EcuScanActivity : InsetAwareActivity() {
     private lateinit var clearButton: Button
     private lateinit var readinessButton: Button
     private lateinit var detectButton: Button
+    private lateinit var healthGauge: HealthScoreView
+    private lateinit var healthReasons: TextView
     private var vehicleDesc = "car"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -142,6 +146,23 @@ class EcuScanActivity : InsetAwareActivity() {
         statusView = body("")
         statusView.visibility = View.GONE
         root.addView(statusView)
+
+        // Health score sits directly above the detailed results: the gauge answers "how bad is
+        // it?" at a glance, the reasons underneath answer "why?", and the full per-module list
+        // follows for anyone who wants it. Hidden until there is a scan to summarise.
+        healthGauge = HealthScoreView(this).apply { visibility = View.GONE }
+        root.addView(
+            healthGauge,
+            LinearLayout.LayoutParams(dp(210), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(16)
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+        )
+        healthReasons = body("").apply {
+            visibility = View.GONE
+            setPadding(0, dp(8), 0, 0)
+        }
+        root.addView(healthReasons)
 
         resultsView = TextView(this).apply {
             textSize = 14f
@@ -257,6 +278,9 @@ class EcuScanActivity : InsetAwareActivity() {
         }
         scanButton.isEnabled = false
         clearButton.visibility = View.GONE
+        healthGauge.visibility = View.GONE
+        healthReasons.visibility = View.GONE
+        healthGauge.clear()
         resultsView.text = ""
         statusView.visibility = View.VISIBLE
         statusView.text = "Starting scan…"
@@ -275,10 +299,19 @@ class EcuScanActivity : InsetAwareActivity() {
                     runOnUiThread { statusView.text = "Reading freeze frame…" }
                     runCatching { ObdConnectionManager.readFreezeFrame() }.getOrNull()
                 }
+            // Readiness feeds the health score, so read it as part of the scan rather than
+            // making the owner press the separate button. Failure is fine — the score simply
+            // leaves monitors out of the reckoning.
+            val readiness = if (results.isSuccess) {
+                runOnUiThread { statusView.text = "Reading readiness monitors…" }
+                runCatching { ObdConnectionManager.readReadiness() }.getOrNull()
+            } else {
+                null
+            }
             runOnUiThread {
                 scanButton.isEnabled = true
                 statusView.visibility = View.GONE
-                results.onSuccess { render(it, freeze) }.onFailure {
+                results.onSuccess { render(it, freeze, readiness) }.onFailure {
                     resultsView.text = "Scan could not run.\n\n${it.message ?: "The adapter did not respond."}"
                 }
             }
@@ -287,10 +320,12 @@ class EcuScanActivity : InsetAwareActivity() {
 
     private fun render(
         results: List<ObdConnectionManager.ModuleScanResult>,
-        freeze: FreezeFrame? = null
+        freeze: FreezeFrame? = null,
+        readiness: ReadinessReport? = null
     ) {
         val totalCodes = results.sumOf { it.codes.size }
         clearButton.visibility = if (totalCodes > 0) View.VISIBLE else View.GONE
+        showHealthScore(results.flatMap { it.codes }, readiness)
         AppLogger.info("scan", "ECU scan complete modules=${results.size} codes=$totalCodes")
         results.forEach { r ->
             AppLogger.info("scan", "  ${r.target.name}: " +
@@ -314,6 +349,32 @@ class EcuScanActivity : InsetAwareActivity() {
         appendFreezeFrame(sb, freeze)
         resultsView.text = sb
         resultsView.movementMethod = LinkMovementMethod.getInstance()
+    }
+
+    /** Show the gauge plus the plain-English reasons behind the number. */
+    private fun showHealthScore(
+        codes: List<DiagnosticTroubleCode>,
+        readiness: ReadinessReport?
+    ) {
+        val health = VehicleHealth.score(codes, readiness)
+        AppLogger.info("scan", "Health score ${health.score} (${health.band.label})")
+
+        healthGauge.visibility = View.VISIBLE
+        healthGauge.setScore(health)
+
+        healthReasons.text = if (health.isClean) {
+            health.summary()
+        } else {
+            buildString {
+                append("Vehicle health: ").append(health.score).append("/100\n")
+                health.deductions.forEach { append("• ").append(it.reason).append('\n') }
+                if (readiness == null) {
+                    append("\nThis car didn't return readiness data, so emissions monitors ")
+                    append("aren't included in the score.")
+                }
+            }.trimEnd()
+        }
+        healthReasons.visibility = View.VISIBLE
     }
 
     private fun appendFreezeFrame(sb: SpannableStringBuilder, freeze: FreezeFrame?) {

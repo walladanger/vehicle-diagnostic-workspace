@@ -23,6 +23,16 @@
     <color name="danger_container">#450A0A</color>
     <color name="success">#F59E0B</color>
     <color name="info">#A1A1AA</color>
+
+    <!-- Health-score gauge bands. Like the other custom dials these keep their own colours
+         rather than the zinc/red tokens: the whole point of the gauge is that the colour
+         tells you the answer before you read the number. -->
+    <color name="health_excellent">#22C55E</color>
+    <color name="health_good">#84CC16</color>
+    <color name="health_fair">#F59E0B</color>
+    <color name="health_poor">#F97316</color>
+    <color name="health_critical">#DC2626</color>
+    <color name="health_track">#27272A</color>
     <color name="chrome">#09090B</color>
     <color name="chrome_light">#27272A</color>
     <color name="chrome_text">#FAFAFA</color>

@@ -56,7 +56,7 @@ API) for content we'd have to source ourselves.
 | 2 | **Permanent DTCs (Mode 0A)** — codes you can't clear | ✅ Done (v0.6.35) | S | Android |
 | 3 | **O₂ monitor (Mode 05) / on-board monitors (Mode 06)** — PASS/FAIL test results | Missing | M | Android |
 | 4 | **Mode 09 extras** — Calibration IDs / CVN beyond VIN | ✅ Done (ECU name, calibration ID, CVN) | S | Android |
-| 5 | **Health Score gauge (0–100)** — one number summarising health | Missing | S | Android |
+| 5 | **Health Score gauge (0–100)** — one number summarising health | ✅ Done (`VehicleHealth`, `HealthScoreView` on the Scan screen) | S | Android |
 | 6 | **Readiness monitors** ("ready for emissions test?") | ✅ Done (`ObdReadiness`, Emissions button) | M | Android |
 | 7 | **Branded PDF scan report** (logo, shop info, DTCs, log) | Missing | M | Android (share/print) |
 | 8 | **Multi-channel live graph (up to 8) with Graphs/Dials/Merge views** | Partial (we chart telemetry) | M | Android |
@@ -92,10 +92,14 @@ Every phase = version bump + cloud build + release, per our normal rules.
   the most useful thing to tell the driver) and explains permanent codes in both
   the results list and the clear-codes confirmation.
 
-**Phase 2 — "Make the dashboard tell a story" (S–M) — NEXT**
+**Phase 2 — "Make the dashboard tell a story" (S–M) — IN PROGRESS**
 - Readiness monitors are already done (`ObdReadiness` + the Emissions button).
-- Still to do: Health Score gauge (0–100) + a cleaner live-graph view
-  (Graphs / Dials / Merge toggle over the channels we already poll).
+- ✅ Health Score gauge (0–100). `VehicleHealth` scores a scan from the codes plus
+  readiness; `HealthScoreView` draws it above the results on the Scan screen, with
+  the reasons underneath so the number always explains itself. The scan now reads
+  readiness automatically so monitors count toward the score.
+- Still to do: a cleaner live-graph view (Graphs / Dials / Merge toggle over the
+  channels we already poll).
 
 **Phase 3 — "Reports the owner can keep/share" (M)**
 - Branded PDF scan report (#7) → then Shop branding settings (#19) →
