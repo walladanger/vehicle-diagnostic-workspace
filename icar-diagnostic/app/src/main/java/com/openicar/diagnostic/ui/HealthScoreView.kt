@@ -9,7 +9,6 @@ import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.DecelerateInterpolator
-import androidx.core.content.ContextCompat
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.HealthBand
 import com.openicar.diagnostic.obd.HealthScore
@@ -31,7 +30,7 @@ class HealthScoreView @JvmOverloads constructor(
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = ContextCompat.getColor(context, R.color.health_track)
+        color = context.getColor(R.color.health_track)
     }
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -40,11 +39,11 @@ class HealthScoreView @JvmOverloads constructor(
     private val scorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        color = ContextCompat.getColor(context, R.color.dashboard_foreground)
+        color = context.getColor(R.color.dashboard_foreground)
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        color = ContextCompat.getColor(context, R.color.dashboard_muted)
+        color = context.getColor(R.color.dashboard_muted)
     }
 
     private val oval = RectF()
@@ -59,7 +58,7 @@ class HealthScoreView @JvmOverloads constructor(
     fun setScore(score: HealthScore, animate: Boolean = true) {
         band = score.band
         hasScore = true
-        arcPaint.color = ContextCompat.getColor(context, colorFor(score.band))
+        arcPaint.color = context.getColor(colorFor(score.band))
         animator?.cancel()
         val target = score.score.toFloat()
         if (!animate) {
@@ -94,8 +93,9 @@ class HealthScoreView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = resolveSize((220 * resources.displayMetrics.density).toInt(), widthMeasureSpec)
-        // A 240-degree arc is wider than it is tall, so ask for less height than width.
-        setMeasuredDimension(width, resolveSize((width * 0.72f).toInt(), heightMeasureSpec))
+        // A 240-degree arc is wider than it is tall, so ask for less height than width — but
+        // enough to clear the band label, whose baseline sits at about 0.73 * width.
+        setMeasuredDimension(width, resolveSize((width * HEIGHT_RATIO).toInt(), heightMeasureSpec))
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -146,5 +146,7 @@ class HealthScoreView @JvmOverloads constructor(
         /** 240-degree arc with the gap at the bottom, so it reads like a dial. */
         const val START_ANGLE = 150f
         const val SWEEP = 240f
+        /** Tall enough for the arc, the score, and the band label underneath it. */
+        const val HEIGHT_RATIO = 0.82f
     }
 }
