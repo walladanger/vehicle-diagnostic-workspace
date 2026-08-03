@@ -33,6 +33,16 @@
     <color name="health_poor">#F97316</color>
     <color name="health_critical">#DC2626</color>
     <color name="health_track">#27272A</color>
+
+    <!-- Merge-mode trace colours. Distinct hues so overlapping channels stay tellable apart
+         against the near-black canvas; like the other dials these sit outside the zinc/red
+         tokens on purpose. -->
+    <color name="trace_1">#DC2626</color>
+    <color name="trace_2">#22C55E</color>
+    <color name="trace_3">#3B82F6</color>
+    <color name="trace_4">#F59E0B</color>
+    <color name="trace_5">#A855F7</color>
+    <color name="trace_6">#06B6D4</color>
     <color name="chrome">#09090B</color>
     <color name="chrome_light">#27272A</color>
     <color name="chrome_text">#FAFAFA</color>

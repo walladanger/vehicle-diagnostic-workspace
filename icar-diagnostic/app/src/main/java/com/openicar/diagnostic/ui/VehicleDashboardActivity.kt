@@ -246,6 +246,9 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.customDashboardButton).setOnClickListener {
             startActivity(Intent(this, CustomDashboardActivity::class.java))
         }
+        findViewById<Button>(R.id.liveGraphButton).setOnClickListener {
+            startActivity(Intent(this, LiveGraphActivity::class.java))
+        }
         findViewById<Button>(R.id.liveStreamButton).setOnClickListener { toggleLiveStream() }
         mapOf(
             R.id.poll200Button to 200L,

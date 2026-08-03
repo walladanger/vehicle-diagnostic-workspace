@@ -130,6 +130,7 @@
                         <Button android:id="@+id/analyticsButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/chrome_light" android:textColor="@color/ink" android:minWidth="120dp" android:text="Analytics" />
                         <Button android:id="@+id/viewButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/accent" android:minWidth="110dp" android:text="View" />
                         <Button android:id="@+id/customDashboardButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/brand" android:minWidth="150dp" android:text="Custom dashboard" />
+                        <Button android:id="@+id/liveGraphButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/brand" android:minWidth="150dp" android:text="Graphs / Dials" />
                     </LinearLayout>
                 </HorizontalScrollView>
 

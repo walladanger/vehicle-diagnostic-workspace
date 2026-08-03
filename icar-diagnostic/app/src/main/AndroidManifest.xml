@@ -44,6 +44,9 @@
             android:name=".ui.CustomDashboardActivity"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".ui.LiveGraphActivity"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".ui.SplashActivity"
             android:exported="true"
             android:screenOrientation="portrait">

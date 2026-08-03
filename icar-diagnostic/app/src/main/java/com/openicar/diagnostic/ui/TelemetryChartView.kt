@@ -43,6 +43,19 @@ class TelemetryChartView @JvmOverloads constructor(
         invalidate()
     }
 
+    /**
+     * Replace the whole series at once. Callers that keep their own history (the live-data
+     * screen holds one buffer shared by all three view modes) use this instead of [addValue]
+     * so redrawing is idempotent — re-rendering the same history twice cannot duplicate points,
+     * and switching view mode can seed a fresh chart with the trace so far.
+     */
+    fun setSeries(newValues: List<Float>) {
+        values.clear()
+        newValues.forEach { values.addLast(it.coerceIn(minimum, maximum)) }
+        while (values.size > MAX_POINTS) values.removeFirst()
+        invalidate()
+    }
+
     fun addValue(value: Float) {
         values.addLast(value.coerceIn(minimum, maximum))
         while (values.size > MAX_POINTS) values.removeFirst()

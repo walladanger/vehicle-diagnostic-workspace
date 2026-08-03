@@ -92,14 +92,18 @@ Every phase = version bump + cloud build + release, per our normal rules.
   the most useful thing to tell the driver) and explains permanent codes in both
   the results list and the clear-codes confirmation.
 
-**Phase 2 — "Make the dashboard tell a story" (S–M) — IN PROGRESS**
+**Phase 2 — "Make the dashboard tell a story" (S–M) — DONE**
 - Readiness monitors are already done (`ObdReadiness` + the Emissions button).
 - ✅ Health Score gauge (0–100). `VehicleHealth` scores a scan from the codes plus
   readiness; `HealthScoreView` draws it above the results on the Scan screen, with
   the reasons underneath so the number always explains itself. The scan now reads
   readiness automatically so monitors count toward the score.
-- Still to do: a cleaner live-graph view (Graphs / Dials / Merge toggle over the
-  channels we already poll).
+- ✅ Live-graph view. `LiveGraphActivity` ("Graphs / Dials" on the dashboard) shows the
+  polled channels three ways: Graphs (one strip per channel on its own scale), Dials
+  (grid, colour-coded by each channel's warning/critical thresholds) and Merge (all
+  channels overlaid on shared 0–1 axes to compare shape and timing). History lives in
+  one `LiveTraceBuffer`, so switching mode keeps the trace. Channels are pickable from
+  all 14 `LiveMetric`s.
 
 **Phase 3 — "Reports the owner can keep/share" (M)**
 - Branded PDF scan report (#7) → then Shop branding settings (#19) →
