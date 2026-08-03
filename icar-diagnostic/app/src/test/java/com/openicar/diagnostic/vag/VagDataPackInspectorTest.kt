@@ -21,7 +21,8 @@ class VagDataPackInspectorTest {
         assertEquals("2026-01-04 11:26:48", pack.menuBuildTime)
         assertEquals("2025-12-10 17:04:16", pack.languageBuildTime)
         assertTrue(pack.isComplete)
-        assertEquals(33, pack.files.size)
+        assertTrue(pack.hasDiagnosticContent)
+        assertEquals(32, pack.files.size)
     }
 
     @Test
@@ -32,6 +33,32 @@ class VagDataPackInspectorTest {
 
         assertFalse(pack.isComplete)
         assertTrue("Service.bin" in pack.missingFiles)
+    }
+
+    @Test
+    fun licenceFileIsNotRequired() {
+        // license.dat is vendor activation, not diagnostic data — a pack without it is usable.
+        assertFalse("license.dat" in VagDataPackInspector.requiredFiles)
+
+        val files = VagDataPackInspector.requiredFiles.associateWith { ByteArray(4) }
+        assertTrue(VagDataPackInspector.inspect(FakeSource("V34.30", files)).isComplete)
+    }
+
+    @Test
+    fun partialPackIsFlaggedEvenWhenManyFilesArePresent() {
+        // Mirrors the real partial copy: all the small supporting files, none of the content
+        // libraries. It must NOT read as usable just because most file names are there.
+        val supporting = VagDataPackInspector.requiredFiles
+            .filterNot { it in VagDataPackInspector.contentLibraries }
+            .associateWith { ByteArray(4) }
+
+        val pack = VagDataPackInspector.inspect(FakeSource("V34.30", supporting))
+
+        assertFalse(pack.hasDiagnosticContent)
+        assertTrue("DtcLib.bin" in pack.missingContent)
+        assertTrue("LdsLib.bin" in pack.missingContent)
+        val warning = pack.contentWarning()
+        assertTrue(warning != null && warning.contains("fault-code descriptions"))
     }
 
     @Test

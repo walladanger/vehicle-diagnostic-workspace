@@ -105,16 +105,19 @@ class VagDataPackActivity : InsetAwareActivity() {
     }
 
     private fun render(pack: VagDataPack, sample: List<String> = emptyList()) {
-        statusText.text = if (pack.isComplete) {
-            "${pack.version} data pack ready"
-        } else {
-            "${pack.version} data pack incomplete"
+        statusText.text = when {
+            !pack.hasDiagnosticContent -> "${pack.version} data pack unusable — content missing"
+            pack.isComplete -> "${pack.version} data pack ready"
+            else -> "${pack.version} data pack incomplete"
         }
         val missing = if (pack.missingFiles.isEmpty()) {
             "Required files: all ${pack.files.count { it.required }} present"
         } else {
             "Missing: ${pack.missingFiles.joinToString()}"
         }
+        // A partial copy can have most file names present and still answer nothing, so say so
+        // plainly rather than leaving the owner to read a list of file names.
+        val contentWarning = pack.contentWarning()?.let { "\n\n⚠ $it" }.orEmpty()
         val decoded = if (sample.isEmpty()) "" else buildString {
             append("\n\nDecoded text sample (from VAG_EN)\n")
             sample.forEach { append("• ").append(it).append('\n') }
@@ -125,7 +128,7 @@ class VagDataPackActivity : InsetAwareActivity() {
             Size: ${String.format(Locale.US, "%.2f MiB", pack.totalBytes / 1048576.0)}
             Menu build: ${pack.menuBuildTime.ifBlank { "Unknown" }}
             Language build: ${pack.languageBuildTime.ifBlank { "Unknown" }}
-            $missing
+            $missing$contentWarning
 
             Integration status
             Read-only data-pack access is enabled. Vehicle communication remains disabled.
