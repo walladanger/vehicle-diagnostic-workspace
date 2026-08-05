@@ -17,6 +17,7 @@ import android.widget.Toast
 import com.openicar.diagnostic.AppLogger
 import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.DiagnosticTroubleCode
+import com.openicar.diagnostic.obd.DtcStatus
 import com.openicar.diagnostic.obd.EcuCategory
 import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.EcuTarget
@@ -181,18 +182,35 @@ class EcuScanActivity : InsetAwareActivity() {
         sb.append("(Full results saved to the app log.)\n\n")
         results.forEach { r ->
             sb.append("▾ ${r.target.name}\n")
+            val nonPermanent = r.codes.filter { it.status != DtcStatus.PERMANENT }
             when {
                 r.error != null -> sb.append("   No response from this module.\n\n")
                 r.codes.isEmpty() -> sb.append("   No trouble codes.\n\n")
+                nonPermanent.isEmpty() -> sb.append("   No stored or pending codes.\n\n")
                 else -> {
-                    r.codes.forEach { code -> appendCode(sb, code) }
+                    nonPermanent.forEach { code -> appendCode(sb, code) }
                     sb.append("\n")
                 }
             }
         }
+        appendPermanentCodes(sb, results)
         appendFreezeFrame(sb, freeze)
         resultsView.text = sb
         resultsView.movementMethod = LinkMovementMethod.getInstance()
+    }
+
+    /**
+     * Permanent codes (Mode 0A) are confirmed faults the car keeps until it re-runs and
+     * passes the related monitor itself — clearing codes or disconnecting the battery does
+     * NOT remove them. They're already read as part of each module scan; call this out
+     * separately so the owner doesn't mistake them for an ordinary code that "clear" will fix.
+     */
+    private fun appendPermanentCodes(sb: SpannableStringBuilder, results: List<ObdConnectionManager.ModuleScanResult>) {
+        val permanent = results.flatMap { r -> r.codes.filter { it.status == DtcStatus.PERMANENT } }
+        if (permanent.isEmpty()) return
+        sb.append("🔒 Permanent codes (won't clear until the car passes the related monitor)\n")
+        permanent.forEach { code -> appendCode(sb, code) }
+        sb.append("\n")
     }
 
     private fun appendFreezeFrame(sb: SpannableStringBuilder, freeze: FreezeFrame?) {
