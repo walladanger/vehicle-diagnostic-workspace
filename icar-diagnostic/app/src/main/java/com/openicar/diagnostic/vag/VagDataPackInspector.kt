@@ -79,6 +79,14 @@ interface VagDataSource {
     val folderName: String
     fun files(): List<VagSourceFile>
     fun readPrefix(name: String, limit: Int): ByteArray
+
+    /**
+     * Read the ENTIRE contents of [name]. Only safe for files small enough to hold in memory
+     * at once (a few MB) - e.g. `EcuVariantsLib.bin` (~3.3 MB). Do NOT use this for the large
+     * multi-ten-MB tables (`DtcLib.bin`, `VAG_EN.vdb`) - those need streaming decode if a full
+     * read is ever needed, not a naive whole-file byte array.
+     */
+    fun readFile(name: String): ByteArray
 }
 
 data class VagSourceFile(val name: String, val size: Long)

@@ -1,6 +1,7 @@
 package com.openicar.diagnostic.ui
 
 import android.app.AlertDialog
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableStringBuilder
@@ -23,6 +24,7 @@ import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.EcuTarget
 import com.openicar.diagnostic.obd.FreezeFrame
 import com.openicar.diagnostic.obd.ObdConnectionManager
+import com.openicar.diagnostic.obd.ReadinessStatus
 import com.openicar.diagnostic.obd.VinDecoder
 
 /**
@@ -98,6 +100,14 @@ class EcuScanActivity : InsetAwareActivity() {
             topMargin = dp(8)
         })
 
+        root.addView(Button(this).apply {
+            text = "On-board monitor tests (Mode 06)…"
+            isAllCaps = false
+            setOnClickListener { startActivity(Intent(this@EcuScanActivity, Mode06Activity::class.java)) }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)).apply {
+            topMargin = dp(8)
+        })
+
         statusView = body("")
         statusView.visibility = View.GONE
         root.addView(statusView)
@@ -155,10 +165,15 @@ class EcuScanActivity : InsetAwareActivity() {
                     runOnUiThread { statusView.text = "Reading freeze frame…" }
                     runCatching { ObdConnectionManager.readFreezeFrame() }.getOrNull()
                 }
+            // Readiness (Mode 01 PID 01) isn't tied to any one module - read it once per scan.
+            val readiness = results.getOrNull()?.let {
+                runOnUiThread { statusView.text = "Reading readiness monitors…" }
+                runCatching { ObdConnectionManager.readReadiness() }.getOrNull()
+            }
             runOnUiThread {
                 scanButton.isEnabled = true
                 statusView.visibility = View.GONE
-                results.onSuccess { render(it, freeze) }.onFailure {
+                results.onSuccess { render(it, freeze, readiness) }.onFailure {
                     resultsView.text = "Scan could not run.\n\n${it.message ?: "The adapter did not respond."}"
                 }
             }
@@ -167,7 +182,8 @@ class EcuScanActivity : InsetAwareActivity() {
 
     private fun render(
         results: List<ObdConnectionManager.ModuleScanResult>,
-        freeze: FreezeFrame? = null
+        freeze: FreezeFrame? = null,
+        readiness: ReadinessStatus? = null
     ) {
         val totalCodes = results.sumOf { it.codes.size }
         clearButton.visibility = if (totalCodes > 0) View.VISIBLE else View.GONE
@@ -195,8 +211,28 @@ class EcuScanActivity : InsetAwareActivity() {
         }
         appendPermanentCodes(sb, results)
         appendFreezeFrame(sb, freeze)
+        appendReadiness(sb, readiness)
         resultsView.text = sb
         resultsView.movementMethod = LinkMovementMethod.getInstance()
+    }
+
+    /**
+     * Readiness monitors: the car's own self-tests, same thing an emissions inspection checks.
+     * "Not complete" just means the car hasn't driven the conditions to finish that test yet -
+     * it is NOT a fault, so never phrase it as one. Only unsupported-vs-supported matters; an
+     * unsupported monitor is normal on many vehicles and isn't shown as a problem.
+     */
+    private fun appendReadiness(sb: SpannableStringBuilder, readiness: ReadinessStatus?) {
+        if (readiness == null) return
+        val supported = readiness.supportedMonitors
+        if (supported.isEmpty()) return
+        sb.append("✅ Readiness monitors")
+        sb.append(if (readiness.readyForEmissions) " — ready for emissions\n" else " — not all complete yet\n")
+        supported.forEach { monitor ->
+            val state = if (monitor.ready) "complete" else "not complete"
+            sb.append("   • ${monitor.name}: $state\n")
+        }
+        sb.append("\n")
     }
 
     /**

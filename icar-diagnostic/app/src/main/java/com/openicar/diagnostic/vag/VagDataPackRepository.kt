@@ -5,14 +5,18 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 
 class VagDataPackRepository(private val context: Context) {
-    fun inspect(treeUri: Uri): VagDataPack {
+    fun inspect(treeUri: Uri): VagDataPack = VagDataPackInspector.inspect(resolveSource(treeUri))
+
+    /** Decoded ECU/software variant names (EcuVariantsLib.bin) for the same pack [inspect] reads. */
+    fun readEcuVariants(treeUri: Uri): List<String> =
+        EcuVariantsDecoder.decode(resolveSource(treeUri).readFile("EcuVariantsLib.bin"))
+
+    private fun resolveSource(treeUri: Uri): AndroidVagDataSource {
         val selected = DocumentFile.fromTreeUri(context, treeUri)
             ?: error("The selected data folder is unavailable.")
         val folder = resolveVersionFolder(selected)
             ?: error("Choose a VAG version folder, such as V34.30, or its VAG parent folder.")
-        return VagDataPackInspector.inspect(
-            AndroidVagDataSource(context.contentResolver, folder)
-        )
+        return AndroidVagDataSource(context.contentResolver, folder)
     }
 
     private fun resolveVersionFolder(selected: DocumentFile): DocumentFile? {

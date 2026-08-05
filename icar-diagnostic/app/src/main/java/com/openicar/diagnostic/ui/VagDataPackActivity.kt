@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import com.openicar.diagnostic.R
+import com.openicar.diagnostic.vag.EcuVariantsDecoder
 import com.openicar.diagnostic.vag.VagDataPack
 import com.openicar.diagnostic.vag.VagDataPackInspector
 import com.openicar.diagnostic.vag.VagDataPackRepository
@@ -54,7 +55,8 @@ class VagDataPackActivity : InsetAwareActivity() {
                         .extractStrings(source.readPrefix("VAG_EN.vdb", 262_144), minLength = 6)
                         .filter { s -> s.any(Char::isLetter) }
                         .take(8)
-                    runOnUiThread { render(pack, sample) }
+                    val variants = EcuVariantsDecoder.decode(source.readFile("EcuVariantsLib.bin"))
+                    runOnUiThread { render(pack, sample, variants) }
                 }
             } catch (error: Exception) {
                 runOnUiThread {
@@ -93,8 +95,10 @@ class VagDataPackActivity : InsetAwareActivity() {
         detailText.text = ""
         Thread {
             try {
-                val pack = VagDataPackRepository(this).inspect(uri)
-                runOnUiThread { render(pack) }
+                val repository = VagDataPackRepository(this)
+                val pack = repository.inspect(uri)
+                val variants = runCatching { repository.readEcuVariants(uri) }.getOrDefault(emptyList())
+                runOnUiThread { render(pack, variants = variants) }
             } catch (error: Exception) {
                 runOnUiThread {
                     statusText.text = "Data pack unavailable"
@@ -104,7 +108,7 @@ class VagDataPackActivity : InsetAwareActivity() {
         }.start()
     }
 
-    private fun render(pack: VagDataPack, sample: List<String> = emptyList()) {
+    private fun render(pack: VagDataPack, sample: List<String> = emptyList(), variants: List<String> = emptyList()) {
         statusText.text = if (pack.isComplete) {
             "${pack.version} data pack ready"
         } else {
@@ -118,6 +122,11 @@ class VagDataPackActivity : InsetAwareActivity() {
         val decoded = if (sample.isEmpty()) "" else buildString {
             append("\n\nDecoded text sample (from VAG_EN)\n")
             sample.forEach { append("• ").append(it).append('\n') }
+        }
+        val variantSummary = if (variants.isEmpty()) "" else buildString {
+            append("\n\nECU/software variants (EcuVariantsLib)\n")
+            append("${variants.size} variants decoded, ${variants.distinct().size} unique\n")
+            variants.distinct().take(8).forEach { append("• ").append(it).append('\n') }
         }
         detailText.text = ("""
             Folder: ${pack.folderName}
@@ -135,7 +144,7 @@ class VagDataPackActivity : InsetAwareActivity() {
             Native protocols: ${VagNativeCapabilities.protocols.joinToString()}
             Candidate adapter endpoints: ${VagNativeCapabilities.candidateEndpoints.joinToString()}
             Safety gate: identification, DTC reads, data reads, and tester-present only
-        """.trimIndent() + decoded)
+        """.trimIndent() + decoded + variantSummary)
     }
 
     private fun preferences() =

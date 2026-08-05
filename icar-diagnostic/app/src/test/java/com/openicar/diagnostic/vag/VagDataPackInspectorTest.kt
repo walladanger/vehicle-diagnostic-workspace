@@ -56,6 +56,8 @@ class VagDataPackInspectorTest {
 
         override fun readPrefix(name: String, limit: Int): ByteArray =
             values[name]?.copyOf(minOf(values[name]?.size ?: 0, limit)) ?: ByteArray(0)
+
+        override fun readFile(name: String): ByteArray = values[name] ?: ByteArray(0)
     }
 
     private class FileSource(private val folder: Path) : VagDataSource {
@@ -74,5 +76,8 @@ class VagDataPackInspectorTest {
                 val count = input.read(bytes)
                 if (count <= 0) ByteArray(0) else bytes.copyOf(count)
             }
+
+        override fun readFile(name: String): ByteArray =
+            Files.readAllBytes(folder.resolve(name))
     }
 }

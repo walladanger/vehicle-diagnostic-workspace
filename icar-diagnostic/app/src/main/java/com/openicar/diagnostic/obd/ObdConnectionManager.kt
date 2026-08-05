@@ -302,6 +302,18 @@ object ObdConnectionManager {
         active.readFreezeFrame()
     }
 
+    /** Read readiness monitor status (Mode 01 PID 01). Null if the car didn't answer. */
+    fun readReadiness(): ReadinessStatus? = lock.withLock {
+        val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
+        active.readReadiness()
+    }
+
+    /** Read Mode 06 on-board monitor test results for one monitor ID. Null if unsupported. */
+    fun readOnBoardMonitor(monitorId: Int): Mode06Result? = lock.withLock {
+        val active = session ?: throw ElmTransportException("No OBD adapter is connected.")
+        active.readOnBoardMonitor(monitorId)
+    }
+
     fun disconnect() = lock.withLock {
         // User-initiated: stop any reconnect loop and tear everything down for good.
         stopReconnect = true

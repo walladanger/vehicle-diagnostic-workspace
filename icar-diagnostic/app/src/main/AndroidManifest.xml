@@ -32,6 +32,9 @@
             android:name=".ui.EcuScanActivity"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".ui.Mode06Activity"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".ui.VehicleDashboardActivity"
             android:screenOrientation="portrait" />
         <activity

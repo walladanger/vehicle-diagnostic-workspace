@@ -1,0 +1,271 @@
+NEXT STEPS — OBD Migration Handoff Kit follow-up
+Updated: 2026-08-05 (session 3)
+Current app version after this session: v0.6.11 (versionCode 21)
+Branch: feature/permanent-dtc-section (NOT pushed to GitHub yet — no
+git credentials in the sandbox that did this work; push from your machine)
+
+======================================================================
+DONE (Work Order 1 — verify Phase 1 UI exposure)
+======================================================================
+
+1. Permanent DTCs (Mode 0A) — FIXED
+   - Engine already read them (ObdSession.readPermanentDtcs, and
+     readModuleDtcs merges them into module scan results).
+   - UI bug: EcuScanActivity showed them mixed into the ordinary
+     stored/pending list with only a small "(permanent)" tag — easy to
+     mistake for a code "Clear codes" will remove.
+   - Fix: EcuScanActivity.kt now filters permanent codes into their own
+     section with a plain-language explanation (they only clear once
+     the car re-runs and passes the related monitor).
+
+2. Calibration ID / CVN — ALREADY WIRED, NO CHANGE NEEDED
+   - VehicleInfo.displayLines() already includes both, and
+     VehicleDashboardActivity already renders displayLines() on the
+     vehicle panel.
+
+3. Freeze-frame — ALREADY WIRED, NO CHANGE NEEDED
+   - EcuScanActivity.appendFreezeFrame() already shows trigger code and
+     sensor values.
+
+======================================================================
+DONE (Work Order 2 — Readiness monitors)
+======================================================================
+
+- New file: obd/Readiness.kt
+  - IgnitionType (SPARK/COMPRESSION), MonitorStatus, ReadinessStatus
+    (with supportedMonitors / readyForEmissions helpers).
+  - ReadinessDecoder.decode(ElmResponse): marker-scans for "41 01",
+    decodes byte A (MIL + DTC count), byte B (continuous monitor
+    support/ready: misfire, fuel system, comprehensive component +
+    ignition type flag), bytes C/D (once-per-trip monitors — different
+    set for spark vs compression ignition per SAE J1979).
+  - Never reports "ready for emissions" off zero supported monitors;
+    unsupported monitors are simply omitted from display, not marked
+    failed.
+- ObdSession.readReadiness(): ReadinessStatus? — sends "0101".
+- ObdConnectionManager.readReadiness() wrapper.
+- EcuScanActivity: scan flow now also reads readiness once per scan
+  (not tied to any one module) and renders a "✅ Readiness monitors"
+  section listing only supported monitors, worded as
+  complete/not complete (never "pass/fail").
+- Tests: app/src/test/.../obd/ReadinessTest.kt.
+
+======================================================================
+DONE (Work Order 3 — Mode 06 on-board monitor results)
+======================================================================
+
+- Promoted the ISO-TP frame reassembly helper that VIN decoding already
+  used (was a private fun inside VehicleIdentityDecoder) to a shared
+  top-level `internal fun reassembleIsoTpFrames()` in VehicleIdentity.kt.
+- New file: obd/Mode06.kt — deliberately a RAW decoder (TID/UAID/value/
+  min/max exactly as the ECU sent them, no human labels, no unit
+  conversion, no pass/fail wording), because TID/UAID meaning is
+  manufacturer-specific and this app has no verified reference table.
+- ObdSession.readOnBoardMonitor(monitorId) / ObdConnectionManager wrapper.
+- New screen: ui/Mode06Activity.kt — checks monitor IDs 0x01–0x0A
+  (a conservative starting set, NOT exhaustive), shows the raw table.
+  Registered in AndroidManifest.xml, launched from a new button on
+  EcuScanActivity.
+- Tests: app/src/test/.../obd/Mode06Test.kt.
+
+NOT DONE for Work Order 3 (deliberately deferred, not a bug):
+   - Human-readable labels for known TIDs/UAIDs — needs a verified
+     reference table this codebase doesn't have.
+   - Monitor-ID scan range (0x01–0x0A) is a starting guess; widen or
+     adjust based on what a known-good scan tool queries on this car.
+
+======================================================================
+DONE (Work Order 5 — VAG enrichment)
+======================================================================
+
+Scope actually completed vs. deferred, and why:
+
+1. EcuVariantsLib.bin — FULLY DECODED AND SHIPPED.
+   - New file: vag/EcuVariantsDecoder.kt.
+   - Layout was reverse-engineered AND VALIDATED against the real
+     bundled file this session (extracted assets/vag/VAG.zip in the
+     sandbox and inspected the actual bytes, not guessed): 4-byte file
+     header, then exactly 31,173 fixed 106-byte records
+     ((3,304,342 - 4) / 106 = 31,173 exactly, zero remainder). Each
+     record = 6-byte binary prefix + ASCII variant name + `~` (0x7E)
+     padding to fill the record. Decoded all 31,173 records with ZERO
+     blank/garbled names. Prefix breakdown: EV_ (24,725), BV_ (5,470),
+     GV_ (673), plus a handful of others - these read as Engine/Body/
+     Gateway "Variant" identifiers.
+   - Added VagDataSource.readFile(name): ByteArray (full-file read;
+     existing readPrefix() only read a capped prefix) to both
+     ZipVagDataSource and AndroidVagDataSource, since EcuVariantsLib.bin
+     (~3.3 MB) needs a full read, unlike the header-only use case
+     readPrefix was built for. Both test fakes in
+     VagDataPackInspectorTest.kt updated to implement it too.
+   - Wired into VagDataPackActivity for BOTH the bundled pack and a
+     user-picked folder: shows total variant count, unique count, and a
+     sample of decoded names.
+   - Tests: vag/EcuVariantsDecoderTest.kt (synthetic fixtures for CI,
+     plus an opt-in VAG_DATA_DIR-gated test that checks the real file
+     decodes to exactly 31,173 names - same convention as the existing
+     VagPackDecoderTest/VagDataPackInspectorTest real-pack tests).
+
+2. DtcLib.bin (DTC code -> description linkage) — GENUINELY ATTEMPTED,
+   STILL UNSOLVED. Do not build on top of a guess here.
+   - Spent real effort this session with the actual file extracted from
+     the bundled ZIP (not simulated): tested the existing notes'
+     hypothesis ("12-byte records, 3 little-endian uint32 columns, low
+     byte after XOR 6 = sequential counter") and it does NOT hold up -
+     the byte that actually varies between records sits at a different
+     position than claimed, and its progression is irregular, not a
+     clean counter.
+   - Also tried anchoring via the known VAG_EN.vdb "Underboost
+     Condition" string (confirmed its raw record header is
+     `00 07 33 00`) and via searching DtcLib.bin for the raw P0299 byte
+     pattern (0x99 0x02 appears, but only about as often as pure chance
+     predicts in a 47 MB file - not a real signal on its own).
+   - Full details of what was tried and ruled out are now in
+     VAG_DECODE_NOTES.md so the next attempt doesn't repeat these dead
+     ends. Recommended next angle: compare DtcLib.bin / OdxLib.bin /
+     GfsHsqlText.bin side by side in a hex editor (GfsHsqlText.bin's
+     name suggests it may be an HSQLDB-format file, worth checking for
+     HSQLDB's own header/magic bytes), or find existing public
+     documentation of the Launch/xTool V34.xx pack format rather than
+     reverse-engineering blind.
+   - Did NOT ship any DTC-code-to-text mapping. A wrong mapping in a
+     vehicle diagnostic tool is worse than none - this was a deliberate
+     judgment call, not something left half-done by accident.
+
+3. LdsLib.bin/BasLib.bin (measured-value labels) — NOT STARTED. Blocked
+   on the same relational-lookup problem as #2 above.
+
+4. Compact SQLite extraction — NOT STARTED. Depends on #2/#3.
+
+No decoded proprietary database CONTENT was committed (per the repo
+rule) - only decoder CODE, plus the couple of example variant-name/DTC-
+description strings already present in VAG_DECODE_NOTES.md and the
+existing tests before this session, which this session did not expand.
+
+======================================================================
+NOT VERIFIED / NOT DONE (infrastructure, applies to everything above)
+======================================================================
+
+   - Did NOT run the Gradle build/tests. This sandbox has no network
+     path to dl.google.com / services.gradle.org (matches the known
+     limitation in CLAUDE.md), and a standalone Kotlin compiler from
+     GitHub releases was also blocked by the sandbox's network allowlist
+     (release-assets.githubusercontent.com returned 403). All new/
+     changed Kotlin files were manually re-read end-to-end for syntax/
+     type correctness instead - real, but NOT a substitute for a real
+     compile. Run this yourself before install:
+       cd icar-diagnostic
+       .\gradlew testDebugUnitTest assembleDebug --console=plain
+   - The EcuVariantsLib.bin decoder's exact byte offsets WERE verified
+     against the real file using Python in the sandbox (bash has zip/
+     python3 available) before being ported to Kotlin, so confidence
+     there is high even without a Kotlin compile.
+   - Did not add a unit test for EcuScanActivity's/Mode06Activity's/
+     VagDataPackActivity's render() methods specifically (Activities,
+     no Robolectric in this project). All the actual decoding logic is
+     unit tested; only "which section prints where" wiring is not.
+
+======================================================================
+NOT STARTED — remaining Work Orders from the migration handoff kit
+======================================================================
+
+WORK ORDER 4 — Branded PDF diagnostic report
+   - New package: app/src/main/java/com/openicar/diagnostic/report/
+   - Include: app name/version, timestamp, VIN, decoded vehicle info,
+     adapter/protocol info, stored/pending/permanent DTCs, freeze-frame,
+     readiness (now available via ObdSession.readReadiness()), optional
+     telemetry summary, shop branding if configured.
+   - All filenames MUST go through ExportNaming.
+   - Tests: pure report-model assembly test + filename/version test at
+     minimum, even if PDF rendering itself is hard to unit test.
+
+WORK ORDER 6 (from handoff kit, lower priority) — Telemetry UX from
+car-data-logger (C:\Users\Desktop\car-data-logger)
+   - Reference only — it's HTML/JS, not Android. Concepts worth porting
+     into existing Kotlin views (TelemetryChartView.kt,
+     TelemetryPlaybackView.kt, CustomWidgetDashboardView.kt,
+     RecordsActivity.kt, RecordViewerActivity.kt): CSV import, channel
+     selection, single/multi charting, heatmap, scatter plot, timeline
+     navigator, replay canvas, PNG/video export.
+   - Do not paste the JS directly in; translate the concepts.
+
+======================================================================
+HOUSEKEEPING NEEDED BEFORE YOU CAN COMMIT (do this first)
+======================================================================
+
+IMPORTANT: session 2's Readiness/Mode 06 changes AND session 3's VAG
+enrichment changes are all written to disk correctly but NOT committed
+to git. Every attempt to commit from the sandbox this session failed
+with "cannot lock ref" / "Unable to create index.lock" - a *stale* lock
+file from an earlier commit attempt got left behind, and the sandbox's
+OneDrive/FUSE bridge cannot unlink() any file under .git, even ones it
+owns, so the stale lock can never clear itself from inside the sandbox.
+The very first commit of session 2 (39a6eac) succeeded before any stale
+locks existed; every attempt after that, across both sessions, hit one.
+
+Delete these from File Explorer or a normal terminal on your own
+machine (NOT possible from the sandbox that did this work) — the .git
+folder at the very root of vehicle-diagnostic-workspace, NOT inside
+icar-diagnostic\:
+  .git\index.lock          (0 bytes)
+  .git\HEAD.lock           (0 bytes)
+  .git\worktrees\wt-commit  (whole folder)
+  .git\worktrees\wt2        (whole folder)
+
+Then, from a normal terminal in vehicle-diagnostic-workspace:
+  git worktree prune
+  git add NEXT_STEPS.txt VAG_DECODE_NOTES.md ^
+    icar-diagnostic/app/build.gradle.kts ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/obd/Readiness.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/obd/Mode06.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/obd/ObdSession.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/obd/ObdConnectionManager.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/obd/VehicleIdentity.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/ui/EcuScanActivity.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/ui/Mode06Activity.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/ui/VagDataPackActivity.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/vag/EcuVariantsDecoder.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/vag/VagDataPackInspector.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/vag/VagDataPackRepository.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/vag/ZipVagDataSource.kt ^
+    icar-diagnostic/app/src/main/java/com/openicar/diagnostic/vag/AndroidVagDataSource.kt ^
+    icar-diagnostic/app/src/main/AndroidManifest.xml ^
+    icar-diagnostic/app/src/test/java/com/openicar/diagnostic/obd/ReadinessTest.kt ^
+    icar-diagnostic/app/src/test/java/com/openicar/diagnostic/obd/Mode06Test.kt ^
+    icar-diagnostic/app/src/test/java/com/openicar/diagnostic/vag/EcuVariantsDecoderTest.kt ^
+    icar-diagnostic/app/src/test/java/com/openicar/diagnostic/vag/VagDataPackInspectorTest.kt ^
+    icar-diagnostic/app/src/test/java/com/openicar/diagnostic/vag/ZipVagDataSourceTest.kt
+  git commit -m "Work Orders 2, 3 and 5: readiness monitors, Mode 06 raw test results, VAG ECU variant decoding (v0.6.11)"
+
+(the ^ line continuations are for Windows cmd/PowerShell; use \ instead
+if you're in git bash/WSL.) All files listed already exist on disk with
+the finished code - this is purely "tell git about it," no re-writing
+needed. If a fresh `git status --short` looks different from this list
+by the time you run it (e.g. because you already committed session 2's
+files separately), just add whatever's still untracked/modified.
+
+- Several .git/objects/*/tmp_obj_* leftover files also exist from these
+  failed attempts (harmless clutter, git will eventually garbage-collect
+  them; not worth manually hunting down).
+- git status shows ~150+ files as "modified" repo-wide — confirmed this
+  is CRLF/LF line-ending noise only (verified with
+  `git diff --ignore-space-at-eol`, which shows no real change).
+
+======================================================================
+HOW TO RESUME
+======================================================================
+
+1. Delete the stale lock files/worktree folders above, then commit
+   using the command block above.
+2. Push feature/permanent-dtc-section to origin, fast-forward main.
+3. Run the build/tests locally or let CI do it; confirm v0.6.11 builds
+   - this is the first real compile check any of this session's code
+     has had.
+4. On real hardware: try the readiness card and the Mode 06 screen
+   (adjust Mode06Activity.MONITOR_IDS if 0x01-0x0A returns nothing on
+   the VW CC); open the VAG data pack screen and confirm the "ECU/
+   software variants" section shows ~31,173 decoded / distinct names
+   with recognizable EV_/BV_/GV_-prefixed identifiers.
+5. Start Work Order 4 (PDF report) - readiness data is now available to
+   include, so this is a good next target. DtcLib.bin (DTC code -> text)
+   remains open; see VAG_DECODE_NOTES.md before attempting it again.

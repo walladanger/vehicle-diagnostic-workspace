@@ -22,4 +22,9 @@ class AndroidVagDataSource(
             if (count <= 0) ByteArray(0) else bytes.copyOf(count)
         } ?: ByteArray(0)
     }
+
+    override fun readFile(name: String): ByteArray {
+        val file = folder.findFile(name) ?: return ByteArray(0)
+        return resolver.openInputStream(file.uri)?.use { it.readBytes() } ?: ByteArray(0)
+    }
 }

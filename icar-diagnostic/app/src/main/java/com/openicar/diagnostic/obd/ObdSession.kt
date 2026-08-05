@@ -83,6 +83,28 @@ class ObdSession(
     }
 
     /**
+     * Read readiness monitor status (Mode 01 PID 01) - the same self-test status an emissions
+     * inspection checks. Returns null if the car doesn't answer (treat that as "unavailable",
+     * not as a dropped connection - see ReadinessDecoder).
+     */
+    fun readReadiness(): ReadinessStatus? {
+        ensureInitialized()
+        return ReadinessDecoder.decode(queue.execute("0101", 5_000))
+    }
+
+    /**
+     * Read Mode 06 on-board monitor test results for one monitor ID (e.g. 0x01 for "0601").
+     * Which monitor IDs exist is manufacturer/vehicle-specific, so this is a single-monitor,
+     * best-effort read: null means that monitor ID isn't supported or didn't answer, which is
+     * normal and not a dropped connection. See Mode06Decoder for why this stays a raw table.
+     */
+    fun readOnBoardMonitor(monitorId: Int): Mode06Result? {
+        ensureInitialized()
+        val command = "06${monitorId.toString(16).padStart(2, '0').uppercase()}"
+        return Mode06Decoder.decode(queue.execute(command, 8_000), monitorId)
+    }
+
+    /**
      * Read trouble codes from ONE specific ECU by pointing the adapter's CAN headers at it.
      * Powertrain ECUs (7E0-7E7) answer standard OBD mode 03/07; other modules (ABS, airbag,
      * cluster …) answer UDS service 19 02. Call [finishModuleScan] once after a set of scans.

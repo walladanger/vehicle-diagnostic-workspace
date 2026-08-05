@@ -38,6 +38,8 @@ class ZipVagDataSourceTest {
             assertTrue("other.txt" !in names)
             assertTrue(source.readPrefix("Menu.bin", 96).decodeToString().startsWith("2026-01-04 11:26:48"))
             assertEquals(0, source.readPrefix("missing.bin", 96).size)
+            assertEquals(10, source.readFile("DtcLib.bin").size)
+            assertEquals(0, source.readFile("missing.bin").size)
         }
     }
 

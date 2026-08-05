@@ -1,5 +1,32 @@
 package com.openicar.diagnostic.obd
 
+/**
+ * Join ISO-TP frames (already header-stripped by [ElmResponse.hexPayloads]) into a single
+ * payload. First frames carry a 2-byte PCI (0x1L LL), consecutive frames a 1-byte PCI (0x2N),
+ * single frames a 1-byte PCI (0x0L). If nothing looks like ISO-TP framing the frames are simply
+ * concatenated, so ordinary single-line replies are unaffected. Shared by any decoder whose
+ * reply can span multiple CAN frames - VIN (Mode 09) and Mode 06 on-board monitor results both
+ * use this.
+ */
+internal fun reassembleIsoTpFrames(frames: List<ByteArray>): ByteArray {
+    if (frames.isEmpty()) return ByteArray(0)
+    val looksMultiFrame = frames.any {
+        it.isNotEmpty() && ((it[0].toInt() and 0xf0) == 0x10 || (it[0].toInt() and 0xf0) == 0x20)
+    }
+    if (!looksMultiFrame) return frames.reduce(ByteArray::plus)
+    val out = ArrayList<Byte>()
+    frames.forEach { frame ->
+        if (frame.isEmpty()) return@forEach
+        when (frame[0].toInt() and 0xf0) {
+            0x00 -> out.addAll(frame.drop(1))   // single frame: 1-byte length PCI
+            0x10 -> out.addAll(frame.drop(2))   // first frame: 2-byte PCI
+            0x20 -> out.addAll(frame.drop(1))   // consecutive frame: 1-byte sequence PCI
+            else -> out.addAll(frame.toList())  // no recognisable PCI: keep as-is
+        }
+    }
+    return out.toByteArray()
+}
+
 data class VehicleIdentity(
     val vin: String,
     val manufacturer: String,
@@ -14,7 +41,7 @@ object VehicleIdentityDecoder {
         // "49 02" marker, skip the one item-count byte, and read the ASCII VIN. A
         // single-frame reply (e.g. from a fake transport or a truncated read) still works
         // because reassembly falls back to plain concatenation.
-        val stream = reassembleIsoTp(response.hexPayloads())
+        val stream = reassembleIsoTpFrames(response.hexPayloads())
         val marker = (0 until stream.size - 1).firstOrNull { index ->
             (stream[index].toInt() and 0xff) == 0x49 && (stream[index + 1].toInt() and 0xff) == 0x02
         } ?: return null
@@ -25,31 +52,6 @@ object VehicleIdentityDecoder {
             .map(Int::toChar)
             .joinToString("")
         return fromVin(vinChars)
-    }
-
-    /**
-     * Join ISO-TP frames (already header-stripped by [ElmResponse.hexPayloads]) into a single
-     * payload. First frames carry a 2-byte PCI (0x1L LL), consecutive frames a 1-byte PCI
-     * (0x2N), single frames a 1-byte PCI (0x0L). If nothing looks like ISO-TP framing the
-     * frames are simply concatenated, so ordinary single-line replies are unaffected.
-     */
-    private fun reassembleIsoTp(frames: List<ByteArray>): ByteArray {
-        if (frames.isEmpty()) return ByteArray(0)
-        val looksMultiFrame = frames.any {
-            it.isNotEmpty() && ((it[0].toInt() and 0xf0) == 0x10 || (it[0].toInt() and 0xf0) == 0x20)
-        }
-        if (!looksMultiFrame) return frames.reduce(ByteArray::plus)
-        val out = ArrayList<Byte>()
-        frames.forEach { frame ->
-            if (frame.isEmpty()) return@forEach
-            when (frame[0].toInt() and 0xf0) {
-                0x00 -> out.addAll(frame.drop(1))   // single frame: 1-byte length PCI
-                0x10 -> out.addAll(frame.drop(2))   // first frame: 2-byte PCI
-                0x20 -> out.addAll(frame.drop(1))   // consecutive frame: 1-byte sequence PCI
-                else -> out.addAll(frame.toList())  // no recognisable PCI: keep as-is
-            }
-        }
-        return out.toByteArray()
     }
 
     fun decodeUdsVin(response: ElmResponse): VehicleIdentity? {

@@ -46,5 +46,10 @@ class ZipVagDataSource(zip: File) : VagDataSource, Closeable {
         }
     }
 
+    override fun readFile(name: String): ByteArray {
+        val entry = entries[name] ?: return ByteArray(0)
+        zipFile.getInputStream(entry).use { input -> return input.readBytes() }
+    }
+
     override fun close() = zipFile.close()
 }
