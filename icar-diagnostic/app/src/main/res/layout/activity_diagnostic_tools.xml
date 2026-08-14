@@ -107,6 +107,8 @@
                     <EditText android:id="@+id/pidBytesInput" android:layout_width="0dp" android:layout_height="52dp" android:layout_marginStart="4dp" android:layout_weight="1" android:background="@drawable/service_item_background" android:hint="Bytes" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
                 </LinearLayout>
                 <Button android:id="@+id/savePidButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Save custom PID" />
+                <Button android:id="@+id/loadVwCcPackButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="8dp" android:text="Load Volkswagen CC pack" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Adds engine-ECU PIDs derived from real logged CC data (2012–2016 facelift). See vw-cc-signalset/DERIVATION.md for confidence notes." android:textColor="@color/muted" android:textSize="12sp" />
                 <TextView android:id="@+id/customPidListText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/panel_background" android:fontFamily="monospace" android:padding="12dp" android:textColor="@color/ink" android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
