@@ -19,6 +19,8 @@ import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.CustomPidDefinition
 import com.openicar.diagnostic.obd.CustomPidRepository
 import com.openicar.diagnostic.obd.ObdConnectionManager
+import com.openicar.diagnostic.obd.ObdConnectionPreferences
+import com.openicar.diagnostic.obd.VehicleIdentityDecoder
 import org.json.JSONArray
 
 class DiagnosticToolsActivity : InsetAwareActivity() {
@@ -41,7 +43,7 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
             exportText(ExportNaming.stamped(this, "terminal-log", "txt"), terminalLog.toString())
         }
         findViewById<Button>(R.id.applyHeaderButton).setOnClickListener { applyHeader() }
-        findViewById<Button>(R.id.readVinDidButton).setOnClickListener { runProtocolCommand("22F190") }
+        findViewById<Button>(R.id.readVinDidButton).setOnClickListener { readUdsVin() }
         findViewById<Button>(R.id.startMonitorButton).setOnClickListener { startMonitor() }
         findViewById<Button>(R.id.stopMonitorButton).setOnClickListener { sendMonitorStop() }
         findViewById<Button>(R.id.savePidButton).setOnClickListener { saveCustomPid() }
@@ -55,7 +57,7 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
         findViewById<EditText>(R.id.pidMinInput).setText("0")
         findViewById<EditText>(R.id.pidMaxInput).setText("100")
         findViewById<EditText>(R.id.pidBytesInput).setText("1")
-        findViewById<Switch>(R.id.udsSwitch).isChecked = true
+        wireProtocolSwitches()
         wireHelpDialogs()
         refreshPidList()
         populatePresetList()
@@ -97,6 +99,16 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    /** UDS and KWP2000 are mutually exclusive bus protocols on the same session. */
+    private fun wireProtocolSwitches() {
+        val uds = findViewById<Switch>(R.id.udsSwitch)
+        val kwp = findViewById<Switch>(R.id.kwpSwitch)
+        uds.isChecked = true
+        kwp.isChecked = false
+        uds.setOnCheckedChangeListener { _, checked -> if (checked) kwp.isChecked = false }
+        kwp.setOnCheckedChangeListener { _, checked -> if (checked) uds.isChecked = false }
+    }
+
     private fun wireHelpDialogs() {
         findViewById<TextView>(R.id.terminalHelp).setOnClickListener {
             help(
@@ -112,10 +124,14 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
             help(
                 "Protocol control",
                 "Most cars use either UDS (ISO 14229, modern CAN cars from ~2008+) or KWP2000 " +
-                    "(ISO 14230, older European cars). The CAN header tells the adapter which ECU " +
-                    "to address (7E0 is the engine ECU on most cars; 7E1 is the transmission). " +
-                    "Apply header before sending manufacturer DIDs like F190 (VIN). P2 and P2* set " +
-                    "how long the ECU has to reply before the adapter gives up — usually 50 / 5000."
+                    "(ISO 14230, older European cars) — the two switches are exclusive; whichever " +
+                    "is on picks the ELM327 protocol Apply sends (UDS = CAN 11/500, KWP2000 = " +
+                    "ISO 14230-4 fast init). The CAN header tells the adapter which ECU to address " +
+                    "(7E0 is the engine ECU on most cars; 7E1 is the transmission) and Apply also " +
+                    "sets the matching response filter. P2 and P2* set how long the ECU has to " +
+                    "reply before the adapter gives up — usually 50 / 5000. Apply header sends all " +
+                    "of this to the adapter live and saves the header and protocol so they survive " +
+                    "the next reconnect."
             )
         }
         findViewById<TextView>(R.id.monitorHelp).setOnClickListener {
@@ -183,21 +199,135 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
         }
     }
 
+    /**
+     * Applies the selected bus protocol (UDS -> CAN 11/500, KWP2000 -> ISO 14230-4 fast init),
+     * the P2/P2* timing, and the CAN header/response filter to the live adapter, then persists
+     * the header and protocol into EcuConnectionSettings so a later reconnect keeps them
+     * instead of silently reverting to whatever ECU Settings had before.
+     */
     private fun applyHeader() {
         val header = findViewById<EditText>(R.id.headerInput).text.toString().trim().uppercase()
-        if (header.isBlank()) {
-            toast("Enter a header.")
+        if (!isHex(header)) {
+            toast("Enter a hex header, e.g. 7E0.")
             return
         }
-        runProtocolCommand("ATSH$header")
-    }
+        val useUds = findViewById<Switch>(R.id.udsSwitch).isChecked
+        val useKwp = findViewById<Switch>(R.id.kwpSwitch).isChecked
+        val protocol = when {
+            useUds -> 6 // ISO 15765-4 CAN 11/500, matches VagUdsProtocol's UDS targeting
+            useKwp -> 5 // ISO 14230-4 KWP fast init
+            else -> null
+        }
+        val p2Millis = findViewById<EditText>(R.id.p2Input).text.toString().toIntOrNull()
+        val p2StarMillis = findViewById<EditText>(R.id.p2StarInput).text.toString().toIntOrNull()
 
-    private fun runProtocolCommand(command: String) {
-        runCommand(command) { response ->
-            appendTerminal("TX", command)
-            appendTerminal(if (response.error == null) "RX" else "ERR", response.lines.joinToString("\n").ifBlank { response.error?.name ?: "(empty)" })
+        val commands = mutableListOf("ATH1")
+        protocol?.let { commands += "ATSP$it" }
+        p2Millis?.takeIf { it > 0 }?.let { p2 ->
+            // ATST's register is 4.096 ms per unit; P2 is the ISO 14229 max ECU response time.
+            val atstHex = (p2 / 4).coerceIn(1, 255).toString(16).uppercase().padStart(2, '0')
+            commands += "ATST$atstHex"
+        }
+        commands += "ATSH$header"
+        header.toIntOrNull(16)?.let { requestId ->
+            commands += "ATCRA${(requestId + 8).toString(16).uppercase().padStart(3, '0')}"
+        }
+        val timeout = (p2StarMillis?.takeIf { it > 0 }?.toLong() ?: 5_000L).coerceIn(2_000L, 20_000L)
+
+        runProtocolSequence(commands, timeout) {
+            persistProtocolSettings(header, protocol)
             showPanel(R.id.terminalPanel)
         }
+    }
+
+    private fun readUdsVin() {
+        val header = findViewById<EditText>(R.id.headerInput).text.toString().trim().uppercase()
+        val requestId = header.toIntOrNull(16)
+        if (requestId == null) {
+            toast("Enter a hex header first, e.g. 7E0.")
+            return
+        }
+        val responseId = requestId + 8
+        val setup = listOf(
+            "ATH1",
+            "ATSP6",
+            "ATSH${requestId.toString(16).uppercase().padStart(3, '0')}",
+            "ATCRA${responseId.toString(16).uppercase().padStart(3, '0')}"
+        )
+        AppLogger.info("tools", "UDS VIN read requested header=$header")
+        Thread {
+            runCatching {
+                setup.forEach { ObdConnectionManager.executeRaw(it, 5_000) }
+                ObdConnectionManager.executeRaw("22F190", 10_000)
+            }.onSuccess { response ->
+                val identity = VehicleIdentityDecoder.decodeUdsVin(response)
+                runOnUiThread {
+                    appendTerminal("TX", "22F190")
+                    if (identity != null) {
+                        appendTerminal("RX", "VIN ${identity.vin} (${identity.manufacturer})")
+                    } else {
+                        appendTerminal(
+                            if (response.error == null) "RX" else "ERR",
+                            response.lines.joinToString("\n").ifBlank { response.error?.name ?: "(empty)" }
+                        )
+                    }
+                    showPanel(R.id.terminalPanel)
+                }
+            }.onFailure { error ->
+                AppLogger.error("tools", "UDS VIN read failed", error)
+                runOnUiThread {
+                    appendTerminal("ERR", error.message ?: "Command failed.")
+                    toast(error.message ?: "Command failed.")
+                }
+            }
+        }.start()
+    }
+
+    private fun persistProtocolSettings(header: String, protocol: Int?) {
+        val current = ObdConnectionPreferences.load(this)
+        val updatedEcu = current.ecu.copy(
+            customFunctionalHeader = header,
+            ecuProtocol = protocol ?: current.ecu.ecuProtocol
+        )
+        ObdConnectionPreferences.save(this, current.copy(ecu = updatedEcu))
+        AppLogger.info("tools", "Persisted protocol settings header=$header protocol=${updatedEcu.ecuProtocol}")
+    }
+
+    private fun isHex(value: String): Boolean = value.isNotBlank() && value.all { it.digitToIntOrNull(16) != null }
+
+    private fun runProtocolSequence(
+        commands: List<String>,
+        timeoutMillis: Long,
+        onDone: () -> Unit = {}
+    ) {
+        AppLogger.info("tools", "Protocol sequence requested commands=$commands")
+        Thread {
+            var failed = false
+            commands.forEach { command ->
+                if (failed) return@forEach
+                runCatching { ObdConnectionManager.executeRaw(command, timeoutMillis) }
+                    .onSuccess { response ->
+                        runOnUiThread {
+                            appendTerminal("TX", command)
+                            appendTerminal(
+                                if (response.error == null) "RX" else "ERR",
+                                response.lines.joinToString("\n").ifBlank { response.error?.name ?: "(empty)" }
+                            )
+                        }
+                    }
+                    .onFailure { error ->
+                        failed = true
+                        AppLogger.error("tools", "Protocol command failed command=$command", error)
+                        runOnUiThread {
+                            appendTerminal("ERR", error.message ?: "Command failed.")
+                            toast(error.message ?: "Command failed.")
+                        }
+                    }
+            }
+            if (!failed) {
+                runOnUiThread { onDone() }
+            }
+        }.start()
     }
 
     private fun startMonitor() {

@@ -74,7 +74,7 @@
                 <EditText android:id="@+id/p2Input" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Timing P2 ms" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
                 <EditText android:id="@+id/p2StarInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Timing P2* ms" android:inputType="number" android:paddingHorizontal="14dp" android:singleLine="true" />
                 <EditText android:id="@+id/headerInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/service_item_background" android:hint="Header, e.g. 7E0" android:inputType="textCapCharacters|textNoSuggestions" android:paddingHorizontal="14dp" android:singleLine="true" />
-                <Button android:id="@+id/applyHeaderButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Apply header" />
+                <Button android:id="@+id/applyHeaderButton" style="@style/ActionButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Apply protocol &amp; header" />
                 <Button android:id="@+id/readVinDidButton" style="@style/ActionButton.Secondary" android:layout_width="match_parent" android:layout_marginTop="10dp" android:text="Read UDS VIN DID F190" />
             </LinearLayout>
 
