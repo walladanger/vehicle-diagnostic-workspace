@@ -145,12 +145,49 @@ repeat over long stretches, e.g. bytes 76-1648); the "da" tag substitutes for on
   would get by chance across ~1.9M tagged units. No field is uniquely or heavily associated
   with this DTC.
 
-**What this narrows down:** the "ed" field is the most promising lead for next time — it's
-the one field guaranteed present in every record (unlike the optional/substitutable "ea"
-slots), so it's the best candidate for "the" content field per record, if each record
-represents one fact. Not yet tested: whether "ed" values as a whole fall within the size of
-a table we already know (`EcuVariantsLib.bin`'s 31,173 slots, `DtcLib.bin`'s 3,929,624
-records, `VAG_EN.vdb`'s ~1.23M strings) — that would suggest what it indexes into.
+### Follow-up: it's a genuine hash table, not just tagged fields
+
+Went further and checked whether the two non-`ed` fields in each record *combine* into a real
+lookup key. Extracted every clean 12-byte record (2 "ea"/"da"-tagged fields + 1 "ed"-tagged
+field, 694,312 of them) and treated `(field1, field2)` as a composite key, `ed` as the target:
+
+- **The mapping is functional**: when the same `(field1, field2)` pair repeats, it resolves
+  to the same `ed` value 510,722/512,898 times (99.6%) — far too consistent to be noise. This
+  proves `GfsHsqlText.bin` is a real hash table: a 2-field key resolving to a target ID, not
+  an arbitrary bag of numbers.
+- **181,414 distinct keys** resolve to **57,329-59,121 distinct targets** (count depends
+  slightly on extraction pass), mean fan-in ~3.16 keys per target — i.e. several different
+  keys commonly share one target, as you'd expect if many minor variants (per-ECU, per-
+  language, per-condition) point at one shared piece of content.
+- **A handful of targets have enormous fan-in** — one target value (`11371`) is shared by
+  6,823 different keys, and the next few highest-fan-in targets (`11301`, `11303`, `11637`,
+  `11340`) all cluster in that same narrow `11300`-`11650` band. Reads like a small set of
+  "default/placeholder/no-data" sentinel targets that lots of otherwise-unused keys fall
+  back to, not real per-DTC content — worth excluding from any future correlation attempt.
+- **Ruled out: simple hash-membership testing is meaningless here.** First tried checking
+  whether `hash(text) mod 65536` for our reference string/codes appeared anywhere in the
+  target (`ed`) set — every single candidate "hit" (Java `hashCode`, CRC32, Adler32, byte
+  sum, tried against the plain and XOR-0x06 text). That's not a real signal: the target set
+  alone covers 90% of all possible 16-bit values, so a random guess "hits" 90% of the time
+  regardless of correctness.
+- **A much stronger test, tried next: does a hash of our reference text land on a real KEY
+  pair?** Only 181,414 of the 4.29 billion possible `(field1, field2)` combinations are
+  real keys (1 in 23,674) — landing on one by chance is genuinely unlikely, unlike the target
+  test above. Split several hash functions' output into two 16-bit halves (both orderings)
+  for `"Turbo/Super Charger Underboost"` (plain and XOR-0x06), `"P0299"`, `"B1788"`,
+  `"B1788F0"`, and the bare digit strings — **zero hits**. Rules out Java `hashCode`, CRC32,
+  and Adler32 (of these exact input strings, in these exact byte forms) as the key-derivation
+  function — a real result even though it didn't crack it, since a hit would have been very
+  unlikely to happen by chance.
+- **Checked whether ~57-59K distinct targets matches a table we already know** — no clean
+  match. Tried filtering `VAG_EN.vdb`'s strings by length (≥10/15/20/25/30 chars) and by
+  distinct-string count at various length cutoffs; none land near 59,121.
+
+**What this narrows down:** the hash table itself is now proven and characterized, but the
+*key derivation* — what raw input (DTC code? ECU variant + code? something else?) gets
+hashed into `(field1, field2)` — is still unknown, and that's the actual blocker now, not
+the file format. Guessing more hash functions blind has a low hit rate per the density
+numbers above; a real second pack version to diff against would beat continued guessing.
 
 ## Useful next steps
 
@@ -160,18 +197,30 @@ records, `VAG_EN.vdb`'s ~1.23M strings) — that would suggest what it indexes i
    to check any future theory: if a proposed decoding doesn't reproduce this exact triple,
    the theory is wrong.
 3. ~~Map `GfsHsqlText.bin`'s own apparent record framing~~ — done, see above: 4-byte
-   `[value][tag]` units, 3 per 12-byte record, tags `ea`/`ed`/`da`. The P0299/B1788 values
-   don't show up distinctively in it though, so the linkage is still open.
-4. Pull every "ed"-tagged value out of `GfsHsqlText.bin` (~736K of them) and check their
-   range/distribution against the known table sizes above — narrows what they could index.
-5. Search `GfsRule.bin`, `Rule.bin`, `Condition.bin`, and `ConstIDLib.bin` for the P0299/
-   B1788 reference values — not yet tried.
-6. If another version of this pack (any V-number, VW/Audi/Skoda/Seat all share the format)
+   `[value][tag]` units, 3 per 12-byte record, tags `ea`/`ed`/`da`.
+4. ~~Pull every "ed"-tagged value and check what it could index~~ — done, see the "genuine
+   hash table" follow-up above: it's a `(field1, field2) -> ed` functional map, 181,414 real
+   keys, and a handful of high-fan-in sentinel targets to exclude. Distinct-target count
+   (~57-59K) doesn't match anything else in the pack checked so far.
+5. **The real next unknown: how is the key derived?** Try more hash functions (FNV-1/1a,
+   CRC16-CCITT/IBM, a simple polynomial with a different multiplier than Java's 31) against
+   the reference DTC in more input forms (with/without the ECU address prefix seen in
+   OBDeleven's `B1788F0`, with a language/pack-version salt, as the XOR-0x06 stored bytes
+   specifically). Test by checking the `(field1, field2)` pair against the real 181,414-entry
+   key set (built the same way as this session) — a hit there is a strong signal (1-in-23,674
+   base rate), unlike testing against the `ed` target set (90% base rate, useless).
+6. Search `GfsRule.bin`, `Rule.bin`, `Condition.bin`, and `ConstIDLib.bin` for the P0299/
+   B1788 reference values, and check whether any of them uses this same `ea`/`ed`/`da`
+   tagged-hash-table format (checked this session: `OdxLib.bin`, `DtcLib.bin`, `ActLib.bin`,
+   `CodeLib.bin`, `ConstIDLib.bin`, `GfsCondition.bin`, `GfsFunCfg.bin`, `GfsRule.bin`,
+   `Condition.bin`, `Rule.bin` — none show it at anywhere near `GfsHsqlText.bin`'s ~98%
+   coverage, so this format is unique to this one file).
+7. If another version of this pack (any V-number, VW/Audi/Skoda/Seat all share the format)
    becomes available, diff it structurally against V34.30 — bytes that move together when
    one DTC entry changes between versions are the strongest signal of a real linkage, and
    this static single-pack byte-hunting approach is running out of cheap wins.
-7. Same idea for measured values (`LdsLib.bin`/`BasLib.bin`) -> Mode 22 PID labels/scaling.
-8. Extract the useful tables into a compact SQLite and ship that instead of the 225 MB pack.
+8. Same idea for measured values (`LdsLib.bin`/`BasLib.bin`) -> Mode 22 PID labels/scaling.
+9. Extract the useful tables into a compact SQLite and ship that instead of the 225 MB pack.
 
 ## Reproduce (host, read-only)
 
