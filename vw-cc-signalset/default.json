@@ -5,7 +5,7 @@
   ]},
 { "hdr": "714", "rax": "77E", "fcm1": true, "cmd": {"22": "2206"}, "freq": 5,
   "signals": [
-    {"id": "VOLKSWAGEN_PQ35_FUEL_LVL", "path": "Fuel", "fmt": { "len": 8, "max": 255, "unit": "percent" }, "name": "Fuel LVL"}
+    {"id": "VOLKSWAGEN_PQ35_FUEL_LVL", "path": "Fuel", "fmt": { "len": 8, "max": 255, "unit": "unknown" }, "name": "Fuel LVL"}
   ]},
 { "hdr": "714", "rax": "77E", "fcm1": true, "cmd": {"22": "2299"}, "freq": 5,
   "signals": [
@@ -201,7 +201,7 @@
   ]},
 { "hdr": "7E0", "rax": "7E8", "cmd": {"22": "11BC"}, "freq": 5,
   "signals": [
-    {"id": "VOLKSWAGEN_PQ35_OIL_LVL", "path": "Fluids", "fmt": { "len": 16, "max": 262.14, "div": 250, "unit": "percent" }, "name": "OIL LVL"}
+    {"id": "VOLKSWAGEN_PQ35_OIL_LVL", "path": "Fluids", "fmt": { "len": 16, "max": 262.14, "div": 250, "unit": "unknown" }, "name": "OIL LVL"}
   ]},
 { "hdr": "7E0", "rax": "7E8", "cmd": {"22": "11BF"}, "freq": 5,
   "signals": [
