@@ -401,7 +401,7 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
             toast("Volkswagen CC pack is corrupt.")
             return
         }
-        val incoming = (0 until array.length()).mapNotNull { index ->
+        val parsed = (0 until array.length()).mapNotNull { index ->
             runCatching {
                 val obj = array.getJSONObject(index)
                 CustomPidDefinition(
@@ -416,17 +416,40 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
                 )
             }.getOrNull()
         }
+        // Same gate saveCustomPid() uses for a hand-entered PID, and the same
+        // one-definition-per-command identity: keep the first valid entry
+        // per command, drop the rest rather than store two definitions
+        // under the same mode+pid.
+        val incoming = parsed
+            .filter { CustomPidRepository.validate(it) == null }
+            .distinctBy { it.command.uppercase() }
+        val invalidOrDuplicate = parsed.size - incoming.size
         if (incoming.isEmpty()) {
-            toast("Volkswagen CC pack is empty.")
+            toast("Volkswagen CC pack is empty or invalid.")
             return
         }
-        val incomingCommands = incoming.map { it.command.uppercase() }.toSet()
-        val next = CustomPidRepository.load(this)
-            .filterNot { it.command.uppercase() in incomingCommands } + incoming
+        // Never overwrite a definition the owner already has for a command --
+        // there's no way to tell a previously-loaded pack entry apart from
+        // one they hand-tuned themselves, so leave existing ones alone.
+        val existingCommands = CustomPidRepository.load(this).map { it.command.uppercase() }.toSet()
+        val additions = incoming.filterNot { it.command.uppercase() in existingCommands }
+        val skippedExisting = incoming.size - additions.size
+        if (additions.isEmpty()) {
+            toast("Volkswagen CC pack already loaded (nothing new to add).")
+            return
+        }
+        val next = CustomPidRepository.load(this) + additions
         CustomPidRepository.save(this, next)
-        AppLogger.info("tools", "Volkswagen CC pack loaded pids=${incoming.size}")
+        AppLogger.info(
+            "tools",
+            "Volkswagen CC pack loaded pids=${additions.size} " +
+                "skippedExisting=$skippedExisting invalidOrDuplicate=$invalidOrDuplicate"
+        )
         refreshPidList()
-        toast("Loaded ${incoming.size} Volkswagen CC PIDs.")
+        toast(
+            "Loaded ${additions.size} Volkswagen CC PIDs." +
+                if (skippedExisting > 0) " Kept $skippedExisting existing definition(s)." else ""
+        )
     }
 
     private fun refreshPidList() {

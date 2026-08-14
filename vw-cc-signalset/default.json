@@ -171,13 +171,13 @@
   "signals": [
     {"id": "VOLKSWAGEN_PQ35_SOOT_MASS_MEAS", "path": "Emissions", "fmt": { "len": 16, "max": 655.35, "div": 100, "unit": "unknown" }, "name": "Soot Mass Meas"}
   ]},
+{ "hdr": "7E0", "rax": "7E8", "cmd": {"22": "1156"}, "freq": 5,
+  "signals": [
+    {"id": "VOLKSWAGEN_PQ35_DIST_LAST_REGEN", "path": "Emissions", "fmt": { "len": 32, "max": 4294967.2949999999, "div": 1000, "unit": "kilometers" }, "name": "Dist Last Regen"}
+  ]},
 { "hdr": "7E0", "rax": "7E8", "cmd": {"22": "115A"}, "freq": 5,
   "signals": [
     {"id": "VOLKSWAGEN_PQ35_DPF_FUEL_CON_REGEN", "path": "Fuel", "fmt": { "len": 16, "max": 655.35, "div": 100, "unit": "unknown" }, "name": "DPF Fuel CON Regen"}
-  ]},
-{ "hdr": "7E0", "rax": "7E8", "din": "03", "cmd": {"22": "115E"}, "freq": 5,
-  "signals": [
-    {"id": "VOLKSWAGEN_PQ35_TIME_LAST_REGEN", "path": "Emissions", "fmt": { "len": 32, "max": 0, "mul": 0, "unit": "milliseconds" }, "name": "Time Last Regen"}
   ]},
 { "hdr": "7E0", "rax": "7E8", "cmd": {"22": "1169"}, "freq": 5,
   "signals": [
@@ -274,10 +274,6 @@
 { "hdr": "7E0", "rax": "7E8", "cmd": {"22": "14D1"}, "freq": 5,
   "signals": [
     {"id": "VOLKSWAGEN_PQ35_PRE_INJ_2_DURATION", "path": "Fuel", "fmt": { "len": 16, "max": 26.214, "div": 2500, "unit": "milliseconds" }, "name": "PRE INJ 2 Duration"}
-  ]},
-{ "hdr": "7E0", "rax": "7E8", "cmd": {"22": "15AA"}, "freq": 5,
-  "signals": [
-    {"id": "VOLKSWAGEN_PQ35_SELECTED_GEAR", "path": "Transmission", "fmt": { "len": 16, "max": 0, "mul": 0, "unit": "unknown" }, "name": "Selected Gear"}
   ]},
 { "hdr": "7E0", "rax": "7E8", "din": "03", "cmd": {"22": "15B8"}, "freq": 5,
   "signals": [

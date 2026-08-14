@@ -1,12 +1,12 @@
 # VW CC signalset derivation report
 Derived from `OBDb/Volkswagen-CC` test fixtures (`tests/test_cases/2012` and `tests/test_cases/2013`).
-- **130 of 251** named signals got a formula that was verified against every one of its logged test cases (not just the points used to solve it).
-  - **51 high confidence** (4+ independent logged readings all agree with the formula).
+- **125 of 251** named signals got a formula that was verified against every one of its logged test cases (not just the points used to solve it).
+  - **48 high confidence** (4+ independent logged readings all agree with the formula).
   - **49 medium confidence** (3 readings agree).
-  - **30 low confidence** (only 2 readings — the formula is exactly solved but unverified against a 3rd independent point; in the app pack these are labelled '(2-pt, unverified)'). Confirm on the car before trusting these.
+  - **28 low confidence** (only 2 readings — the formula is exactly solved but unverified against a 3rd independent point; in the app pack these are labelled '(2-pt, unverified)'). Confirm on the car before trusting these.
 - **111** signals had only one usable logged reading — not enough to solve for a formula (need at least 2 distinct raw/decoded pairs). Left out entirely rather than guessed.
 - **6** signals are bitfield/enum values (readiness flags, DTC counts, etc.) with non-numeric expected values — out of scope for a linear formula.
-- **4** signals had 2+ points but no consistent raw value across them (a genuine data gap, not a formula problem).
+- **9** signals had 2+ points but no consistent raw value across them (a genuine data gap, not a formula problem).
 
 ## How the byte window was picked
 With only 2-3 logged readings, several different byte offsets/lengths can mathematically satisfy the same handful of points (see `candidate_windows` in the raw data). The script breaks ties by preferring, in order: the window starting at byte 0, the window that spans the whole observed response payload, and the simplest (smallest denominator) formula — this matches how these DIDs are conventionally laid out and correctly recovered the standard SAE formula for every known PID it was checked against (e.g. RPM = (A*256+B)/4). It is a heuristic, not a proof, for the non-standard VOLKSWAGEN_* signals.
@@ -14,8 +14,35 @@ With only 2-3 logged readings, several different byte offsets/lengths can mathem
 ## Names and units
 Standard SAE J1979 PIDs (RPM, ECT, MAF, VSS, etc.) use their real J1979 names/units. VOLKSWAGEN_* custom signals have names/units *inferred* from their identifier text — the test fixtures carry no unit metadata at all. Spot-check before relying on them.
 
+## App pack (`pid_packs/volkswagen_cc.json`)
+70 PIDs, all on ECU 7E0, all mode+pid unique (the app's `CustomPidDefinition` has no byte-offset or session field, so it can only represent one signal per command and can't require a diagnostic session before reading).
+
+**7 signals were dropped because their command already has a different signal representing it in this pack** (the command's response payload carries more than one signal, and the app format can't distinguish them by byte offset) — the higher-confidence one was kept:
+- `7E0.221139` — VOLKSWAGEN_PQ35_AVG_CYCLE_CON
+- `7E0.221148` — VOLKSWAGEN_MISFIRES_1000REV_C3
+- `7E0.221149` — VOLKSWAGEN_MISFIRES_1000REV_C4
+- `7E0.22114F` — VOLKSWAGEN_PQ35_SOOT_MASS_CALC
+- `7E0.2211BD` — VOLKSWAGEN_PQ35_OIL_LVL_CRIT
+- `7E0.2211BE` — VOLKSWAGEN_PQ35_OIL_T_2
+- `7E0.2211CC` — VOLKSWAGEN_BOOST_REGULATOR_FEEDBACK
+
+**13 signals were dropped because their command requires a diagnostic session (`din`)** that the app's normal connection flow never enters — importing them would silently fail or misread on cars that enforce it:
+- `7E0.22100C` — VOLKSWAGEN_PQ35_FUEL_LVL_2
+- `7E0.221044` — VOLKSWAGEN_DPF_SFC_T
+- `7E0.22105C` — VOLKSWAGEN_PQ35_GEN_LOAD
+- `7E0.22105E` — VOLKSWAGEN_PQ35_BAT_V_2
+- `7E0.22113D` — VOLKSWAGEN_PQ35_O2_SEN_1_LAMBDA
+- `7E0.22114E` — VOLKSWAGEN_PQ35_SOOT_MASS_MEAS
+- `7E0.2214F5` — VOLKSWAGEN_PQ35_DIFF_P
+- `7E0.2215B8` — VOLKSWAGEN_MQB_DPF_DIFF_P_DYNAMIC_OFFSET
+- `7E0.221628` — VOLKSWAGEN_PQ35_INTERCOOLER_AIR_OUTPUT_T
+- `7E0.22162F` — VOLKSWAGEN_MQB_DPF_AIR_P_SENSOR_RAW_VALUE
+- `7E0.22163C` — VOLKSWAGEN_PQ35_POST_INJ_1_QTY_SPEC
+- `7E0.2216A9` — VOLKSWAGEN_PQ35_ODO_2
+- `7E0.22178C` — VOLKSWAGEN_PQ35_OIL_ASH_RESIDUE
+
 ## Upstream OBDb submission (`vw-cc-signalset/default.json`)
-Only the **76 high+medium confidence** signals (3+ agreeing logged readings) across **76 commands** went into the file submitted upstream to `OBDb/Volkswagen-CC`. The **30 low-confidence (2-point)** signals below were deliberately held back -- they're mathematically exact fits but unverified against a 3rd independent reading, and this signalset feeds other people's tools (Car Scanner etc.) if merged. Confirm these on the car and they become good follow-up PRs:
+Only the **75 high+medium confidence** signals (3+ agreeing logged readings) across **75 commands** went into the file submitted upstream to `OBDb/Volkswagen-CC`. The **28 low-confidence (2-point)** signals below were deliberately held back -- they're mathematically exact fits but unverified against a 3rd independent reading, and this signalset feeds other people's tools (Car Scanner etc.) if merged. Confirm these on the car and they become good follow-up PRs:
 - `714.77E.22224B` — VOLKSWAGEN_DASH_OIL_THERMAL_WEAR
 - `746.7B0.22260C` — VOLKSWAGEN_CLIMATE_FR_L_DEFL_T
 - `746.7B0.22260C` — VOLKSWAGEN_FRONT_LEFT_DEFLECTOR_T
@@ -31,7 +58,6 @@ Only the **76 high+medium confidence** signals (3+ agreeing logged readings) acr
 - `7E0.7E8.22105E` — VOLKSWAGEN_PQ35_BAT_V_2
 - `7E0.7E8.2210C2` — VOLKSWAGEN_PQ35_EGR_DUTY
 - `7E0.7E8.221153` — VOLKSWAGEN_EM_TORQ_1
-- `7E0.7E8.221153` — VOLKSWAGEN_PQ35_DPF_OIL_ASH_VOL
 - `7E0.7E8.2211A6` — VOLKSWAGEN_PQ35_LIM_ACCEL_PED
 - `7E0.7E8.221341` — VOLKSWAGEN_PQ35_CAMS_END
 - `7E0.7E8.221354` — VOLKSWAGEN_PQ35_SOOT_IDX
@@ -44,10 +70,9 @@ Only the **76 high+medium confidence** signals (3+ agreeing logged readings) acr
 - `7E0.7E8.22178C` — VOLKSWAGEN_PQ35_OIL_ASH_RESIDUE
 - `7E0.7E8.22F40D` — VOLKSWAGEN_VSS_V2
 - `7E0.7E8.22F421` — VOLKSWAGEN_MIL_DIST
-- `7E0.7E8.22F42C` — VOLKSWAGEN_PQ35_HIGH_P_EGR_CLOSING_VAR_2
 - `7E0.7E8.22F430` — VOLKSWAGEN_WARM_UPS
 
-**18 signals were dropped as genuine bit-range conflicts**, not aliases: running the official `OBDb/.schemas` overlap checker found cases where two differently-named signals in the same command resolved to the same bits but with *different* formulas (e.g. `LAMBDA11_VOLT` vs `O2S11_VOLT` on the standard `0124` PID) -- meaning at least one derivation picked the wrong byte window. Since I can't tell which one is right from the data alone, both sides were dropped rather than guessing:
+**16 signals were dropped as genuine bit-range conflicts**, not aliases: running the official `OBDb/.schemas` overlap checker found cases where two differently-named signals in the same command resolved to the same bits but with *different* formulas (e.g. `LAMBDA11_VOLT` vs `O2S11_VOLT` on the standard `0124` PID) -- meaning at least one derivation picked the wrong byte window. Since I can't tell which one is right from the data alone, both sides were dropped rather than guessing:
 - `746.7B0.222612` — VOLKSWAGEN_CLIMATE_T_AFTER_EVAP
 - `746.7B0.222612` — VOLKSWAGEN_T_AFTER_EVAPORATOR
 - `746.7B0.222613` — VOLKSWAGEN_CABIN_T
@@ -60,8 +85,6 @@ Only the **76 high+medium confidence** signals (3+ agreeing logged readings) acr
 - `7E0.7E8.221149` — VOLKSWAGEN_PQ35_BOOST_P_CMD
 - `7E0.7E8.22114F` — VOLKSWAGEN_MISFIRES_C1
 - `7E0.7E8.22114F` — VOLKSWAGEN_PQ35_SOOT_MASS_CALC
-- `7E0.7E8.221156` — VOLKSWAGEN_HVBAT_SOC_V2
-- `7E0.7E8.221156` — VOLKSWAGEN_PQ35_DIST_LAST_REGEN
 - `7E0.7E8.2211BD` — VOLKSWAGEN_OIL_LEVEL_WARN
 - `7E0.7E8.2211BD` — VOLKSWAGEN_PQ35_OIL_LVL_CRIT
 - `7E0.7E8.2211BE` — VOLKSWAGEN_EOT_V2
