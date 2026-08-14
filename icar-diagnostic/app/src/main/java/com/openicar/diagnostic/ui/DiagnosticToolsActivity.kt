@@ -19,6 +19,7 @@ import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.CustomPidDefinition
 import com.openicar.diagnostic.obd.CustomPidRepository
 import com.openicar.diagnostic.obd.ObdConnectionManager
+import org.json.JSONArray
 
 class DiagnosticToolsActivity : InsetAwareActivity() {
     private val terminalLog = StringBuilder()
@@ -44,6 +45,7 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.startMonitorButton).setOnClickListener { startMonitor() }
         findViewById<Button>(R.id.stopMonitorButton).setOnClickListener { sendMonitorStop() }
         findViewById<Button>(R.id.savePidButton).setOnClickListener { saveCustomPid() }
+        findViewById<Button>(R.id.loadVwCcPackButton).setOnClickListener { loadVwCcPack() }
         findViewById<EditText>(R.id.p2Input).setText("50")
         findViewById<EditText>(R.id.p2StarInput).setText("5000")
         findViewById<EditText>(R.id.headerInput).setText("7E0")
@@ -254,6 +256,47 @@ class DiagnosticToolsActivity : InsetAwareActivity() {
         AppLogger.info("tools", "Custom PID saved command=${definition.command}")
         refreshPidList()
         toast("Custom PID saved.")
+    }
+
+    private fun loadVwCcPack() {
+        val packed = runCatching {
+            assets.open("pid_packs/volkswagen_cc.json").bufferedReader().use { it.readText() }
+        }.getOrNull()
+        if (packed == null) {
+            toast("Volkswagen CC pack not found.")
+            return
+        }
+        val array = runCatching { JSONArray(packed) }.getOrNull()
+        if (array == null) {
+            toast("Volkswagen CC pack is corrupt.")
+            return
+        }
+        val incoming = (0 until array.length()).mapNotNull { index ->
+            runCatching {
+                val obj = array.getJSONObject(index)
+                CustomPidDefinition(
+                    name = obj.getString("name"),
+                    mode = obj.getString("mode"),
+                    pid = obj.getString("pid"),
+                    unit = obj.getString("unit"),
+                    minimum = obj.getDouble("minimum"),
+                    maximum = obj.getDouble("maximum"),
+                    byteCount = obj.getInt("byteCount"),
+                    formula = obj.getString("formula")
+                )
+            }.getOrNull()
+        }
+        if (incoming.isEmpty()) {
+            toast("Volkswagen CC pack is empty.")
+            return
+        }
+        val incomingCommands = incoming.map { it.command.uppercase() }.toSet()
+        val next = CustomPidRepository.load(this)
+            .filterNot { it.command.uppercase() in incomingCommands } + incoming
+        CustomPidRepository.save(this, next)
+        AppLogger.info("tools", "Volkswagen CC pack loaded pids=${incoming.size}")
+        refreshPidList()
+        toast("Loaded ${incoming.size} Volkswagen CC PIDs.")
     }
 
     private fun refreshPidList() {
