@@ -107,6 +107,51 @@ note below — that looks like coincidence, not a meaningful ID).
     records. This looks like `GfsHsqlText.bin` has its own discoverable record structure
     that hasn't been mapped out yet.
 
+## `GfsHsqlText.bin` record structure — mapped this session
+
+Confirmed: the file is (almost entirely) a flat run of fixed **4-byte units**, each
+`[2-byte little-endian value][2-byte type tag]`. Verified two ways: (1) every 4-byte-aligned
+unit was classified across the whole 8,837,820-byte file, and (2) the printable-ASCII runs
+were checked against literal English words and rejected — see ruled-out below.
+
+Three tag values dominate completely (99% combined):
+
+| Tag bytes | Reads as | Share of all units | Behavior |
+|---|---|---|---|
+| `65 61` | "ea" | 51.9% (1,147,260) | Content field — value range spread broadly, no obvious clustering |
+| `65 64` | "ed" | 33.3% (736,476) | Content field — essentially **exactly one per record** (736,476 ≈ total record count) |
+| `64 61` | "da" | 12.8% (283,537) | Values cluster tightly in narrow numeric bands that jump between clusters — the same "hash-bucket address" fingerprint already confirmed in `EcuVariantsLib.bin` and `DtcLib.bin`. Almost certainly storage housekeeping, not content, consistent with those two files. |
+
+Records are 3 of these 4-byte units = **12 bytes**, matching `DtcLib.bin`'s record size. The
+usual shape is two "ea"-tagged fields plus one "ed"-tagged field (confirmed as a clean `AAD`
+repeat over long stretches, e.g. bytes 76-1648); the "da" tag substitutes for one of the two
+"ea" slots in some records (never for the "ed" slot).
+
+**Ruled out (this session):**
+- **Not literal embedded English text**, despite the filename and the tags spelling "ea"/"ed"
+  in ASCII. Extracting raw printable-ASCII runs (same method that correctly recovered real
+  words from `EcuVariantsLib.bin`) produces garbage like `edo,eaQnea`, `edo,ea/nea}` — an
+  artifact of the binary tag bytes rendering as printable, not real prose. `VAG_EN.vdb` is
+  still the only file with genuine sentence-shaped text.
+- **Not one flat, globally-aligned array.** The "ed" tag's byte offset mod 12 is NOT constant
+  across the file — it lands at all three possible remainders (0, 4, 8), each with hundreds
+  of thousands of hits (280,718 / 275,951 / 179,806). So like `DtcLib.bin` and
+  `EcuVariantsLib.bin`, this is page/bucket-based storage where different regions start their
+  12-byte records at different phases — not a single header-then-array layout, even though
+  the arithmetic (`8,837,820 / 12` exactly) would tempt you to assume one.
+- **Tested the P0299/B1788 reference values** (299, `0x0299`, 1788, `0x1788`, `0x9788`,
+  `0x88F0`, `0xF0`) as the *value* half of "ea"/"ed"/"da" units. No standout: each candidate
+  got single-digit-to-teens hit counts, indistinguishable from what a random 16-bit value
+  would get by chance across ~1.9M tagged units. No field is uniquely or heavily associated
+  with this DTC.
+
+**What this narrows down:** the "ed" field is the most promising lead for next time — it's
+the one field guaranteed present in every record (unlike the optional/substitutable "ea"
+slots), so it's the best candidate for "the" content field per record, if each record
+represents one fact. Not yet tested: whether "ed" values as a whole fall within the size of
+a table we already know (`EcuVariantsLib.bin`'s 31,173 slots, `DtcLib.bin`'s 3,929,624
+records, `VAG_EN.vdb`'s ~1.23M strings) — that would suggest what it indexes into.
+
 ## Useful next steps
 
 1. ~~Decode `EcuVariantsLib.bin` into an ECU/variant list~~ — done, see Solved above.
@@ -114,17 +159,19 @@ note below — that looks like coincidence, not a meaningful ID).
    reference test case above (P0299 / B1788-F0 / "Turbo/Super Charger Underboost"). Use it
    to check any future theory: if a proposed decoding doesn't reproduce this exact triple,
    the theory is wrong.
-3. Map `GfsHsqlText.bin`'s own apparent record framing (the `65 6X ...` pattern noted above)
-   the same way `EcuVariantsLib.bin`'s was mapped — find the fixed record stride by locating
-   many instances of the framing token and diffing consecutive offsets.
-4. Search `GfsRule.bin`, `Rule.bin`, `Condition.bin`, and `ConstIDLib.bin` for the P0299/
+3. ~~Map `GfsHsqlText.bin`'s own apparent record framing~~ — done, see above: 4-byte
+   `[value][tag]` units, 3 per 12-byte record, tags `ea`/`ed`/`da`. The P0299/B1788 values
+   don't show up distinctively in it though, so the linkage is still open.
+4. Pull every "ed"-tagged value out of `GfsHsqlText.bin` (~736K of them) and check their
+   range/distribution against the known table sizes above — narrows what they could index.
+5. Search `GfsRule.bin`, `Rule.bin`, `Condition.bin`, and `ConstIDLib.bin` for the P0299/
    B1788 reference values — not yet tried.
-5. If another version of this pack (any V-number, VW/Audi/Skoda/Seat all share the format)
+6. If another version of this pack (any V-number, VW/Audi/Skoda/Seat all share the format)
    becomes available, diff it structurally against V34.30 — bytes that move together when
    one DTC entry changes between versions are the strongest signal of a real linkage, and
    this static single-pack byte-hunting approach is running out of cheap wins.
-6. Same idea for measured values (`LdsLib.bin`/`BasLib.bin`) -> Mode 22 PID labels/scaling.
-7. Extract the useful tables into a compact SQLite and ship that instead of the 225 MB pack.
+7. Same idea for measured values (`LdsLib.bin`/`BasLib.bin`) -> Mode 22 PID labels/scaling.
+8. Extract the useful tables into a compact SQLite and ship that instead of the 225 MB pack.
 
 ## Reproduce (host, read-only)
 
