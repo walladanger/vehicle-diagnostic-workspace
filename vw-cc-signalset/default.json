@@ -65,7 +65,7 @@
   ]},
 { "hdr": "7E0", "rax": "7E8", "din": "03", "cmd": {"22": "100C"}, "freq": 5,
   "signals": [
-    {"id": "VOLKSWAGEN_PQ35_FUEL_LVL_2", "path": "Fuel", "fmt": { "len": 16, "max": 655.35, "div": 100, "unit": "percent" }, "name": "Fuel LVL 2"}
+    {"id": "VOLKSWAGEN_PQ35_FUEL_LVL_2", "path": "Fuel", "fmt": { "len": 16, "max": 655.35, "div": 100, "unit": "unknown" }, "name": "Fuel LVL 2"}
   ]},
 { "hdr": "7E0", "rax": "7E8", "cmd": {"22": "100D"}, "freq": 5,
   "signals": [
@@ -101,7 +101,7 @@
   ]},
 { "hdr": "7E0", "rax": "7E8", "din": "03", "cmd": {"22": "105C"}, "freq": 5,
   "signals": [
-    {"id": "VOLKSWAGEN_PQ35_GEN_LOAD", "path": "Engine", "fmt": { "len": 16, "max": 655.35, "div": 100, "unit": "percent" }, "name": "GEN Load"}
+    {"id": "VOLKSWAGEN_PQ35_GEN_LOAD", "path": "Engine", "fmt": { "len": 16, "max": 655.35, "div": 100, "unit": "unknown" }, "name": "GEN Load"}
   ]},
 { "hdr": "7E0", "rax": "7E8", "cmd": {"22": "1069"}, "freq": 5,
   "signals": [
@@ -141,7 +141,7 @@
   ]},
 { "hdr": "7E0", "rax": "7E8", "cmd": {"22": "1116"}, "freq": 5,
   "signals": [
-    {"id": "VOLKSWAGEN_PQ35_COOL_FAN_1_DUTY", "path": "Engine", "fmt": { "len": 16, "max": 655.35, "div": 100, "unit": "percent" }, "name": "Cool FAN 1 Duty"}
+    {"id": "VOLKSWAGEN_PQ35_COOL_FAN_1_DUTY", "path": "Engine", "fmt": { "len": 16, "max": 655.35, "div": 100, "unit": "unknown" }, "name": "Cool FAN 1 Duty"}
   ]},
 { "hdr": "7E0", "rax": "7E8", "cmd": {"22": "111A"}, "freq": 5,
   "signals": [
