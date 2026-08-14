@@ -5,6 +5,27 @@ Working notes for turning the bundled `icar-diagnostic/app/src/main/assets/vag/V
 use only — this is a third-party commercial database; do not publish or redistribute the
 decoded content.
 
+## Reference test case — a real fault from the owner's CC
+
+From an OBDeleven scan of the owner's Passat CC (14 Aug 2026), a genuine, currently-active
+fault, in all three forms a VAG tool shows it:
+
+| Form | Value |
+|---|---|
+| OBD-II P-code | `P0299` |
+| VAG/UDS 5-char code + failure-type byte | `B1788` + `F0` (OBDeleven's "control module" field showed `B1788F0`) |
+| Description (OBDeleven's own text) | "Turbo/Super Charger Underboost" |
+
+Any future decode attempt should be checked against this — it's a real, verified triple,
+not a guess. `B1788`'s raw 16-bit ISO 15031-6 encoding is `0x9788` (B=`10`, subtype
+`1`=`01` -> top nibble `1001`=`0x9`, then hex digits `788`). `P0299`'s raw 16-bit encoding
+is `0x0299` (P-codes encode directly as their 3 hex digits).
+
+The description text "Turbo/Super Charger Underboost" (verbatim) exists in `VAG_EN.vdb`
+at two byte offsets: **35660213** and **38365212**, both immediately after the usual
+`00 07 <sub> 00` record header (both happened to have `sub = 0x19`, but see the ruled-out
+note below — that looks like coincidence, not a meaningful ID).
+
 ## Solved
 
 - **Text encoding = XOR 0x06.** All human-readable text in the language databases
@@ -59,21 +80,51 @@ decoded content.
   with housekeeping bytes identified well enough to exclude from the search, narrowing where
   a real content/key field could be hiding (candidates: `DtcLib.bin` record bytes 2-4 and
   8-11, which don't show the bucket-cycling pattern).
+- **Tested against the real P0299/B1788 fault above and ruled out (this session):**
+  - Plain ASCII digit strings (`"0299"`, `"1788"`, `"B1788"`, `"P0299"`), raw and XOR-0x06,
+    do not appear meaningfully in `DtcLib.bin`, `OdxLib.bin`, or `GfsHsqlText.bin`. The
+    handful of raw ASCII `"1788"`/`"0299"` hits in `OdxLib.bin` are false positives — parts
+    of unrelated ascending integer sequences (`...50298, 50299, 50300...`), not DTC keys.
+  - The standard ISO 15031-6 16-bit binary encodings (`0x0299` for P0299, `0x9788` for
+    B1788), tried in both byte orders and both raw/XOR-0x06, mostly don't appear meaningfully
+    either. The one seemingly promising hit — `0x9788` appearing 16 times in raw `DtcLib.bin`
+    — turned out to be a false positive too: all 16 hits sit inside byte-for-byte identical
+    14-byte blocks (`65 51 81 34 65 41 97 88 65 61 54 34 65 51`), i.e. one constant/default
+    record template repeated verbatim in many places, not a real reference to this DTC.
+  - `sub = 0x19` matching between `VAG_EN.vdb`'s two "Turbo/Super Charger Underboost"
+    occurrences (see reference test case above) is very likely coincidence, not a meaningful
+    shared ID — `sub` is one byte (256 possible values) shared across ~1.2M strings, so it
+    can't be a unique identifier, and a systematic check across ~200k strings found `sub`
+    does NOT correlate with string length or anything else obvious either.
+  - **What this rules out:** the code → text link is not a plain numeric/ASCII key sitting
+    directly in these three files at the byte level. It's either encoded some other way
+    (e.g. through the same printable-byte-biased scheme guessed at above, not yet decoded),
+    or the real key field lives somewhere not yet searched (`GfsRule.bin`, `Rule.bin`,
+    `Condition.bin`, `ConstIDLib.bin` are all unexplored).
+  - **New lead, not yet followed up:** `GfsHsqlText.bin` (and to a lesser extent `OdxLib.bin`)
+    shows its own repeating framing token around field boundaries — sequences shaped like
+    `65 6X ?? ?? 65 61` recur before/after content, distinct from `DtcLib.bin`'s flat 12-byte
+    records. This looks like `GfsHsqlText.bin` has its own discoverable record structure
+    that hasn't been mapped out yet.
 
 ## Useful next steps
 
 1. ~~Decode `EcuVariantsLib.bin` into an ECU/variant list~~ — done, see Solved above.
-2. Narrow `DtcLib.bin`'s remaining non-housekeeping bytes (2-4, 8-11) and search them for a
-   plausible key: try VAG's internal 5-digit fault numbers (distinct from the OBD P-code —
-   e.g. VCDS/OBDeleven show both "P0299" and a VAG-specific number for the same fault) if a
-   real scan tool's output is available to anchor the search, since that internal number is
-   more likely what these tables key on than the OBD-standard code text.
-3. Consider parsing `GfsHsqlText.bin`/`OdxLib.bin` with the same hash-bucket-page model as
-   `EcuVariantsLib.bin`/`DtcLib.bin` (constant tag + 2-byte bucket address + content) instead
-   of treating each file as its own puzzle — the shared engine is confirmed, so a decoder for
-   one page format may transfer.
-4. Same idea for measured values (`LdsLib.bin`/`BasLib.bin`) -> Mode 22 PID labels/scaling.
-5. Extract the useful tables into a compact SQLite and ship that instead of the 225 MB pack.
+2. ~~Get a real scan tool's code + description to anchor the search~~ — done, see the
+   reference test case above (P0299 / B1788-F0 / "Turbo/Super Charger Underboost"). Use it
+   to check any future theory: if a proposed decoding doesn't reproduce this exact triple,
+   the theory is wrong.
+3. Map `GfsHsqlText.bin`'s own apparent record framing (the `65 6X ...` pattern noted above)
+   the same way `EcuVariantsLib.bin`'s was mapped — find the fixed record stride by locating
+   many instances of the framing token and diffing consecutive offsets.
+4. Search `GfsRule.bin`, `Rule.bin`, `Condition.bin`, and `ConstIDLib.bin` for the P0299/
+   B1788 reference values — not yet tried.
+5. If another version of this pack (any V-number, VW/Audi/Skoda/Seat all share the format)
+   becomes available, diff it structurally against V34.30 — bytes that move together when
+   one DTC entry changes between versions are the strongest signal of a real linkage, and
+   this static single-pack byte-hunting approach is running out of cheap wins.
+6. Same idea for measured values (`LdsLib.bin`/`BasLib.bin`) -> Mode 22 PID labels/scaling.
+7. Extract the useful tables into a compact SQLite and ship that instead of the 225 MB pack.
 
 ## Reproduce (host, read-only)
 
