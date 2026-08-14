@@ -1,17 +1,4 @@
 # VW CC signalset derivation report
-
-`default.json` in this folder is a filled-in [OBDb](https://github.com/OBDb) v3
-signalset for the Passat CC / CC (2012–2016 facelift generation). The
-upstream `OBDb/Volkswagen-CC` repo's own `signalsets/v3/default.json` is
-currently an empty `{"commands": []}` — nobody has filled it in — but its
-`tests/test_cases/` folder already has real logged ELM327 responses with
-known-correct decoded values. This file's formulas were derived from that
-fixture data and verified against every logged reading for each signal
-before being included (never guessed). If you want to contribute it
-upstream, this is meant to be droppable into a fork of `OBDb/Volkswagen-CC`
-at `signalsets/v3/default.json` — review the confidence notes below first,
-especially the low-confidence ones.
-
 Derived from `OBDb/Volkswagen-CC` test fixtures (`tests/test_cases/2012` and `tests/test_cases/2013`).
 - **130 of 251** named signals got a formula that was verified against every one of its logged test cases (not just the points used to solve it).
   - **51 high confidence** (4+ independent logged readings all agree with the formula).
@@ -26,6 +13,61 @@ With only 2-3 logged readings, several different byte offsets/lengths can mathem
 
 ## Names and units
 Standard SAE J1979 PIDs (RPM, ECT, MAF, VSS, etc.) use their real J1979 names/units. VOLKSWAGEN_* custom signals have names/units *inferred* from their identifier text — the test fixtures carry no unit metadata at all. Spot-check before relying on them.
+
+## Upstream OBDb submission (`vw-cc-signalset/default.json`)
+Only the **76 high+medium confidence** signals (3+ agreeing logged readings) across **76 commands** went into the file submitted upstream to `OBDb/Volkswagen-CC`. The **30 low-confidence (2-point)** signals below were deliberately held back -- they're mathematically exact fits but unverified against a 3rd independent reading, and this signalset feeds other people's tools (Car Scanner etc.) if merged. Confirm these on the car and they become good follow-up PRs:
+- `714.77E.22224B` — VOLKSWAGEN_DASH_OIL_THERMAL_WEAR
+- `746.7B0.22260C` — VOLKSWAGEN_CLIMATE_FR_L_DEFL_T
+- `746.7B0.22260C` — VOLKSWAGEN_FRONT_LEFT_DEFLECTOR_T
+- `746.7B0.22260D` — VOLKSWAGEN_CLIMATE_FR_R_DEFL_T
+- `746.7B0.22260D` — VOLKSWAGEN_FRONT_RIGHT_DEFLECTOR_T
+- `746.7B0.22261E` — VOLKSWAGEN_RECIRC_FLAP_ACT_STEPS
+- `7E0.7E8.010C` — RPM
+- `7E0.7E8.0123` — FRP
+- `7E0.7E8.0131` — CLR_DIST
+- `7E0.7E8.013C` — CATEMP11
+- `7E0.7E8.013E` — CATEMP12
+- `7E0.7E8.22104B` — VOLKSWAGEN_PQ35_AC_COMP_TRQ
+- `7E0.7E8.22105E` — VOLKSWAGEN_PQ35_BAT_V_2
+- `7E0.7E8.2210C2` — VOLKSWAGEN_PQ35_EGR_DUTY
+- `7E0.7E8.221153` — VOLKSWAGEN_EM_TORQ_1
+- `7E0.7E8.221153` — VOLKSWAGEN_PQ35_DPF_OIL_ASH_VOL
+- `7E0.7E8.2211A6` — VOLKSWAGEN_PQ35_LIM_ACCEL_PED
+- `7E0.7E8.221341` — VOLKSWAGEN_PQ35_CAMS_END
+- `7E0.7E8.221354` — VOLKSWAGEN_PQ35_SOOT_IDX
+- `7E0.7E8.2214F5` — VOLKSWAGEN_PQ35_DIFF_P
+- `7E0.7E8.221626` — VOLKSWAGEN_PQ35_RADIATOR_OUTPUT_COOLANT_T_ACTUAL
+- `7E0.7E8.22162D` — VOLKSWAGEN_PQ35_FUEL_T
+- `7E0.7E8.22162F` — VOLKSWAGEN_MQB_DPF_AIR_P_SENSOR_RAW_VALUE
+- `7E0.7E8.22163C` — VOLKSWAGEN_PQ35_POST_INJ_1_QTY_SPEC
+- `7E0.7E8.2216A9` — VOLKSWAGEN_PQ35_ODO_2
+- `7E0.7E8.22178C` — VOLKSWAGEN_PQ35_OIL_ASH_RESIDUE
+- `7E0.7E8.22F40D` — VOLKSWAGEN_VSS_V2
+- `7E0.7E8.22F421` — VOLKSWAGEN_MIL_DIST
+- `7E0.7E8.22F42C` — VOLKSWAGEN_PQ35_HIGH_P_EGR_CLOSING_VAR_2
+- `7E0.7E8.22F430` — VOLKSWAGEN_WARM_UPS
+
+**18 signals were dropped as genuine bit-range conflicts**, not aliases: running the official `OBDb/.schemas` overlap checker found cases where two differently-named signals in the same command resolved to the same bits but with *different* formulas (e.g. `LAMBDA11_VOLT` vs `O2S11_VOLT` on the standard `0124` PID) -- meaning at least one derivation picked the wrong byte window. Since I can't tell which one is right from the data alone, both sides were dropped rather than guessing:
+- `746.7B0.222612` — VOLKSWAGEN_CLIMATE_T_AFTER_EVAP
+- `746.7B0.222612` — VOLKSWAGEN_T_AFTER_EVAPORATOR
+- `746.7B0.222613` — VOLKSWAGEN_CABIN_T
+- `746.7B0.222613` — VOLKSWAGEN_HVAC_IAT
+- `7E0.7E8.0124` — LAMBDA11_VOLT
+- `7E0.7E8.0124` — O2S11_VOLT
+- `7E0.7E8.221148` — VOLKSWAGEN_MISFIRES_1000REV_C3
+- `7E0.7E8.221148` — VOLKSWAGEN_PQ35_FUEL_METER
+- `7E0.7E8.221149` — VOLKSWAGEN_MISFIRES_1000REV_C4
+- `7E0.7E8.221149` — VOLKSWAGEN_PQ35_BOOST_P_CMD
+- `7E0.7E8.22114F` — VOLKSWAGEN_MISFIRES_C1
+- `7E0.7E8.22114F` — VOLKSWAGEN_PQ35_SOOT_MASS_CALC
+- `7E0.7E8.221156` — VOLKSWAGEN_HVBAT_SOC_V2
+- `7E0.7E8.221156` — VOLKSWAGEN_PQ35_DIST_LAST_REGEN
+- `7E0.7E8.2211BD` — VOLKSWAGEN_OIL_LEVEL_WARN
+- `7E0.7E8.2211BD` — VOLKSWAGEN_PQ35_OIL_LVL_CRIT
+- `7E0.7E8.2211BE` — VOLKSWAGEN_EOT_V2
+- `7E0.7E8.2211BE` — VOLKSWAGEN_PQ35_OIL_T_2
+
+Every submitted signal's `fmt.min`/`fmt.max` is the full raw-bit-range the formula can decode to (e.g. a 2-byte field's 0..65535 run through its formula), not a physically-sensible operating range -- I don't have domain knowledge of real-world limits for the VOLKSWAGEN_* signals. The OBDb decoder *clamps* to `[min, max]`, so these are deliberately permissive placeholders rather than guessed tight bounds; tightening them to real physical limits is a good follow-up for someone who knows the car's actual sensor ranges.
 
 ## Signals needing more logged data (only 1 test case)
 - `746.7B0.222611` — VOLKSWAGEN_CLIMATE_LEG_DEFL_T
