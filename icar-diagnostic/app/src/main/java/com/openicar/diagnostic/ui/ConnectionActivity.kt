@@ -14,6 +14,7 @@ import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.ObdConnectionManager
 import com.openicar.diagnostic.obd.ObdConnectionMode
 import com.openicar.diagnostic.obd.ObdConnectionPreferences
+import android.widget.ProgressBar
 
 /**
  * The Connection panel: pick how the app reaches the OBD adapter (the same
@@ -31,10 +32,40 @@ class ConnectionActivity : InsetAwareActivity() {
         R.id.modeBleButton to ObdConnectionMode.BLUETOOTH_LE
     )
 
+    private lateinit var connectionController: ConnectionController
+    private var connecting = false
+
+    private val connectionListener = object : ConnectionController.Listener {
+        override fun onStatus(title: String, detail: String) {
+            updateVinPanel()
+        }
+
+        override fun onBusy(busy: Boolean) {
+            connecting = busy
+            findViewById<ProgressBar>(R.id.headerConnectionProgress)?.visibility =
+                if (busy) View.VISIBLE else View.GONE
+        }
+
+        override fun onConnected() {
+            connecting = false
+            updateVinPanel()
+        }
+
+        override fun onFailed(friendly: String) {
+            connecting = false
+            updateVinPanel()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_connection)
+
+        connectionController = ConnectionController(this, connectionListener)
+        connectionController.register()
+
         findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
+        findViewById<Button>(R.id.connectButton).setOnClickListener(::openConnect)
 
         // Same engine-bay hero the landing page shows, from the shared asset so
         // the photo only ships once in the APK.
@@ -85,6 +116,11 @@ class ConnectionActivity : InsetAwareActivity() {
         updateVinPanel()
     }
 
+    override fun onDestroy() {
+        connectionController.unregister()
+        super.onDestroy()
+    }
+
     /**
      * Show the car's VIN: live from the current connection when available,
      * otherwise the last scanned VIN saved in the garage (VINs auto-save on
@@ -125,6 +161,10 @@ class ConnectionActivity : InsetAwareActivity() {
                 button.setTextColor(getColor(R.color.ink))
             }
         }
+    }
+
+    private fun openConnect(@Suppress("UNUSED_PARAMETER") view: View? = null) {
+        connectionController.start()
     }
 
     companion object {

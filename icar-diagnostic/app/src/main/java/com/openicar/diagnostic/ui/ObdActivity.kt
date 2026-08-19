@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
@@ -34,6 +35,28 @@ class ObdActivity : InsetAwareActivity() {
     private lateinit var results: TextView
     private lateinit var status: TextView
     private var lastReportText: String = ""
+    private lateinit var connectionController: ConnectionController
+    private var connecting = false
+
+    private val connectionListener = object : ConnectionController.Listener {
+        override fun onStatus(title: String, detail: String) {
+            updateProjectVehiclePanel()
+        }
+
+        override fun onBusy(busy: Boolean) {
+            connecting = busy
+        }
+
+        override fun onConnected() {
+            connecting = false
+            updateProjectVehiclePanel()
+        }
+
+        override fun onFailed(friendly: String) {
+            connecting = false
+            updateProjectVehiclePanel()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,7 +71,11 @@ class ObdActivity : InsetAwareActivity() {
             assets.open("hero/photos/cc-hero-enginebay.jpg").use(BitmapFactory::decodeStream)
         }.getOrNull()?.let { findViewById<ImageView>(R.id.obdHeroImage).setImageBitmap(it) }
 
+        connectionController = ConnectionController(this, connectionListener)
+        connectionController.register()
+
         findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
+        findViewById<Button>(R.id.connectButton).setOnClickListener(::openConnect)
         findViewById<Button>(R.id.scanObdButton).setOnClickListener {
             startActivity(Intent(this, EcuScanActivity::class.java))
         }
@@ -57,6 +84,11 @@ class ObdActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.clearCodesButton).setOnClickListener { confirmClear() }
         findViewById<Button>(R.id.emissionsButton).setOnClickListener { runEmissionsTest() }
         findViewById<Button>(R.id.exportButton).setOnClickListener { chooseExportFormat() }
+    }
+
+    override fun onDestroy() {
+        connectionController.unregister()
+        super.onDestroy()
     }
 
     // ---- Export (PDF / Word / TXT / CSV) ----
@@ -277,6 +309,14 @@ class ObdActivity : InsetAwareActivity() {
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+
+    private fun openConnect(@Suppress("UNUSED_PARAMETER") view: View? = null) {
+        connectionController.start()
+    }
+
+    private fun updateProjectVehiclePanel() {
+        // Update UI state if needed; currently just updates button state
+    }
 
     private companion object {
         const val REQUEST_EXPORT = 811

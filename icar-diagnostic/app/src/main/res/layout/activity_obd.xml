@@ -28,6 +28,12 @@
             android:textColor="@color/ink"
             android:textSize="18sp"
             android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/connectButton"
+            style="@style/ChromeButton"
+            android:minWidth="82dp"
+            android:text="Connect" />
     </LinearLayout>
 
     <ScrollView
