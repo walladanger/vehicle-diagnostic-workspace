@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import java.text.SimpleDateFormat
+import com.openicar.diagnostic.ExportNaming
 import java.util.Date
 import java.util.Locale
 
@@ -71,7 +72,13 @@ class ComboRecordRepository(
     }
 
     internal fun save(root: RecordNode, document: ComboRecordDocument): RecordNode {
-        val baseName = SimpleDateFormat("yyyy-MM-dd HH_mm_ss", Locale.US).format(now())
+        val baseName = if (context != null) {
+            ExportNaming.stampedStem(context, "combo-record", now())
+        } else {
+            // Fallback for tests that don't inject a Context
+            val dateStr = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(now())
+            "combo-record-vunknown-$dateStr"
+        }
         var folderName = baseName
         var suffix = 2
         while (root.find(folderName) != null) {

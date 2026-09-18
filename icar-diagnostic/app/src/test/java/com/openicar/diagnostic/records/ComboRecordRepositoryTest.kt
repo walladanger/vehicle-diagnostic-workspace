@@ -25,11 +25,11 @@ class ComboRecordRepositoryTest {
     @Test
     fun writesDataBeforeInfoAndAddsCollisionSuffix() {
         val root = FakeNode("ComboRecord")
-        root.createDirectory("2026-01-02 03_04_05")
+        root.createDirectory("combo-record-vunknown-20260102-030405")
 
         val saved = repository().save(root, document()) as FakeNode
 
-        assertEquals("2026-01-02 03_04_05 (2)", saved.name)
+        assertEquals("combo-record-vunknown-20260102-030405 (2)", saved.name)
         assertEquals(listOf("combo_data.dat", "combo_info.dat"), saved.writeOrder)
         assertEquals(1, repository().load(saved).rows.size)
     }
