@@ -12,6 +12,9 @@ jargon, and keep `main` as the single live version.
   `ObdConnectionManager`, config in `ObdConnectionPreferences`
   (`ObdConnectionConfig` → nested `EcuConnectionSettings` +
   `AdvancedElmSettings`), JSON import/export in `ObdConfigCodec` (v2).
+- `app/src/main/java/com/openicar/diagnostic/performance/` — phone-sensor features
+  (`GForceMeter`, `ForwardAxisLearner`, `LapTimer`, `MotionSensorSource`). Pure
+  Kotlin maths plus one thin `SensorManager` wrapper; no OBD bus traffic.
 - `app/src/main/java/com/openicar/diagnostic/ui/` — activities. Settings is a
   hub (`SettingsActivity`) with sub-pages: Adapter, ECU, AdvancedElm, Logs,
   AccountSecurity.
@@ -46,7 +49,8 @@ cd icar-diagnostic
 - **Every file the app writes gets the app version in its name.** Route all
   export/log/save filenames through `ExportNaming` (`stamped` / `stampedStem` /
   `appVersion`) — never hand-roll a name. Covered today: app + adapter rolling
-  logs, log/config/terminal exports, telemetry folder saves. Any new save
+  logs, log/config/terminal exports, telemetry folder saves, performance-session
+  reports. Any new save
   feature must use `ExportNaming` too. See `READ_FIRST_AGENT.md` for the "why".
 
 ## Engine invariants (learned from real-hardware debugging)

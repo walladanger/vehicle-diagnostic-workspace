@@ -131,6 +131,7 @@
                         <Button android:id="@+id/viewButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/accent" android:minWidth="110dp" android:text="View" />
                         <Button android:id="@+id/customDashboardButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/brand" android:minWidth="150dp" android:text="Custom dashboard" />
                         <Button android:id="@+id/liveGraphButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/brand" android:minWidth="150dp" android:text="Graphs / Dials" />
+                        <Button android:id="@+id/performanceButton" style="@style/ActionButton" android:layout_marginStart="8dp" android:backgroundTint="@color/brand" android:minWidth="170dp" android:text="G-force / Lap timer" />
                     </LinearLayout>
                 </HorizontalScrollView>
 

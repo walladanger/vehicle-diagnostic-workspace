@@ -39,6 +39,8 @@ import com.openicar.diagnostic.R
 import com.openicar.diagnostic.obd.EcuReferenceTables
 import com.openicar.diagnostic.obd.LiveObdData
 import com.openicar.diagnostic.obd.ObdConnectionManager
+import com.openicar.diagnostic.performance.GForceMeter
+import com.openicar.diagnostic.performance.MotionSensorSource
 import com.openicar.diagnostic.obd.ObdDataFlow
 import com.openicar.diagnostic.obd.VinLookup
 import com.openicar.diagnostic.telemetry.TelemetryAnalyzer
@@ -249,6 +251,9 @@ class VehicleDashboardActivity : InsetAwareActivity() {
         findViewById<Button>(R.id.liveGraphButton).setOnClickListener {
             startActivity(Intent(this, LiveGraphActivity::class.java))
         }
+        findViewById<Button>(R.id.performanceButton).setOnClickListener {
+            startActivity(Intent(this, PerformanceActivity::class.java))
+        }
         findViewById<Button>(R.id.liveStreamButton).setOnClickListener { toggleLiveStream() }
         mapOf(
             R.id.poll200Button to 200L,
@@ -279,12 +284,14 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     override fun onResume() {
         super.onResume()
         imperialUnits = ThemePreferences.imperialUnits(this)
+        startGForceTracking()
         handler.post(demoTicker)
     }
 
     override fun onPause() {
         handler.removeCallbacks(demoTicker)
         handler.removeCallbacks(playbackTicker)
+        motionSource?.stop()
         super.onPause()
     }
 
@@ -392,7 +399,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             intakeAirTemp = 28 + sin(phase * 0.1) * 3,
             oilTemp = 95 + sin(phase * 0.07) * 4
         )
-        val sample = withLatestLocation(TelemetrySample(
+        val sample = withGForce(withLatestLocation(TelemetrySample(
             elapsed, rpm, speed, coolant, voltage, throttle, engineLoad, maf, fuelTrim,
             fuelTrimLongTerm = liveObdData.fuelTrimLongTerm,
             intakeManifoldPressure = liveObdData.intakeManifoldPressure,
@@ -400,7 +407,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
             intakeAirTemp = liveObdData.intakeAirTemp,
             oxygenSensor = liveObdData.oxygenSensor,
             oilTemp = liveObdData.oilTemp
-        ))
+        )))
         findViewById<ReplitGaugeDashboardView>(R.id.replitGaugeDashboard)
             .setData(liveObdData, false)
         feedSpecialGauge(liveObdData)
@@ -438,7 +445,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                 } else {
                     sampleIndex * pollIntervalMillis
                 }
-                val sample = withLatestLocation(TelemetrySample(
+                val sample = withGForce(withLatestLocation(TelemetrySample(
                     elapsed,
                     next.rpm,
                     next.speed,
@@ -454,7 +461,7 @@ class VehicleDashboardActivity : InsetAwareActivity() {
                     intakeAirTemp = next.intakeAirTemp,
                     oxygenSensor = next.oxygenSensor,
                     oilTemp = next.oilTemp
-                ))
+                )))
                 recentSamples.addLast(sample)
                 while (recentSamples.size > RECENT_SAMPLE_LIMIT) recentSamples.removeFirst()
                 if (recording) recordingSamples += sample
@@ -707,6 +714,41 @@ class VehicleDashboardActivity : InsetAwareActivity() {
     private fun stopLocationTracking() {
         runCatching { locationManager?.removeUpdates(locationListener) }
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    /**
+     * The g-meter, so a recording carries cornering and braking force next to the engine data
+     * and the two can be read together on playback - "the misfire happened under 0.5 g of
+     * braking" is the kind of thing neither channel shows on its own.
+     *
+     * Only started when a calibration already exists: the dashboard is not the place to run
+     * one, and an uncalibrated meter would silently stamp every sample with nonsense. The
+     * Performance screen owns calibration.
+     */
+    private var motionSource: MotionSensorSource? = null
+
+    private fun startGForceTracking() {
+        val gravity = PerformancePreferences.gravity(this) ?: return
+        val source = motionSource ?: MotionSensorSource(
+            this,
+            GForceMeter(forwardOffsetDegrees = PerformancePreferences.forwardOffsetDegrees(this))
+        ).also {
+            it.meter.calibrate(listOf(gravity))
+            motionSource = it
+        }
+        if (source.meter.isCalibrated) source.start()
+    }
+
+    /** Stamp the current g-force onto a sample, leaving it null when the meter is not running. */
+    private fun withGForce(sample: TelemetrySample): TelemetrySample {
+        val meter = motionSource?.meter ?: return sample
+        if (!meter.isCalibrated) return sample
+        val reading = meter.latest
+        return sample.copy(
+            gLongitudinal = reading.longitudinal,
+            gLateral = reading.lateral,
+            gVertical = reading.vertical
+        )
     }
 
     private fun withLatestLocation(sample: TelemetrySample): TelemetrySample {

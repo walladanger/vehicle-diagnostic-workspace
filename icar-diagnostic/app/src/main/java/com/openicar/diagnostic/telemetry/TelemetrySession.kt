@@ -29,7 +29,14 @@ data class TelemetrySample(
     val timingAdvance: Double = 0.0,
     val intakeAirTemp: Double = 0.0,
     val oxygenSensor: Double = 0.0,
-    val oilTemp: Double = 0.0
+    val oilTemp: Double = 0.0,
+    // Phone-sensor channels rather than OBD ones: the g-meter resolves these from the
+    // accelerometer, so they are present even with no adapter attached. Null when the meter
+    // was uncalibrated during the recording - a zero there would read as "flat and level",
+    // which is a different claim from "we did not know".
+    val gLongitudinal: Double? = null,
+    val gLateral: Double? = null,
+    val gVertical: Double? = null
 )
 
 data class TelemetrySession(
@@ -136,6 +143,9 @@ object TelemetrySessionCodec {
                     .put("intakeAirTemp", sample.intakeAirTemp)
                     .put("oxygenSensor", sample.oxygenSensor)
                     .put("oilTemp", sample.oilTemp)
+                    .putOptional("gLongitudinal", sample.gLongitudinal)
+                    .putOptional("gLateral", sample.gLateral)
+                    .putOptional("gVertical", sample.gVertical)
                     .putOptional("latitude", sample.latitude)
                     .putOptional("longitude", sample.longitude)
                     .putOptional("gpsSpeedMetersPerSecond", sample.gpsSpeedMetersPerSecond)
@@ -181,7 +191,10 @@ object TelemetrySessionCodec {
                     item.optDouble("timingAdvance", 0.0),
                     item.optDouble("intakeAirTemp", 0.0),
                     item.optDouble("oxygenSensor", 0.0),
-                    item.optDouble("oilTemp", 0.0)
+                    item.optDouble("oilTemp", 0.0),
+                    item.optNullableDouble("gLongitudinal"),
+                    item.optNullableDouble("gLateral"),
+                    item.optNullableDouble("gVertical")
                 )
             }
         )
@@ -192,6 +205,7 @@ object TelemetrySessionCodec {
             "elapsed_ms,rpm,speed_kmh,coolant_c,voltage_v,throttle_pct," +
                 "engine_load_pct,maf_gps,fuel_trim_short_pct,fuel_trim_long_pct," +
                 "intake_manifold_kpa,timing_advance_deg,intake_air_temp_c,o2_v,oil_temp_c," +
+                "g_longitudinal,g_lateral,g_vertical," +
                 "latitude,longitude,gps_speed_mps,bearing_deg,altitude_m,gps_accuracy_m"
         )
         session.samples.forEach {
@@ -201,6 +215,8 @@ object TelemetrySessionCodec {
                     it.throttle, it.engineLoad, it.maf, it.fuelTrim, it.fuelTrimLongTerm,
                     it.intakeManifoldPressure, it.timingAdvance, it.intakeAirTemp,
                     it.oxygenSensor, it.oilTemp,
+                    it.gLongitudinal.orEmptyCsv(), it.gLateral.orEmptyCsv(),
+                    it.gVertical.orEmptyCsv(),
                     it.latitude.orEmptyCsv(), it.longitude.orEmptyCsv(),
                     it.gpsSpeedMetersPerSecond.orEmptyCsv(), it.bearingDegrees.orEmptyCsv(),
                     it.altitudeMeters.orEmptyCsv(), it.gpsAccuracyMeters.orEmptyCsv()
